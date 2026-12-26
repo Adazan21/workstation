@@ -1,0 +1,5 @@
+ear.js turns the microphone into words. It is ours. The rest comes from others:
+  sherpa-onnx-asr.js, sherpa-onnx-wasm-nodejs.js and .wasm   sherpa-onnx 2.0.4 from npm (Apache-2.0), checksum compared with npm's
+  model\                                                     Kroko streaming English model, from Hugging Face (csukuangfj); see its README for the licence
+Looked through before use: no install scripts, no program starting, no network use when run by Node, only the modules fs, path and crypto.
+It runs locked in all the same: it can read this folder only, and cannot write files or start programs.

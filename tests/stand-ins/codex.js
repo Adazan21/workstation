@@ -1,0 +1,5 @@
+// Stand-in for Codex: checks its options and speaks the documented JSON lines.
+const a = process.argv.slice(2), o = x => console.log(JSON.stringify(x)); if (a[0] === 'login') process.exit(0)
+let p = ''; process.stdin.on('data', d => { p += d }).on('end', () => { const s = a[a.indexOf('-s') + 1], re = a.includes('resume') ? a[a.indexOf('resume') + 1] : ''
+  if (/fail please/.test(p)) { o({ type: 'turn.failed', error: { message: 'usage limit reached' } }); process.exit(1) }
+  o({ type: 'thread.started', thread_id: 'th-1' }); o({ type: 'item.started', item: { id: 'i1', type: 'command_execution', command: 'ls', status: 'in_progress' } }); o({ type: 'item.completed', item: { id: 'i1', type: 'command_execution', command: 'ls', status: 'completed', exit_code: 0, aggregated_output: 'a.txt' } }); o({ type: 'item.completed', item: { id: 'i2', type: 'agent_message', text: `codex(${s}${re ? ' resumed ' + re : ''}${a.some(x => x.startsWith('mcp_servers.team.command')) ? ' team' : ''}) heard: ${p}` } }); o({ type: 'turn.completed', usage: {} }) })

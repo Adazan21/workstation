@@ -1,0 +1,11 @@
+// Stand-in for Claude Code: speaks its stream format, and as a lead calls a helper through the real bridge.
+import readline from 'node:readline'
+import { spawn } from 'node:child_process'
+const A = process.argv.slice(2), arg = n => A[A.indexOf(n) + 1], has = n => A.includes(n), o = x => process.stdout.write(JSON.stringify(x) + '\n')
+const mcp = has('--mcp-config') && JSON.parse(arg('--mcp-config')).mcpServers.team
+async function helper(helper, task) { const p = spawn(mcp.command, mcp.args), L = readline.createInterface({ input: p.stdout })[Symbol.asyncIterator](), call = async (id, method, params) => { p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); return JSON.parse((await L.next()).value) }
+  await call(1, 'initialize', { protocolVersion: '2025-06-18' }); const t = await call(2, 'tools/list'); const r = await call(3, 'tools/call', { name: 'ask_helper', arguments: { helper: helper ?? t.result.tools[0].inputSchema.properties.helper.enum[0], task } }); p.stdin.end(); return { names: t.result.tools[0].inputSchema.properties.helper.enum, text: r.result.content[0].text, bad: r.result.isError } }
+readline.createInterface({ input: process.stdin }).on('line', async l => { const m = JSON.parse(l); if (m.type === 'control_request') return o({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: m.request.subtype === 'rewind_conversation' ? { rewound: true } : {} } }); if (m.type !== 'user') return; const q = m.message.content; o({ type: 'system', subtype: 'init', session_id: 'claude-1', model: arg('--model') }); let text = `[${arg('--model')}${has('--resume') ? ' resumed' : ''}] heard: ${q}`
+  if (q === 'how were you started') text = JSON.stringify(A)
+  const w = /delegate to (\S+): (.*)/.exec(q); if (w && mcp) { o({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'h1', name: 'mcp__team__ask_helper', input: {} }] } }); const r = await helper(w[1], w[2]); text = `helpers ${r.names.join(',')} said${r.bad ? ' BAD' : ''}: ${r.text}` }
+  o({ type: 'assistant', message: { content: [{ type: 'text', text }] } }); o({ type: 'result', subtype: 'success', is_error: false, result: text }) }).on('close', () => process.exit(0))

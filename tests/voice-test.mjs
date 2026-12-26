@@ -1,0 +1,26 @@
+// The whole path from heard words to a finished job, with a stand-in AI: asking out loud, saying no and yes, adding to a request, stopping.
+import { spawn } from 'node:child_process'
+import http from 'node:http'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import readline from 'node:readline'
+import { fileURLToPath } from 'node:url'
+const HERE = path.dirname(fileURLToPath(import.meta.url)), data = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-')); const heard = []
+const srv = http.createServer((q, r) => { let b = ''; q.on('data', d => { b += d }).on('end', () => { if (q.url === '/v1/models') return r.end('{"data":[]}'); const j = JSON.parse(b); heard.push(j); const last = j.messages.at(-1), all = JSON.stringify(j.messages); r.writeHead(200, { 'content-type': 'text/event-stream' }); const s = d => r.write('data: ' + JSON.stringify({ choices: [{ delta: d }] }) + '\n\n'), call = (name, a) => s({ tool_calls: [{ index: 0, id: 'c1', function: { name, arguments: JSON.stringify(a) } }] })
+  const t = last.role === 'user' ? last.content : ''; if (/garage/.test(t)) call('window', { name: 'No Such Window', action: 'close' }); else if (/how loud/.test(t)) call('windows', {}); else if (/slow job/.test(t)) call('wait', { seconds: 3 }); else s({ content: last.role === 'tool' ? '**Done**: ' + last.content.slice(0, 60) : 'I heard ' + t }); setTimeout(() => r.end('data: [DONE]\n\n'), 80) }) }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok))
+const E = spawn(process.execPath, [path.join(HERE, '../app/engine.mjs')], { env: { ...process.env, WORKSTATION_DATA: data, WORKSTATION_BRAIN: path.join(data, 'brain'), APPDATA: data }, stdio: ['pipe', 'pipe', 'pipe'] }), log = []; E.stderr.on('data', d => console.log('engine:', String(d).slice(0, 400))); readline.createInterface({ input: E.stdout }).on('line', l => { const m = JSON.parse(l); if (m.t !== 'snap') log.push(m) }); const tell = o => E.stdin.write(JSON.stringify(o) + '\n')
+let good = 0, bad = 0, from = 0; const check = (n, ok, more = '') => { ok ? good++ : bad++; console.log((ok ? 'pass  ' : 'FAIL  ') + n + (ok ? '' : '  ' + String(more).slice(0, 600))) }, nap = ms => new Promise(r => setTimeout(r, ms))
+const until = async (f, ms = 9000) => { const end = Date.now() + ms; for (;;) { const x = log.slice(from).find(f); if (x || Date.now() > end) return x; await nap(30) } }, hear = async t => { from = log.length; const w = t.split(' '); for (let i = 1; i <= w.length; i++) { tell({ t: 'ear', w: 'words', text: w.slice(0, i).join(' ') }); await nap(25) } tell({ t: 'ear', w: 'words', text: t, pause: true }); tell({ t: 'ear', w: 'end', text: t }) }
+const spoke = re => m => m.t === 'speak' && re.test(m.text)
+try {
+  tell({ t: 'hello' }); await until(m => m.t === 'apps', 15000); tell({ t: 'team.add', name: 'Test', url: `http://127.0.0.1:${srv.address().port}/v1`, model: 'm' }); const a = await until(m => m.t === 'team.added'); tell({ t: 'team.lead', id: a.id }); await until(m => m.t === 'team' && m.lead === a.id); tell({ t: 'ear.on', on: true, places: ['files'], shapes: ['Cube'] }); await nap(300)
+  await hear('Jarvis show me my files'); check('a known command goes straight to the screen, no AI', await until(m => m.t === 'voicedo' && m.text === 'show files') && !heard.length)
+  await hear('Jarvis how loud is it in here'); check('anything else goes to the AI, and its answer is spoken without Markdown', await until(spoke(/^Done: /)), JSON.stringify(log.slice(from)).slice(0, 500)); check('the AI got the desk tools', heard[0]?.tools.some(t => t.function.name === 'click'))
+  await hear('Jarvis close the garage door thing'); check('a risky step is asked out loud', await until(spoke(/^Close No Such Window\? Yes or no/)), JSON.stringify(log.slice(from)).slice(0, 500)); await hear('no'); check('no stops it', await until(spoke(/said no/)))
+  await hear('Jarvis open the garage'); await until(spoke(/Yes or no/)); await hear('yes'); check('yes lets it go on', await until(spoke(/has no window/)), JSON.stringify(log.slice(from)).slice(0, 500))
+  await hear('Jarvis do the slow job'); await until(m => m.t === 'chat.item' && m.item.name === 'Wait'); await hear('Jarvis also be quick about it'); await until(m => m.t === 'speak'); check('more can be said while it works', JSON.stringify(heard.at(-1).messages).includes('be quick about it'), JSON.stringify(heard.at(-1).messages).slice(-400))
+  await hear('Jarvis do the slow job'); await until(m => m.t === 'chat.item' && m.item.name === 'Wait'); await hear('stop'); check('stop stops it', await until(m => m.t === 'chat.meta' && !m.chat.busy, 1500))
+  tell({ t: 'ear', w: 'words', text: 'Jarvis, show me the files and then some more' }); tell({ t: 'ear.on', on: false }); tell({ t: 'ear.on', on: true, places: ['files'], shapes: ['Cube'] }); await nap(200); from = log.length; tell({ t: 'ear', w: 'words', text: 'Jarvis show me my files and' }); check('turning voice off mid-sentence leaves nothing behind', await until(m => m.t === 'voicedo' && m.text === 'show files', 1500))
+} catch (e) { check('ran to the end', false, e.stack) }
+console.log(`\n${good} passed, ${bad} failed`); E.stdin.end(); await nap(900); srv.close(); srv.closeAllConnections?.(); fs.rmSync(data, { recursive: true, force: true }); process.exit(bad ? 1 : 0)
