@@ -1,5 +1,7 @@
 # Workstation
 
+> **Early preview: not plug and play yet.** There is no installer, and setting it up takes some technical steps (Node.js, WebView2 and a signed-in Claude Code). A one-click, guided setup is coming soon. You're welcome to try it as it is today, but expect rough edges.
+
 A living 3D desktop for Windows, with Claude built in. It replaces the plain desktop with full-screen scenes that follow your mouse, and lets you talk to Claude, see what it's doing, and run your PC from one place.
 
 **[Watch the demo](https://github.com/Adazan21/workstation/releases/latest)** (the video is attached to the latest release)
@@ -14,8 +16,8 @@ A living 3D desktop for Windows, with Claude built in. It replaces the plain des
 ## Needs
 Windows 10 or 11, a graphics card that runs WebGL2, [Node.js](https://nodejs.org) 20 or newer, the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), and [Claude Code](https://claude.com/claude-code) signed in.
 
-## Try it
-Download `workstation-app-*.zip` from the [latest release](https://github.com/Adazan21/workstation/releases/latest), unzip it, and run `app\Workstation.exe`. See [GUIDE.md](GUIDE.md) for a one-page tour. A guided setup is planned.
+## Running it today (early preview)
+Download `workstation-app-*.zip` from the [latest release](https://github.com/Adazan21/workstation/releases/latest), unzip it, and run `app\Workstation.exe`. See [GUIDE.md](GUIDE.md) for a one-page tour. A guided, plug-and-play setup is coming soon.
 
 ## Licence
 MIT; see [LICENSE](LICENSE). Bundled and optional tools keep their own licences; see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
