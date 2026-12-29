@@ -116,7 +116,9 @@ class Desk : Form {
         bool c = !Visible || (dock != null && dock.On && dock.Full) || (discord != null && discord.Full && discord.Framed) || (browser != null && browser.Covers && browser.Framed); var a = Bounds; int cloaked; // an app docked full screen (or Discord or the browser filling it) covers the scene: it rests
         for (var h = Win.GetTopWindow(IntPtr.Zero); !c && h != IntPtr.Zero && h != Handle; h = Win.GetWindow(h, 2)) {
             if (!Win.IsWindowVisible(h) || Win.IsIconic(h) || Win.IsDesktop(h)) continue;
-            if ((Win.GetWindowLong(h, -20) & 0x20) != 0) continue; // click-through overlays
+            int ex = Win.GetWindowLong(h, -20);
+            if ((ex & 0x20) != 0) continue; // click-through overlays
+            if ((ex & 0x08000080) == 0x08000080) continue; // no-activate tool windows: game and GPU overlays (NVIDIA's CEF-OSC-WIDGET), tooltips. They never take focus, so they never really cover the scene
             if (Win.DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) continue;
             Win.RECT r; Win.GetWindowRect(h, out r);
             c = r.L <= a.Left + 8 && r.T <= a.Top + 8 && r.R >= a.Right - 8 && r.B >= a.Bottom - 8;

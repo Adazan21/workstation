@@ -19,7 +19,7 @@ A living 3D desktop for Windows, with Claude built in. It replaces the plain des
 Windows 10 or 11, a graphics card that runs WebGL2, and an internet connection during setup. For the best experience, a Claude plan for Claude Code.
 
 ## Status
-Version 0.3.1, an early release. Works with NVIDIA, AMD and Intel graphics. The installer isn't signed yet, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.
+Version 0.3.2, an early release. Works with NVIDIA, AMD and Intel graphics. The installer isn't signed yet, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 ## Building from source
 `build.cmd` builds the host program; `build-installer.cmd` builds the installer into `dist\WorkstationSetup`. See [GUIDE.md](GUIDE.md) for a tour.

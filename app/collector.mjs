@@ -233,7 +233,8 @@ function snapshot() {
 }
 
 // Each job has a pace while you can see the desktop and a slower one while a window covers it; uncovering wakes them all.
-const naps = new Set(), loop = async (fn, ms, slow = ms * 10) => { for (;;) { try { await fn() } catch {} await new Promise(r => { const n = { r, t: setTimeout(() => { naps.delete(n); r() }, awake ? ms : slow), long: !awake }; naps.add(n) }) } }
+const said = new Map(), oops = (fn, e) => { const k = (fn.name || 'loop') + ':' + String(e?.message ?? e).slice(0, 80); if (Date.now() - (said.get(k) ?? 0) < 60e3) return; said.set(k, Date.now()); try { fs.mkdirSync(DATA, { recursive: true }); fs.appendFileSync(path.join(DATA, 'collector.log'), new Date().toISOString() + ' ' + (fn.name || 'loop') + ': ' + (e?.stack ?? e) + '\n') } catch {} }
+const naps = new Set(), loop = async (fn, ms, slow = ms * 10) => { for (;;) { try { await fn() } catch (e) { oops(fn, e) } await new Promise(r => { const n = { r, t: setTimeout(() => { naps.delete(n); r() }, awake ? ms : slow), long: !awake }; naps.add(n) }) } }
 const wake = () => { for (const n of [...naps]) if (n.long) { clearTimeout(n.t); naps.delete(n); n.r() } }
 // Windows says when anything under the projects folder changes, so nothing is re-read while nothing happens. A full look every two minutes covers a missed notice.
 let touched = true, watched = false, fullAt = 0, slowAt = 0

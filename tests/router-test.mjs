@@ -118,4 +118,6 @@ const r4 = make(); is('and read back on start', r4.good('reword', local.id))
 is('agree: similar lists pass, unrelated ones do not', agree('list', ['Checking the tests', 'Reading the settings'], ['Running the tests', 'Reading settings']) >= 0.65 && agree('list', ['Checking the tests'], ['Buying a car', 'x']) < 0.65)
 is('agree: summaries', agree('text', 'The tests pass now and the chat screen was fixed.', 'Fixed the chat screen; tests now pass.') >= 0.65 && agree('text', 'The tests pass now and the chat screen was fixed.', 'Bananas are yellow fruit grown in warm places around the world.') < 0.65)
 
+/* issue #1: a step answered as two strings is joined, not the whole batch lost; a list of the wrong length is still refused */
+{ const c = jsonList(2), got = c('["Checking the tests", ["Building the helper", "testing it"]]'); is('a step split in two counts as one', JSON.stringify(got) === JSON.stringify(['Checking the tests', 'Building the helper and testing it']), JSON.stringify(got)); let r = 'kept'; try { c('["a", "b", "c"]') } catch (e) { r = e.message } is('three for two is still refused', r === 'not the list asked for', r) }
 server.close(); console.log(`\n${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0)

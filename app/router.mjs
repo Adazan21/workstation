@@ -27,7 +27,7 @@ const need = C => C?.waits ? 8 : 4
 // ---- answers in the right shape
 /// a JSON list of strings, n long when n is given; words: [fewest, most] words in each
 export const jsonList = (n, { words, most } = {}) => t => {
-  const a = JSON.parse(String(t ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^\[]*/, '').replace(/[^\]]*$/, ''))
+  const a = (v => Array.isArray(v) ? v.map(x => Array.isArray(x) && x.every(y => typeof y === 'string') ? x.join(' and ') : x) : v)(JSON.parse(String(t ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^\[]*/, '').replace(/[^\]]*$/, ''))) /* a step answered as ["a", "b"] counts as one */
   if (!Array.isArray(a) || !a.length || n != null && a.length !== n || !a.every(x => typeof x === 'string' && x.trim())) throw Error('not the list asked for')
   if (words && a.some(x => { const k = x.trim().split(/\s+/).length; return k < words[0] || k > words[1] })) throw Error('items of the wrong length')
   return most ? a.slice(0, most) : a
