@@ -67,6 +67,13 @@ export function pill(S) {
   /* ---- small: the original pill */
   const sm = el('div', { class: 'lyr psm' }, coverEl('smc', true), el('div', { class: 'ptx' }, ...textEl('pt', 'pw')), eqEl(), lineEl())
 
+  /* ---- one tap to the other app: its mark is on the button. What is playing pauses, and the choice is kept (Settings has it too) */
+  const swaps = [], swapB = () => { const b = btn('swap', 'Switch to Apple Music', NOTE, swapApp); swaps.push(b); return b }
+  function swapApp() {
+    const to = apple() ? 'spotify' : 'apple'; send({ t: 'music.app', to }); keep({ musicApp: to })
+    Object.assign(st, { app: to, on: false, playing: false, waking: false, title: '', artist: '', pos: 0, dur: 0, liked: null, vol: null, hidden: false, device: null }); for (const i of covers) i.removeAttribute('src'); box.style.removeProperty('--pa'); box.classList.add('noart'); dress(); paint(); tick()
+  }
+
   /* ---- medium: the pill with its buttons, volume and Jiggle */
   const doLike = b => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); send({ t: 'spotify.like' }) }
   const doPlay = () => { if (!st.on) { st.waking = true; paint(); send({ t: 'spotify.start' }); return } st.pos = posNow(); st.at = performance.now(); st.playing = !st.playing; paint(); send({ t: 'media.do', what: 'toggle' }) }
@@ -80,7 +87,7 @@ export function pill(S) {
   const jig = el('input', { type: 'range', min: 0, max: 200, step: 5, class: 'rng', 'aria-label': 'Jiggle: how hard the shape dances' }), jigV = el('output', {}, '100%')
   const md = el('div', { class: 'lyr pmd' },
     el('div', { class: 'pmrow' }, coverEl('mdc', true), el('div', { class: 'ptx' }, ...textEl('pt', 'pw')), eqEl(), el('div', { class: 'pbtns' }, mLike, mPrev, mPlay, mNext, mOpen)),
-    el('div', { class: 'pmrow2' }, mute, vol, el('span', { class: 'jl' }, 'Jiggle'), jig, jigV), lineEl())
+    el('div', { class: 'pmrow2' }, mute, vol, el('span', { class: 'jl' }, 'Jiggle'), jig, jigV, swapB()), lineEl())
 
   /* ---- large: the phone */
   const bLike = btn('like sbig', 'Like', ICON.heartO, () => doLike(bLike))
@@ -107,7 +114,7 @@ export function pill(S) {
   const connect = el('div', { class: 'sconn', hidden: true }, mark(), el('p', {}, ''), el('button', { type: 'button', class: 'sgo', onclick: e => { e.stopPropagation(); send({ t: 'spotify.login' }) } }, 'Connect Spotify'))
   const [bTitle, bWho] = textEl('stt', 'sw')
   const body = el('div', { class: 'phbody' },
-    el('div', { class: 'phtop' }, el('span', { class: 'phsp' }), el('span', { class: 'brand' }, mark(), el('span', {}, 'Now playing')), close) /* the close sits on the right, where the expand button was */,
+    el('div', { class: 'phtop' }, swapB(), el('span', { class: 'brand' }, mark(), el('span', {}, 'Now playing')), close) /* the close sits on the right, where the expand button was */,
     el('div', { class: 'phart' }, ...(() => { const c = coverEl('big', false); return [...c.childNodes] })()),
     el('div', { class: 'phmeta' }, el('div', { class: 'phtx' }, bTitle, bWho), bLike),
     seek, el('div', { class: 'phtimes' }, nowT, endT),
@@ -125,6 +132,7 @@ export function pill(S) {
   function dress() {
     const n = NAME(); box.classList.toggle('apple', apple()); box.setAttribute('aria-label', n); box.title = n; big.setAttribute('aria-label', n + ' player'); findIn.setAttribute('aria-label', 'Search ' + n); findIn.placeholder = apple() ? 'Songs, artists, albums' : 'Songs, artists, albums, playlists'
     for (const v of [vol, bVol]) v.setAttribute('aria-label', n + ' volume'); for (const p of box.querySelectorAll('.mark path')) p.setAttribute('d', apple() ? NOTE : MARK)
+    for (const b of swaps) { setIcon(b, apple() ? MARK : NOTE); b.title = 'Switch to ' + (apple() ? 'Spotify' : 'Apple Music'); b.setAttribute('aria-label', b.title) }
     for (const b of tabs.children) b.hidden = apple() && b.dataset.k !== 'search'
     devices(false); cur.lists = {}; cur.q = findIn.value = ''; rows.replaceChildren(); tab(apple() ? 'search' : 'queue')
   }

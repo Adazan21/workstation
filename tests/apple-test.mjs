@@ -23,4 +23,9 @@ s._t.heard({ on: true, app: 'spotify', title: 'T', artist: 'A \u2014 B', playing
 s._t.heard({ on: false }); which = 'apple'; s.hello(); assert.equal(last('media').app, 'apple', 'the one you chose')
 await s.act['spotify.start'](); assert.equal(launched.at(-1).args[0], 'shell:AppsFolder\\Fam!App'); has.apple = false; await s.act['spotify.start'](); assert.match(toasts.at(-1), /not installed/)
 assert.equal(findApple({ LOCALAPPDATA: 'L' }, () => ['AppleInc.AppleMusicWin_abc']).args[0], 'shell:AppsFolder\\AppleInc.AppleMusicWin_abc!App'); assert.equal(findApple({ LOCALAPPDATA: 'L' }, () => []), null)
+/* the switch in the player */
+has = { spotify: true, apple: true }; which = 'apple'; s._t.pipe({ stdin: { write: x => wrote.push(x) } }); s._t.heard({ on: true, app: 'apple', title: 'T', artist: 'A', playing: true }); wrote.length = 0
+s.act['music.app']({ to: 'spotify' }); which = 'spotify'; assert.deepEqual(wrote, ['pause\n'], 'what plays pauses first'); const heard = said.length
+s._t.heard({ on: true, app: 'apple', title: 'T', artist: 'A', playing: false }); assert.equal(said.length, heard, 'a last word from the old app is left out'); s.hello(); assert.equal(last('media').app, 'spotify')
+s._t.heard({ on: true, app: 'spotify', title: 'S', artist: 'B', playing: false }); wrote.length = 0; s.act['music.app']({ to: 'apple' }); s.act['music.app']({ to: 'nonsense' }); which = 'apple'; assert.deepEqual(wrote, [], 'nothing playing: nothing to pause')
 fs.rmSync(data, { recursive: true, force: true }); console.log('apple-test: all passed'); process.exit(0)

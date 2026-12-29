@@ -66,7 +66,7 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
   const keep = o => { cfg = { ...cfg, ...o }; for (const k in cfg) if (cfg[k] == null) delete cfg[k]; try { fs.writeFileSync(file + '.tmp', JSON.stringify(cfg)); fs.renameSync(file + '.tmp', file) } catch (e) { console.error('spotify keep', e.message) } }
   let beatOf = null, p = null, wait = 0, now = { on: false }, art = null, liked = null, songId = null, song = '', srv = null, pkce = null, looked = 0
   // ---- which app: the one you chose; on auto the one that is playing or played last, else the one that is installed (Spotify if both are)
-  let has = null, hasAt = 0, last = null, pinned = null, told = null, info = null
+  let has = null, hasAt = 0, last = null, pinned = null, told = null, info = null, hold = 0
   const pref = () => { const w = which(); return w === 'spotify' || w === 'apple' ? w : 'auto' }
   const installed = () => { if (!has || Date.now() - hasAt > 15e3) { hasAt = Date.now(); has = { spotify: !!find(), apple: !!findA() } } return has }
   const app = () => { const w = pref(); if (w !== 'auto') return w; if (now.on) return now.app === 'apple' ? 'apple' : 'spotify'; const h = installed(); if (last && h[last]) return last; return h.apple && !h.spotify ? 'apple' : 'spotify' }
@@ -78,9 +78,10 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
   // ---- Media.exe: Windows' media controls for Spotify
   function run() {
     const both = path.join(here, 'Tunes.exe'), two = fs.existsSync(both), exe = two ? both : path.join(here, 'Media.exe') /* Media.exe knows Spotify only */, on = want() && fs.existsSync(exe), pin = two ? pref() : null
+    if (Date.now() < hold) return /* switching apps: the old one pauses first */
     if (p && pinned !== pin && p.kill) { killTree(p); p = null; wait = 0; art = null; now = { on: false }; tell() } /* another app was chosen */
     if (on && !p && Date.now() > wait) {
-      const c = p = track(spawn(exe, pin ? [pin] : [], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }))
+      const c = p = track(spawn(exe, pin ? [pin, ...(pinned && pinned !== pin ? ['back'] : [])] : [], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }))
       pinned = pin
       readline.createInterface({ input: c.stdout }).on('line', l => { if (p !== c) return; let m; try { m = JSON.parse(l) } catch { return } heard(m) })
       c.on('exit', () => { if (p === c) { p = null; wait = Date.now() + 5000 } }); c.on('error', () => { if (p === c) { p = null; wait = Date.now() + 60e3 } })
@@ -91,6 +92,7 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
   }
   const forVideo = videoHold({ act: w => act(w), pauseFor, current: () => now })
   function heard(m) {
+    if (m.on && m.app && pref() !== 'auto' && m.app !== pref()) return /* a last word from the app you switched away from */
     if (m.app === 'apple' && m.proc) beatOf = m.proc
     if (m.art) { art = m.art }
     const { art: a, ...rest } = m; now = rest.on ? { ...rest } : { on: false }
@@ -124,6 +126,12 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
   }
   /// its window goes out of sight and it plays on; a small guard brings the window back if Workstation closes
   function hideApple() { const exe = path.join(here, 'Tunes.exe'); if (!p || !fs.existsSync(exe)) return; launch({ exe, args: ['guard'] }); act('hide') }
+  /// the switch in the player: what plays in the old app pauses, then the player follows the other one (the screen saves the choice itself)
+  function swap(to) {
+    if (to !== 'spotify' && to !== 'apple') return; const busy = now.on && now.playing && now.app !== to
+    if (busy) act('pause'); hold = busy ? Date.now() + 400 : 0; setTimeout(run, busy ? 450 : 60)
+    if (!installed()[to]) toast((to === 'apple' ? APPLE : 'Spotify') + ' is not installed on this PC yet.')
+  }
   async function wakeApple() {
     if (waking) return; waking = true
     try {
@@ -335,7 +343,7 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
       'spotify.like': () => isApple() ? undefined : like(), 'spotify.dj': () => isApple() ? undefined : dj(), 'spotify.login': () => login(),
       'spotify.list': m => isApple() ? searchApple(m) : list(m), 'spotify.play': m => /^https:/.test(m?.uri ?? '') ? openApple(m) : isApple() ? undefined : play(m), 'spotify.queue': m => isApple() ? undefined : enqueue(m),
       'spotify.mode': m => isApple() ? act(m?.shuffle != null ? 'shuffle' : 'repeat') : mode(m), 'spotify.transfer': m => isApple() ? undefined : transfer(m), 'spotify.player': () => isApple() ? undefined : tellPlayer(),
-      'apple.open': () => openApple(), 'apple.hide': () => hideApple(),
+      'music.app': ({ to }) => swap(to), 'apple.open': () => openApple(), 'apple.hide': () => hideApple(),
       /// play pressed with nothing playing: resumes, or starts Spotify hidden first
       'spotify.start': () => now.on ? act('play') : isApple() ? wakeApple() : wake(null),
       /// the Client ID of your own Spotify app (developer.spotify.com): public, not a secret, but it is what Spotify signs you in to

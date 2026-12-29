@@ -177,6 +177,7 @@ static class Tunes {
     if (mgr == null) { Console.WriteLine("{\"on\":false,\"why\":\"no media controls\"}"); return; }
     if (a.Contains("--once")) { Look(true); return; }
     new Thread(() => { string l; while ((l = Console.ReadLine()) != null) if (l.Trim() != "") Do(l); Environment.Exit(0); }) { IsBackground = true }.Start();
+    if (pin == "spotify" && a.Contains("back")) foreach (var h in Windows_()) if (!IsWindowVisible(h)) ShowWindow(h, 7); /* switched away from Apple Music: a window hidden from the player comes back, minimised */
     lock (gate) SafeLook(true);
     while (true) { Thread.Sleep(500); lock (gate) SafeLook(false); }
   }
