@@ -682,6 +682,18 @@ class Overlay : Form
         catch { }
     }
 
+    bool paused;
+
+    // Workstation's Settings is waiting for a new key, so let go of this one until it is done.
+    public void Pause(bool on)
+    {
+        Ui(delegate
+        {
+            paused = on;
+            if (on) Native.UnregisterHotKey(Handle, 1); else TakeHotkey();
+        });
+    }
+
     // Workstation changed the settings: take them on without a restart.
     public void Apply(Settings s)
     {
@@ -691,7 +703,7 @@ class Overlay : Form
             settings = s;
             source.Configure(s);
             backdrop.Opacity = s.Dim / 100.0;
-            if (key) TakeHotkey();
+            if (key && !paused) TakeHotkey();
         });
     }
 
@@ -971,7 +983,8 @@ static class Program
                         {
                             string line;
                             while ((line = input.ReadLine()) != null)
-                                if (line == "reload") try { o.Apply(Settings.Load(args[1])); } catch (IOException) { }
+                                if (line == "pause" || line == "resume") o.Pause(line == "pause");
+                                else if (line == "reload") try { o.Apply(Settings.Load(args[1])); } catch (IOException) { }
                         }
                     }
                     catch { }

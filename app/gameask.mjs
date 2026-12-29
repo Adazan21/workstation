@@ -14,7 +14,7 @@ const MODELS = ['sonnet', 'haiku', 'opus']
 export function gameask({ here, data, env, say, prefs, off = false }) {
   const exe = path.join(here, 'GameAsk.exe'), ini = path.join(data, 'gameask.ini'), has = process.platform === 'win32' && fs.existsSync(exe)
   let was = {}; try { was = Object.fromEntries(fs.readFileSync(ini, 'utf8').split(/\r?\n/).map(l => /^(\w+)\s*=\s*(.*?)\s*$/.exec(l)).filter(Boolean).map(m => [m[1], m[2]])) } catch {} /* chosen in the file, before Settings had this */
-  let proc = null, key = null, crashes = 0, again = null, closed = false
+  let proc = null, key = null, crashes = 0, again = null, closed = false, held = null
   const pick = () => { const p = prefs() ?? {}, k = p.gameaskKey ?? was.hotkey, m = p.gameaskModel ?? was.model, d = +(p.gameaskDim ?? was.dim ?? 60)
     return { on: p.gameask !== false, key: goodKey(k) ? k : 'F7', model: MODELS.includes(m) ? m : 'sonnet', search: p.gameaskSearch ?? was.search !== 'off', dim: d >= 0 && d <= 90 ? Math.round(d) : 60 } }
   const tell = () => say({ t: 'gameask.state', has, ...pick(), running: !!proc, state: proc ? key : null })
@@ -35,7 +35,9 @@ export function gameask({ here, data, env, say, prefs, off = false }) {
     tell()
   }
   const stop = () => { clearTimeout(again); const p = proc; proc = null; p?.stdin.end(); tell() }
-  return { start, tell, close: () => { closed = true; stop() },
+  /* Settings is waiting for a new key: GameAsk lets go of its own, and takes it back after, also if the page goes away without a word */
+  const wait = on => { clearTimeout(held); proc?.stdin.write(on ? 'pause\n' : 'resume\n'); if (on) { held = setTimeout(() => wait(false), 25e3); held.unref?.() } }
+  return { start, tell, wait, close: () => { closed = true; stop() },
     changed(p) { if (!Object.keys(p).some(k => k.startsWith('gameask'))) return
       if (!pick().on) return stop(); if (!proc) { crashes = 0; return start() } write(); proc.stdin.write('reload\n'); tell() } }
 }

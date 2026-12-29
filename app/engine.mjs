@@ -779,7 +779,7 @@ function music() {
   if (!want && beat.p) { killTree(beat.p); beat.p = null }
 }
 setTimeout(music, 1500); setInterval(music, 2000).unref?.()
-const gask = gameask({ here: HERE, data: DATA, env: clean, say, prefs: () => prefs, off: !!FAKE }); act['gameask.start'] = () => gask.start(); setTimeout(() => { if (!bye) gask.start() }, 3000).unref?.()
+const gask = gameask({ here: HERE, data: DATA, env: clean, say, prefs: () => prefs, off: !!FAKE }); act['gameask.start'] = () => gask.start(); act['gameask.wait'] = ({ on }) => gask.wait(!!on); setTimeout(() => { if (!bye) gask.start() }, 3000).unref?.()
 process.on('uncaughtException', e => console.error('engine', e))
 // if the window that runs the engine goes away, the chats it started go with it, so none is left working where nobody can see or reach it
 const gone = () => { if (bye) return; bye = true; for (const p of kids) killTree(p); setTimeout(() => process.exit(0), 400) }

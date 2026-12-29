@@ -22,6 +22,7 @@ try {
   b.set({ gameaskKey: 'Ctrl+Alt+F9' }); check('a key in use elsewhere is reported', await until(() => b.last()?.state === 'taken'), JSON.stringify(b.last()))
   a.set({ gameaskKey: 'Ctrl+Alt+F11' }); await until(() => a.seen.filter(m => m.state === 'ok').length > 1 && a.last().key === 'Ctrl+Alt+F11'); await nap(300)
   b.set({ gameaskKey: 'Ctrl+Alt+F8' }); await until(() => b.last()?.state === 'ok'); b.set({ gameaskKey: 'Ctrl+Alt+F9' }); await nap(400); check('a changed key lets go of the old one, with no restart', b.last()?.state === 'ok', JSON.stringify(b.last()))
+  b.g.wait(true); await nap(300); a.set({ gameaskKey: 'Ctrl+Alt+F9' }); check('while Settings waits, it lets go of its key', !!(await until(() => a.last()?.key === 'Ctrl+Alt+F9' && a.last().state === 'ok', 1500)), JSON.stringify(a.last())); a.set({ gameaskKey: 'Ctrl+Alt+F11' }); await nap(400); b.seen.length = 0; b.g.wait(false); check('and takes it back after', !!(await until(() => b.last()?.state === 'ok')), JSON.stringify(b.last()))
   a.set({ gameaskModel: 'haiku', gameaskSearch: false, gameaskDim: 30 }); check('the rest is written for it', /model=haiku\nsearch=off\ndim=30\n/.test(a.ini()), a.ini())
   a.set({ gameask: false }); check('off: it closes', a.last().running === false && a.last().on === false); a.set({ gameask: true }); a.seen.length = 0; check('and back on', await until(() => a.last()?.state === 'ok'), JSON.stringify(a.last()))
 } finally { a.g.close(); b.g.close() }
@@ -51,8 +52,16 @@ try {
   check('nine tabs still fit', f[0] <= f[1] && f[2] <= f[3] && f[4] <= 0, fit)
   await toPage({ ...(await js('window.__ws.gameask')), running: true, state: 'ok' }); await nap(300)
   if (process.argv[2]) fs.writeFileSync(process.argv[2], Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', clip: await js(`(() => { const r = document.querySelector('#settings').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, 760), scale: 1 } })()`) })).result.data, 'base64'))
-  await js(`document.querySelector('#settings [aria-label="Change the key"]').click()`); await press('KeyG'); check('a plain letter is refused, and says why', /needed for typing/.test(await pane()) && !sent.some(m => m.prefs?.gameaskKey))
-  await press('F8'); check('a new key is saved and shown', !!(await until(async () => /Key: F8/.test(await pane()))) && sent.some(m => m.prefs?.gameaskKey === 'F8'), await pane())
+  // a real mouse and real keys, as a person has them: the browser decides what they reach
+  const click = async sel => { const [x, y] = await js(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`); for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }) }
+  const key = async (code, vk, modifiers = 0) => { for (const type of ['rawKeyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, code, key: code.replace(/^Key/, '').toLowerCase().replace(/^f(\d)/, 'F$1'), windowsVirtualKeyCode: vk, modifiers }) }
+  const CHANGE = '#settings [aria-label="Change the key"]', label = pane
+  await click(CHANGE); check('Change waits for a key', /Press the new key/.test(await label()) && sent.some(m => m.t === 'gameask.wait' && m.on), await label())
+  await key('KeyG', 71); check('a plain letter is refused, and says why', /needed for typing/.test(await pane()) && !sent.some(m => m.prefs?.gameaskKey), await pane())
+  await js('__ws.showSettings()'); await nap(200); check('it still waits after the page draws itself again', /Press the new key/.test(await label()), await label())
+  await key('Escape', 27); check('Esc cancels, and Settings stays open', /Key: F7/.test(await pane()) && !(await js(`document.querySelector('#settings').hidden`)), await pane())
+  await click(CHANGE); await js('__ws.showSettings()'); await key('KeyG', 71, 3); check('Ctrl + Alt + a letter works', !!(await until(async () => /Key: Ctrl \+ Alt \+ G/.test(await pane()), 3000)), await pane())
+  await click(CHANGE); await js('__ws.showSettings()'); await key('F8', 119); check('a new key is saved and shown', !!(await until(async () => /Key: F8/.test(await pane()), 3000)) && sent.some(m => m.prefs?.gameaskKey === 'F8') && sent.filter(m => m.t === 'gameask.wait').at(-1).on === false, await pane())
   await js(`[...document.querySelectorAll('#settings .choose button')].find(b => /Haiku/.test(b.textContent)).click()`); check('a new model is saved and shown', !!(await until(() => js(`/Haiku/.test(document.querySelector('#settings .choose [aria-pressed=true]')?.textContent)`))))
   await js(`document.querySelector('#settings .pane input[role=switch]').click()`); check('switched off, the rest folds away', !!(await until(async () => !/Key:/.test(await pane()))), await pane())
   const saved = JSON.parse(fs.readFileSync(path.join(data, 'prefs.json'), 'utf8')); check('and it is all kept', saved.gameask === false && saved.gameaskKey === 'F8' && saved.gameaskModel === 'haiku', JSON.stringify(saved))
