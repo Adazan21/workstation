@@ -16,6 +16,12 @@ body.oled.rest #pill:not(:hover):not(.s-large){opacity:.45}
 #pill.s-small .pcard,#pill.s-disc .pcard{cursor:pointer}
 #pill .pcard::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--pc) 22%,transparent),transparent 55%);opacity:.7;transition:opacity .4s}
 #pill.paused .pcard::before{opacity:.25}#pill.s-large .pcard::before{opacity:0}
+/* Apple Music: its own colour, a plain note for its mark, and only what works without Apple's paid developer access */
+#pill.apple{--pa:250,72,95;--g:#fa485f}
+#pill.apple .like,#pill.apple .dj,#pill.apple .devb:not(.opn),#pill:not(.apple) .opn,#pill.away .opn.hid{display:none}
+#pill.noseek .sseek{pointer-events:none}#pill.noseek .sseek b{display:none}
+#pill.apple .smode.on,#pill.apple .srow.snow .rt b{color:#ff6d80}
+#pill.apple .smode.on::after,#pill.apple .eqs i{background:#ff6d80}
 #pill .mark{display:block;fill:var(--g);flex:none}
 
 /* the layers sit in the shape's bottom-right corner at their own size; the shape's edge reveals them as it grows */

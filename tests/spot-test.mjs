@@ -14,7 +14,7 @@ const fetch = async (url, o = {}) => { calls.push([o.method ?? 'GET', url]); con
   if (u.pathname.endsWith('/me/player/play')) { const r = u.searchParams.get('device_id') ? 204 : playOk; return res(r, r === 204 ? null : { error: {} }) }
   return res(404) }
 const opened = []
-const s = spotify({ here: data, data, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: p => p, killTree: () => {}, want: () => false, open: u => opened.push(u), fetch })
+const s = spotify({ here: data, data, findA: () => null, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: p => p, killTree: () => {}, want: () => false, open: u => opened.push(u), fetch })
 const last = t => [...said].reverse().find(o => o.t === t)
 await s.act['spotify.like'](); assert.equal(last('spotify.need')?.why, 'like', 'like asks to connect first')
 s.act['spotify.login'](); assert.equal(last('spotify.need')?.why, 'key', 'no key yet')

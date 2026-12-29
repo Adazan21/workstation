@@ -26,7 +26,7 @@ function rig({ scope, devicesAfter = 0, running = false, host = 'MYPC' } = {}) {
     if (p === '/me/player/next') return res(204)
     if (p === '/me/player/play') { st.play.push({ dev: u.searchParams.get('device_id'), body: JSON.parse(o.body ?? 'null') }); return u.searchParams.get('device_id') ? res(204) : res(404, { error: { status: 404, message: 'Player command failed: No active device found', reason: 'NO_ACTIVE_DEVICE' } }) }
     return res(404) }
-  const s = spotify({ here: data, data, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: x => x, killTree: () => {}, want: () => false, fetch, nap: async () => {}, host,
+  const s = spotify({ here: data, data, findA: () => null, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: x => x, killTree: () => {}, want: () => false, fetch, nap: async () => {}, host,
     running: async () => running, find: () => ({ exe: 'C:\\fake\\Spotify.exe', args: ['--minimized'] }), launch: a => launched.push(a), hide: () => hid.push(1) })
   return { s, said, calls, launched, hid, st, last: t => [...said].reverse().find(o => o.t === t), all: t => said.filter(o => o.t === t), data }
 }
@@ -75,12 +75,12 @@ await r.s.act['spotify.player'](); const P = r.last('spotify.player'); assert.eq
   await w.s.act['spotify.play']({ uri: 'spotify:track:S1' }); assert.equal(w.launched.length, 1); assert.equal(w.st.play.at(-1).dev, 'PC1', 'a Computer is used even when its name differs'); assert.deepEqual(w.st.play.at(-1).body, { uris: ['spotify:track:S1'] }) }
 /* without the Web API: starts hidden, then Windows' controls press play once Spotify shows up */
 { const data = fs.mkdtempSync(path.join(os.tmpdir(), 'spot2-')), wrote = [], launched = [], said = []; let polls = 0
-  const s = spotify({ here: data, data, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: x => x, killTree: () => {}, want: () => false, fetch: async () => { throw new Error('no network in this test') }, nap: async () => { if (++polls === 3) s._t.heard({ on: true, title: 'T', artist: 'A', playing: false }) },
+  const s = spotify({ here: data, data, findA: () => null, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: x => x, killTree: () => {}, want: () => false, fetch: async () => { throw new Error('no network in this test') }, nap: async () => { if (++polls === 3) s._t.heard({ on: true, title: 'T', artist: 'A', playing: false }) },
     running: async () => false, find: () => ({ exe: 'x', args: ['--minimized'] }), launch: a => launched.push(a), hide: () => {} })
   s._t.pipe({ stdin: { write: l => wrote.push(l) } }); await s.act['spotify.start']()
   assert.equal(launched.length, 1); assert.deepEqual(wrote, ['play\n'], 'resumed by Media.exe once it was up'); assert.ok(!said.some(o => o.t === 'spotify.need'), 'no sign-in nag for plain play') }
 /* not installed */
-{ const said = [], data = fs.mkdtempSync(path.join(os.tmpdir(), 'spot2-')); const s = spotify({ here: data, data, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: x => x, killTree: () => {}, want: () => false, nap: async () => {}, running: async () => false, find: () => null, launch: () => assert.fail('nothing to launch'), hide: () => {} })
+{ const said = [], data = fs.mkdtempSync(path.join(os.tmpdir(), 'spot2-')); const s = spotify({ here: data, data, findA: () => null, say: o => said.push(o), toast: t => said.push({ t: 'toast', text: t }), track: x => x, killTree: () => {}, want: () => false, nap: async () => {}, running: async () => false, find: () => null, launch: () => assert.fail('nothing to launch'), hide: () => {} })
   await s.act['spotify.start'](); assert.match(said.find(o => o.t === 'toast').text, /not installed/) }
 
 /* 5. finding Spotify on a PC */
