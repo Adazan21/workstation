@@ -6,6 +6,7 @@ import { graphics, GFX } from './gfx.js'
 import { homeHelp } from './help.js'
 import { trouble } from './trouble.js'
 import { browserRows } from './browser.js'
+import { gameRows } from './gameask.js' /* the in-game question overlay */
 import { onState as voiceState, state as voiceNow, preview as hearVoice } from './voice-out.js' /* Her voice: Tiffany's own (Kokoro, on this PC) or Windows' */
 export function settings({ S, el, $, host, engine, status, voice, parts = {} }) {
   let gfx = null /* Graphics: Auto, Full or Light (gfx.js), made once the sheet exists */
@@ -23,7 +24,7 @@ export function settings({ S, el, $, host, engine, status, voice, parts = {} }) 
   const flip = (title, note, on, fn) => el('label', { class: 'set' }, el('span', {}, el('b', {}, title), el('small', {}, note)), el('input', { type: 'checkbox', role: 'switch', checked: on, onchange: e => fn(e.target.checked) }))
   const choose = (list, now, fn) => el('div', { class: 'choose' }, Object.entries(list).map(([id, [name, note]]) => el('button', { type: 'button', 'aria-pressed': id === now, onclick: () => fn(id) }, el('b', {}, name), el('small', {}, note))))
   // grouped in tabs, so each part is short; the last one says plainly what leaves this PC
-  const TABS = ['Look', 'Connections', 'Browser', 'Chats', 'Voice', 'Focus', 'System', 'Privacy']; let tab = 'Look', sub = '', draft = null
+  const TABS = ['Look', 'Connections', 'Browser', 'Chats', 'Voice', 'Focus', 'GameAsk', 'System', 'Privacy']; let tab = 'Look', sub = '', draft = null
   const say = t => el('p', { class: 'muted' }, t)
   // Screens: your monitors, and which one each part lives on. Nothing changes until Apply; then every screen starts over with its parts.
   function screens() { const n = S.screens, now = id => homeOf(id, n, draft ?? local()), ids = PARTS.filter(id => parts[id]), name = i => 'Screen ' + (i + 1) + (i ? '' : ' (main)'), changed = draft && ids.some(id => draft[id] !== homeOf(id, n, local()))
@@ -146,6 +147,7 @@ export function settings({ S, el, $, host, engine, status, voice, parts = {} }) 
   function body(p) {
     if (tab === 'Connections') return connections(p)
     if (tab === 'Browser') return browserRows({ S, el, engine, host, keep, flip, choose, say })
+    if (tab === 'GameAsk') return gameRows({ S, el, engine, keep, flip, choose, say })
     if (tab === 'Look') return [/* only Tiffany is offered for now; the other looks stay in the code until they are ready */ here !== 'jarvis' ? el('button', { class: 'btn main', type: 'button', onclick: () => host({ t: 'look', name: 'jarvis' }) }, 'Switch to Tiffany') : '',
       el('h3', {}, 'Speed'), choose(LEVELS, LEVELS[p.detail] ? p.detail : 'balanced', id => keep({ detail: id })), p.detail === 'custom' ? el('label', { class: 'set fps' }, el('span', {}, el('b', {}, (+p.fps || 60) + ' frames a second'), el('small', {}, 'Higher is smoother and uses more of your graphics card. Your screen can show up to its own refresh rate.')), el('input', { type: 'range', min: 15, max: 240, step: 5, value: +p.fps || 60, 'aria-label': 'Frames a second', oninput: e => { e.target.previousSibling.firstChild.textContent = e.target.value + ' frames a second' }, onchange: e => keep({ fps: +e.target.value }) })) : '',
       el('h3', {}, 'Graphics'), choose(GFX, gfx.mode(), id => { keep({ gfx: id }); gfx.apply() }), say(gfx.note()),
@@ -179,6 +181,7 @@ export function settings({ S, el, $, host, engine, status, voice, parts = {} }) 
       item('Your browser', 'Pages Claude reads or acts on through the Claude extension.', ['Chats', 'Let Claude use your browser'], onOff(p.browser !== false)),
       item('Shared brain', 'The notes live in a folder on this PC; a chat that uses them sends what it reads to Claude.', ['Chats', 'Shared brain'], onOff(p.brain !== false)),
       item('Voice requests', 'When Claude does what you asked out loud: your words as text, and the text of the windows it reads to act. Only with Voice control on.', ['Voice', 'Voice control'], onOff(S.voice)),
+      item('GameAsk', 'Your question, the title of the window you are playing in, and a screenshot only when you add one.', ['GameAsk', 'GameAsk'], onOff(S.gameask?.on)),
       item('Your phone', 'Your last few chats stay reachable from the Claude app under Remote Control. Only if you switch it on.', ['Chats', 'Open chats from your phone'], onOff(p.phone === true)),
       el('h3', {}, 'Goes to other services, only when you use them'),
       item('Spotify', 'Connecting signs you in with Spotify; then your library, search and queue come from Spotify. Play, skip and volume use Windows and need no account.', ['Connections', 'Spotify'], S.spotifyLinked || window.__pill?.state.linked ? 'Connected' : 'Not connected'),
@@ -199,6 +202,7 @@ export function settings({ S, el, $, host, engine, status, voice, parts = {} }) 
     sheet.replaceChildren(el('div', { class: 'inner' }, el('header', {}, el('h2', {}, 'Settings'), el('button', { class: 'btn', type: 'button', onclick: () => open(false) }, 'Close')),
       el('nav', { class: 'tabs', role: 'tablist' }, TABS.map(t => el('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { tab = t; sub = ''; draft = null; draw() } }, t))), el('div', { class: 'pane', role: 'tabpanel' }, body(p))))
     sheet.firstChild.scrollTop = top; if (had) [...sheet.querySelectorAll('label')].find(l => l.textContent === had)?.querySelector('input').focus() }
+  on('gameask.state', m => { S.gameask = m; if (!sheet.hidden && tab === 'GameAsk') draw() })
   const open = on => { sheet.hidden = !on; gear.setAttribute('aria-expanded', on); if (on) { draw(); sheet.querySelector('.btn').focus() } else gear.focus() }
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopImmediatePropagation(); open(false) } else if (e.key === 'Tab' && !sheet.hidden && !document.querySelector('.dlg-wrap')) { const f = [...sheet.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(n => !n.disabled && n.offsetParent), i = f.indexOf(document.activeElement); if (!f.length) return; if (i < 0 || e.shiftKey && i === 0 || !e.shiftKey && i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1)].focus() } } }, true); /* Tab stays inside Settings while it is open */ addEventListener('pointerdown', e => { if (!sheet.hidden && !sheet.contains(e.target) && e.target !== gear && !e.target.closest?.('.dd-menu')) open(false) }, true)
   // Reels open after Claude has been busy a moment, and close at once when it stops or asks for you.

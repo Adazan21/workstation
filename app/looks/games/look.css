@@ -49,8 +49,8 @@ body{--ease:cubic-bezier(.2,.75,.2,1);--soft:#c6cbd5;--dim:#a8afbc;--m:3.4rem;op
 .inside body:not(.in) #shelf{content-visibility:hidden;transition:opacity .3s,content-visibility .3s allow-discrete}.inside .wall .card:nth-child(n+45){animation:none!important}
 .inside body.in.here .wall .card{content-visibility:auto}
 /* narrow screens: keep the whole top bar on screen */
-@media(max-width:1700px){#top{gap:.35em;padding-inline:2rem}#tabs{gap:.1rem}#tabs button,#top>button{padding:.5em .65em}#search{min-width:8em}#clock{min-width:0}}
-@media(max-width:1500px){#tabs small{display:none}}
+@media(max-width:2000px){#top{gap:.35em;padding-inline:2rem}#tabs{gap:.1rem}#tabs button,#top>button{padding:.5em .65em}#search{min-width:8em}#clock{min-width:0}}
+@media(max-width:1700px){#tabs small{display:none}}
 .card .why{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:2.2rem .7rem .6rem;font-size:.8rem;font-weight:600;line-height:1.2;text-align:left;color:#f2f4f8;background:linear-gradient(transparent,rgba(0,0,0,.82));pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .t.noted{padding-bottom:2.3rem}.face.badge{filter:none;object-fit:cover}
 /* the hint beside the accounts has a fixed width, so changing its words never moves the faces under the mouse */
 .go .as{flex:none;width:19rem;margin-left:.5rem}
