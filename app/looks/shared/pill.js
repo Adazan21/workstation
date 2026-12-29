@@ -169,7 +169,7 @@ export function pill(S) {
   covers[0].onload = tint
   on('media', m => {
     if (m.art) for (const i of covers) i.src = m.art
-    const wasOn = st.on, wasFull = st.full, wasApp = st.app; st.app = m.app === 'apple' ? 'apple' : 'spotify'; st.canShuffle = m.canShuffle !== false; st.canRepeat = m.canRepeat !== false; st.canSeek = m.canSeek !== false; st.hidden = !!m.hidden
+    const wasOn = st.on, wasFull = st.full, wasApp = st.app; if (m.has) { st.has = m.has; box.classList.toggle('one', !!m.has.spotify !== !!m.has.apple) } /* only one of the two on this PC: nothing of the other shows */ st.app = m.app === 'apple' ? 'apple' : 'spotify'; st.canShuffle = m.canShuffle !== false; st.canRepeat = m.canRepeat !== false; st.canSeek = m.canSeek !== false; st.hidden = !!m.hidden
     Object.assign(st, { on: !!m.on, title: m.title ?? '', artist: m.artist ?? '', playing: !!m.playing, pos: +m.pos || 0, dur: +m.dur || 0, at: performance.now(), vol: m.vol ?? null, mute: !!m.mute, linked: !!m.linked, full: !!m.full, liked: m.liked ?? null })
     if (m.on && m.shuffle != null) st.shuffle = !!m.shuffle
     if (m.on && m.repeat != null) st.repeat = m.repeat === 'list' ? 'context' : m.repeat === 'track' ? 'track' : 'off'

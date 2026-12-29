@@ -69,7 +69,7 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
   let has = null, hasAt = 0, last = null, pinned = null, told = null, info = null, hold = 0
   const pref = () => { const w = which(); return w === 'spotify' || w === 'apple' ? w : 'auto' }
   const installed = () => { if (!has || Date.now() - hasAt > 15e3) { hasAt = Date.now(); has = { spotify: !!find(), apple: !!findA() } } return has }
-  const app = () => { const w = pref(); if (w !== 'auto') return w; if (now.on) return now.app === 'apple' ? 'apple' : 'spotify'; const h = installed(); if (last && h[last]) return last; return h.apple && !h.spotify ? 'apple' : 'spotify' }
+  const app = () => { const w = pref(); if (w !== 'auto') { const h = installed(), o = w === 'apple' ? 'spotify' : 'apple'; return !h[w] && h[o] ? o : w } /* chosen but not on this PC, and the other is: the other */ if (now.on) return now.app === 'apple' ? 'apple' : 'spotify'; const h = installed(); if (last && h[last]) return last; return h.apple && !h.spotify ? 'apple' : 'spotify' }
   const linked = () => !!(cfg.client && cfg.refresh)
   /// signed in with every scope the full player needs (a sign-in from before the player has only the old ones: Like and DJ still work)
   const full = () => linked() && SCOPES.split(' ').every(s => (cfg.scope ?? OLD).split(' ').includes(s))
@@ -136,7 +136,9 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
     if (waking) return; waking = true
     try {
       const a = findA(); if (!a) { toast('Apple Music is not installed on this PC. Get it from the Microsoft Store.'); return }
-      say({ t: 'spotify.waking', on: true }); info ??= await about(); try { hide('apple') } catch { } launch(info?.id ? { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + info.id] } : a)
+      say({ t: 'spotify.waking', on: true }); info ??= await about(); const id = info?.id || a.args[0].replace(/^shell:AppsFolder\\/, ''), quiet = path.join(here, 'Tunes.exe')
+      if (fs.existsSync(quiet)) launch({ exe: quiet, args: ['launch', id] }) /* started out of sight: its window never shows or takes the focus (Tunes.cs Quiet) */
+      else { try { hide('apple') } catch { } launch({ exe: 'explorer.exe', args: ['shell:AppsFolder\\' + id] }) }
       for (let i = 0; i < 40; i++) { if (now.on && now.app === 'apple') { if (!now.playing) act('play'); return } await nap(500) }
       toast('Apple Music is open but has nothing to play yet. Pick something in it first.')
     } finally { waking = false; say({ t: 'spotify.waking', on: false }) }

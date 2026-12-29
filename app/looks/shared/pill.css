@@ -19,7 +19,7 @@ body.oled.rest #pill:not(:hover):not(.s-large){opacity:.45}
 /* Apple Music: its own colour, a plain note for its mark, and only what works without Apple's paid developer access */
 #pill.apple{--pa:250,72,95;--g:#fa485f}
 #pill.apple .like,#pill.apple .dj,#pill.apple .devb:not(.opn),#pill:not(.apple) .opn,#pill.away .opn.hid{display:none}
-#pill .swap svg{fill:#fa485f}#pill.apple .swap svg{fill:#1DB954}#pill .phtop .swap{width:40px;height:40px}#pill .phtop .swap svg{width:22px;height:22px}
+#pill.one .swap{display:none}#pill .swap svg{fill:#fa485f}#pill.apple .swap svg{fill:#1DB954}#pill .phtop .swap{width:40px;height:40px}#pill .phtop .swap svg{width:22px;height:22px}
 #pill.noseek .sseek{pointer-events:none}#pill.noseek .sseek b{display:none}
 #pill.apple .smode.on,#pill.apple .srow.snow .rt b{color:#ff6d80}
 #pill.apple .smode.on::after,#pill.apple .eqs i{background:#ff6d80}

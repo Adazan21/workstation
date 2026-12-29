@@ -67,7 +67,7 @@ static class Tunes {
     finally { CloseHandle(h); }
   }
   static ISimpleAudioVolume[] Vols() {
-    if (volsApp == app && (DateTime.Now - volsAt).TotalSeconds < 5 && vols.Length > 0) return vols;
+    if (volsApp == app && (DateTime.Now - volsAt).TotalSeconds < (vols.Length > 0 ? 5 : 2)) return vols; /* none yet (paused, or just started): looked again every 2 s, not every tick */
     if (volsApp != app) { vols = new ISimpleAudioVolume[0]; proc = null; } volsAt = DateTime.Now; volsApp = app;
     try {
       IMMDevice d; if (((IMMDeviceEnumerator)new MMDeviceEnumerator()).GetDefaultAudioEndpoint(0, 1, out d) != 0) return vols;
@@ -96,12 +96,66 @@ static class Tunes {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
-  static List<IntPtr> Windows_() {
-    var ids = new HashSet<uint>(Process.GetProcessesByName("AppleMusic").Select(x => (uint)x.Id)); var l = new List<IntPtr>(); if (ids.Count == 0) return l;
+  /// Apple Music's process ids, looked up at most every 3 s (listing every process is the slow part)
+  static HashSet<uint> appleIds = new HashSet<uint>(); static DateTime appleAt = DateTime.MinValue;
+  static HashSet<uint> AppleIds(bool fresh = false) {
+    if (!fresh && (DateTime.Now - appleAt).TotalSeconds < 3) return appleIds; appleAt = DateTime.Now; var s = new HashSet<uint>();
+    foreach (var x in Process.GetProcessesByName("AppleMusic")) using (x) s.Add((uint)x.Id); return appleIds = s;
+  }
+  static List<IntPtr> Windows_(bool fresh = false) {
+    var ids = AppleIds(fresh); var l = new List<IntPtr>(); if (ids.Count == 0) return l;
     EnumWindows((h, _) => { uint pid; GetWindowThreadProcessId(h, out pid); if (ids.Contains(pid)) { var s = new StringBuilder(64); GetClassName(h, s, 64); if (s.ToString() == "WinUIDesktopWin32WindowClass") l.Add(h); } return true; }, IntPtr.Zero); return l;
   }
-  static bool Hidden() { if (app != "apple") return false; var l = Windows_(); return l.Count > 0 && !l.Any(IsWindowVisible); }
-  static void Window(bool show) { foreach (var h in Windows_()) if (show) { ShowWindow(h, 5); ShowWindow(h, 9); SetForegroundWindow(h); } else ShowWindow(h, 0); }
+  static bool hiddenWas; static DateTime hiddenAt = DateTime.MinValue;
+  static bool Hidden() { if (app != "apple") return false; if ((DateTime.Now - hiddenAt).TotalSeconds < 1.5) return hiddenWas; hiddenAt = DateTime.Now; var l = Windows_(); return hiddenWas = l.Count > 0 && !l.Any(IsWindowVisible); }
+  static void Window(bool show) {
+    if (show) try { using (var e = EventWaitHandle.OpenExisting("Workstation.Tunes.Show")) e.Set(); } catch { } /* a quiet start still hiding it: it stops */
+    foreach (var h in Windows_(true)) if (show) { ShowWindow(h, 5); ShowWindow(h, 9); SetForegroundWindow(h); } else ShowWindow(h, 0); hiddenAt = DateTime.MinValue;
+  }
+
+  // ---- a quiet start: Apple Music has no "start minimised", so it starts through Windows' own activation, and every window it shows
+  // in the first 25 s is hidden the moment Windows says it appeared (a system event hook, with a 40 ms look as a backup); it never takes
+  // the focus. Then the guard takes over. "Open Apple Music" ends it at once. Already open on screen: it is left as it is.
+  [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IApplicationActivationManager { [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string args, int options, out uint pid); }
+  [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class ApplicationActivationManager { }
+  delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
+  [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr h; public uint m; public IntPtr w, l; public uint t; public int x, y; }
+  [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEvent f, uint pid, uint thread, uint flags);
+  [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PeekMessage(out MSG m, IntPtr h, uint a, uint b, uint remove);
+  [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref MSG m);
+  [DllImport("user32.dll")] static extern uint MsgWaitForMultipleObjects(uint n, IntPtr[] h, bool all, uint ms, uint mask);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  /// a process that started after the last look: Apple Music's, by its program's name
+  static bool IsApple(uint pid) {
+    var h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return false;
+    try { var b = new StringBuilder(1024); int n = b.Capacity; return QueryFullProcessImageName(h, 0, b, ref n) && System.IO.Path.GetFileNameWithoutExtension(b.ToString()).Equals("AppleMusic", StringComparison.OrdinalIgnoreCase); }
+    finally { CloseHandle(h); }
+  }
+  static void Quiet(string id, bool watchOnly = false) { /* watchOnly: hides but starts nothing (tests/tunes-quiet-test.ps1) */
+    var ids = AppleIds(true); bool open = Windows_(true).Any(IsWindowVisible);
+    var not = new HashSet<uint>(); var back = GetForegroundWindow(); var stop = new EventWaitHandle(false, EventResetMode.ManualReset, "Workstation.Tunes.Show");
+    Action<IntPtr> hush = h => { if (h == IntPtr.Zero || !IsWindowVisible(h) || GetAncestor(h, 2) != h) return; uint pid; GetWindowThreadProcessId(h, out pid); if (!ids.Contains(pid)) { if (not.Contains(pid)) return; if (IsApple(pid)) ids.Add(pid); else { not.Add(pid); return; } }
+      ShowWindow(h, 0); if (GetForegroundWindow() == h || GetForegroundWindow() == IntPtr.Zero) SetForegroundWindow(back); };
+    WinEvent seen = (k, ev, h, obj, child, t, w) => { if (obj == 0 && child == 0 && !stop.WaitOne(0)) hush(h); };
+    var hk1 = open ? IntPtr.Zero : SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, seen, 0, 0, 2); /* a window shown */
+    var hk2 = open ? IntPtr.Zero : SetWinEventHook(0x0003, 0x0003, IntPtr.Zero, seen, 0, 0, 2); /* a window brought forward */
+    uint got = 0; int hr = -1;
+    if (watchOnly) hr = 0; else try { hr = ((IApplicationActivationManager)new ApplicationActivationManager()).ActivateApplication(id, null, 0x4 /* no splash */, out got); } catch { }
+    if (hr != 0) try { Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + id) { UseShellExecute = false }); } catch { }
+    if (got != 0) ids.Add(got);
+    var t0 = Stopwatch.StartNew(); long looked = 0;
+    while (!open && t0.ElapsedMilliseconds < 25000 && !stop.WaitOne(0)) {
+      MSG m; while (PeekMessage(out m, IntPtr.Zero, 0, 0, 1)) DispatchMessage(ref m);
+      MsgWaitForMultipleObjects(0, null, false, 40, 0x4FF);
+      if (t0.ElapsedMilliseconds - looked > 500) { looked = t0.ElapsedMilliseconds; foreach (var x in AppleIds(true)) ids.Add(x); }
+      EnumWindows((h, _) => { hush(h); return true; }, IntPtr.Zero);
+    }
+    if (hk1 != IntPtr.Zero) UnhookWinEvent(hk1); if (hk2 != IntPtr.Zero) UnhookWinEvent(hk2); GC.KeepAlive(seen); stop.Dispose();
+    if (!open) Guard();
+  }
   static void Guard() {
     bool first; using (var m = new Mutex(true, "Workstation.Tunes.Guard", out first)) { if (!first) return; int gone = 0;
       while (gone < 5) { Thread.Sleep(2000); if (Process.GetProcessesByName("AppleMusic").Length == 0) return; gone = Process.GetProcessesByName("Workstation").Length == 0 ? gone + 1 : 0; }
@@ -172,6 +226,7 @@ static class Tunes {
   static void Main(string[] a) {
     Console.OutputEncoding = new UTF8Encoding(false); Console.InputEncoding = new UTF8Encoding(false);
     if (a.Contains("guard")) { Guard(); return; }
+    if (a.Length > 1 && a[0] == "launch") { Quiet(a[1], a.Contains("--watch")); return; } /* Tunes.exe launch <Apple Music's app id> */
     foreach (var x in a) if (x == "spotify" || x == "apple" || x == "auto") pin = x;
     try { mgr = Wait(Manager.RequestAsync()); } catch { }
     if (mgr == null) { Console.WriteLine("{\"on\":false,\"why\":\"no media controls\"}"); return; }
@@ -179,6 +234,6 @@ static class Tunes {
     new Thread(() => { string l; while ((l = Console.ReadLine()) != null) if (l.Trim() != "") Do(l); Environment.Exit(0); }) { IsBackground = true }.Start();
     if (pin == "spotify" && a.Contains("back")) foreach (var h in Windows_()) if (!IsWindowVisible(h)) ShowWindow(h, 7); /* switched away from Apple Music: a window hidden from the player comes back, minimised */
     lock (gate) SafeLook(true);
-    while (true) { Thread.Sleep(500); lock (gate) SafeLook(false); }
+    while (true) { Thread.Sleep(wasOn ? 500 : 1000); lock (gate) SafeLook(false); } /* nothing there: looks half as often */
   }
 }

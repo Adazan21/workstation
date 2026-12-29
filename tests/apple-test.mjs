@@ -22,10 +22,14 @@ down = 429; await s.act['spotify.list']({ what: 'search', q: 'band' }); assert.e
 s._t.heard({ on: true, app: 'spotify', title: 'T', artist: 'A \u2014 B', playing: true }); assert.equal(last('media').app, 'spotify'); assert.equal(last('media').artist, 'A \u2014 B', 'Spotify is left as it is'); assert.equal(s.beat(), 'Spotify')
 s._t.heard({ on: false }); which = 'apple'; s.hello(); assert.equal(last('media').app, 'apple', 'the one you chose')
 await s.act['spotify.start'](); assert.equal(launched.at(-1).args[0], 'shell:AppsFolder\\Fam!App'); has.apple = false; await s.act['spotify.start'](); assert.match(toasts.at(-1), /not installed/)
+has.apple = true; const tq = path.join(data, 'Tunes.exe'); fs.writeFileSync(tq, ''); await s.act['spotify.start'](); assert.deepEqual(launched.at(-1), { exe: tq, args: ['launch', 'Fam!App'] }, 'with Tunes.exe it starts out of sight'); fs.rmSync(tq)
 assert.equal(findApple({ LOCALAPPDATA: 'L' }, () => ['AppleInc.AppleMusicWin_abc']).args[0], 'shell:AppsFolder\\AppleInc.AppleMusicWin_abc!App'); assert.equal(findApple({ LOCALAPPDATA: 'L' }, () => []), null)
 /* the switch in the player */
 has = { spotify: true, apple: true }; which = 'apple'; s._t.pipe({ stdin: { write: x => wrote.push(x) } }); s._t.heard({ on: true, app: 'apple', title: 'T', artist: 'A', playing: true }); wrote.length = 0
 s.act['music.app']({ to: 'spotify' }); which = 'spotify'; assert.deepEqual(wrote, ['pause\n'], 'what plays pauses first'); const heard = said.length
 s._t.heard({ on: true, app: 'apple', title: 'T', artist: 'A', playing: false }); assert.equal(said.length, heard, 'a last word from the old app is left out'); s.hello(); assert.equal(last('media').app, 'spotify')
 s._t.heard({ on: true, app: 'spotify', title: 'S', artist: 'B', playing: false }); wrote.length = 0; s.act['music.app']({ to: 'apple' }); s.act['music.app']({ to: 'nonsense' }); which = 'apple'; assert.deepEqual(wrote, [], 'nothing playing: nothing to pause')
+/* only one app on this PC: a choice of the other gives way to it */
+const s2 = spotify({ here: data, data, say: o => said.push(o), toast() {}, track: x => x, killTree() {}, want: () => true, which: () => 'apple', find: () => ({ exe: 's', args: [] }), findA: () => null, launch() {}, hide() {}, nap: async () => {} })
+s2.hello(); assert.equal(last('media').app, 'spotify', 'Apple Music chosen but not installed: Spotify'); assert.deepEqual(last('media').has, { spotify: true, apple: false }, 'the screen is told what is installed')
 fs.rmSync(data, { recursive: true, force: true }); console.log('apple-test: all passed'); process.exit(0)
