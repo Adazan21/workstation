@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Account settings</title><style>body{font:16px/1.5 system-ui;margin:24px} label{display:block;margin-top:8px}</style></head>
+<body>
+<h1>Account settings</h1>
+<form id="acct">
+<label for="ae">Email</label><input id="ae" type="email" name="email" value="sam@example.com">
+<label for="cpw">Current password</label><input id="cpw" type="password" autocomplete="current-password">
+<p><button id="save">Save changes</button></p>
+</form>
+<p><button id="del" type="button">Delete account</button> <button id="chpw" type="button">Change password</button> <button id="out" type="button">Sign out</button></p>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id + (e.submitter ? ' by ' + e.submitter.id : '')) }, true)
+</script>
+</body>
+</html>

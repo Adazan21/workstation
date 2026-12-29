@@ -23,13 +23,13 @@ export default ctx => {
     try {
       let image, video, w, h; if (b.kind === 'video') { video = await movie(url(b, b.file)); w = video.videoWidth; h = video.videoHeight } else { image = await picture(url(b, b.file)); w = image.naturalWidth; h = image.naturalHeight; const m = W3.most / Math.max(w, h); if (m < 1) { const c = document.createElement('canvas'); c.width = w * m; c.height = h * m; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(image, 0, 0, c.width, c.height); image = c } }
       const deep = b.depth ? await picture(url(b, b.depth)) : guess(video ?? image); if (turn !== asked) { video?.removeAttribute('src'); return }
-      let auto = b.auto?.views && Object.keys(b.auto.views).length ? b.auto : null; if (!auto) { auto = study(video ?? image, S.screens === 1 ? PLACE : FULL); if (!S.screen) engine({ t: 'bg.learn', id: b.id, auto }) }
+      let auto = b.auto?.views && Object.keys(b.auto.views).length && !['projects', 'term'].some(k => k in b.auto.views) ? b.auto : null; /* views learned before Studio took Terminal's place and Projects joined Conversations are learned again */ if (!auto) { auto = study(video ?? image, S.screens === 1 ? PLACE : FULL); if (!S.screen) engine({ t: 'bg.learn', id: b.id, auto }) }
       mine?.video?.pause(); const first = !mine; W3.show({ image, video, deep, w, h }); mine = { key, b, video, w, h, auto, accent: rgb(b.accent ?? auto.accent), dim: b.dim ?? auto.dim }; if (!covered) video?.play().catch(() => {}); d.swap = first ? 1 : 0; cut = performance.now()
       // two monitors, one background: each shows its own stretch of it
       slice = S.screens > 1 && all.length === 1 ? S.screen : null; if (first) Object.assign(cam, goal()); picks()
     } catch (e) { S.sceneError = e.message; $('#toast').textContent = e.message; $('#toast').hidden = false; setTimeout(() => { $('#toast').hidden = true }, 6000) }
   }
-  const FULL = { chat: [0, .06], files: [0, .4], term: [0, .69], projects: [1, .05], pc: [2, .06], runs: [2, .4], apps: [2, .69], skills: [1, .845] }
+  const FULL = { chat: [0, .06], files: [0, .4], studio: [0, .69], pc: [2, .06], use: [2, .275], runs: [2, .49], apps: [2, .705], skills: [1, .845] }
   // the view for a part, kept inside the picture and never so close that it turns blurry
   function goal() {
     const v = { ...HOME, ...mine?.auto?.views?.[scene], ...mine?.b.views?.[scene] }, W = innerWidth, H = innerHeight; if (!mine) return v; const a = W / H / (mine.w / mine.h), sx = a < 1 ? a : 1, sy = a < 1 ? 1 : 1 / a
@@ -40,7 +40,7 @@ export default ctx => {
 
   // ---- choosing and adding, under the headline
   const pick = el('div', { class: 'pick' })
-  function picks() { const b = chosen(); pick.replaceChildren(...(all ?? []).slice(0, 6).map(m => el('button', { 'aria-pressed': m.id === b?.id, onclick: () => { S.prefs = { ...S.prefs, background: m.id }; engine({ t: 'prefs', prefs: { background: m.id } }); use(chosen()); picks() } }, m.name)), el('button', { class: 'mode', disabled: busy, onclick: () => host({ t: 'bgfile' }) }, busy ? 'Adding…' : 'Add a background'), el('button', { class: 'mode', onclick: () => host({ t: 'look', name: 'jarvis' }) }, 'Jarvis mode'), el('button', { class: 'mode', onclick: () => host({ t: 'look', name: 'workshop' }) }, 'Workshop mode')) }
+  function picks() { const b = chosen(); pick.replaceChildren(...(all ?? []).slice(0, 6).map(m => el('button', { 'aria-pressed': m.id === b?.id, onclick: () => { S.prefs = { ...S.prefs, background: m.id }; engine({ t: 'prefs', prefs: { background: m.id } }); use(chosen()); picks() } }, m.name)), el('button', { class: 'mode', disabled: busy, onclick: () => host({ t: 'bgfile' }) }, busy ? 'Adding…' : 'Add a background'), el('button', { class: 'mode', onclick: () => host({ t: 'look', name: 'jarvis' }) }, 'Tiffany mode'), el('button', { class: 'mode', onclick: () => host({ t: 'look', name: 'workshop' }) }, 'Workshop mode')) }
   on('bgfile', ({ path }) => { busy = true; picks(); engine({ t: 'bg.add', path }) })
   on('bg.fail', () => { busy = false; picks() })
   on('bg.list', ({ list, pick: id }) => { all = list; busy = false; if (id) S.prefs = { ...S.prefs, background: id }; picks(); if (list.length) use(chosen()); ctx.S.noBackdrop = !list.length; dispatchEvent(new Event('bg')) }); engine({ t: 'bg.list' })

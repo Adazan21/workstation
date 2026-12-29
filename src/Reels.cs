@@ -21,7 +21,7 @@ class Reels : IDisposable {
         else { await c.ExecuteScriptAsync("window.__reels&&__reels(false)"); view.IsVisible = false; try { await c.TrySuspendAsync(); } catch { } } // asleep: no processor or graphics use
     }
     public async Task<string> Test(string js, string png) { if (view == null) return "closed"; var state = (view.IsVisible ? "shown " : "hidden ") + (view.CoreWebView2.IsSuspended ? "asleep " : "awake ") + (view.CoreWebView2.IsMuted ? "muted " : "sound ") + box.Bounds + " "; if (view.CoreWebView2.IsSuspended) return state; var r = await view.CoreWebView2.ExecuteScriptAsync(js); if (view.IsVisible) using (var s = File.Create(png)) await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, s); return state + r; }
-    public void Dispose() { gone = true; if (view != null) view.Close(); view = null; box.Dispose(); }
+    public void Dispose() { gone = true; try { if (view != null) view.Close(); } catch { } view = null; box.Dispose(); } /* also after its browser has gone */
     // Watches the reel that fills the column; when it has played through, moves to the next. Touching the page yourself pauses that for a while.
     const string Next = @"(()=>{ if (top !== self) return; let on = true, cur = null, was = 0, since = 0, hold = 0;
       const main = () => { let best = null, m = 0; for (const v of document.querySelectorAll('video')) { const r = v.getBoundingClientRect(), a = Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) * Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)); if (a > m) { m = a; best = v } } return m > innerWidth * innerHeight * .2 ? best : null };

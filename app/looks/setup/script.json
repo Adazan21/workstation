@@ -1,0 +1,2021 @@
+{
+ "voice": "af_heart",
+ "chapters": [
+  {
+   "id": "hello",
+   "title": "Hello",
+   "steps": [
+    {
+     "id": "hello-mic",
+     "say": "Hi, I'm Tiffany. Want to talk to me, or just tap?",
+     "showcase": "voice",
+     "pref": "voice",
+     "default": false,
+     "choices": [
+      {
+       "label": "Use my mic",
+       "value": true,
+       "hear": [
+        "mic",
+        "use my mic",
+        "talk",
+        "talking",
+        "voice",
+        "yes",
+        "yeah",
+        "sure"
+       ],
+       "say": "Lovely. Just talk. I'm listening.",
+       "audio": "vo/hello-mic-use-my-mic.ogg",
+       "secs": 2.49
+      },
+      {
+       "label": "Just tap",
+       "value": false,
+       "hear": [
+        "tap",
+        "just tap",
+        "tapping",
+        "no mic",
+        "no",
+        "no thanks",
+        "click",
+        "clicking",
+        "buttons",
+        "the buttons",
+        "the mouse"
+       ],
+       "say": "Tapping it is.",
+       "audio": "vo/hello-mic-just-tap.ogg",
+       "secs": 1.19
+      }
+     ],
+     "mic": true,
+     "audio": "vo/hello-mic.ogg",
+     "secs": 3.09
+    },
+    {
+     "id": "hello-voice",
+     "say": "We worked hard on my voice. Want it everywhere? It runs on this PC, and nothing leaves it.",
+     "showcase": "voice",
+     "choices": [
+      {
+       "label": "Install my voice",
+       "action": {
+        "t": "voice.install",
+        "tier": "full"
+       },
+       "hear": [
+        "install",
+        "install my voice",
+        "your voice",
+        "full",
+        "the full one"
+       ]
+      },
+      {
+       "label": "A lighter version of my voice",
+       "action": {
+        "t": "voice.install",
+        "tier": "light"
+       },
+       "hear": [
+        "lighter",
+        "light",
+        "smaller",
+        "lighter version",
+        "the light one"
+       ]
+      },
+      {
+       "label": "Windows' voice",
+       "action": {
+        "t": "voice.use",
+        "engine": "windows"
+       },
+       "hear": [
+        "windows",
+        "windows' voice",
+        "windows voice",
+        "built in",
+        "no download",
+        "don't install",
+        "no install",
+        "skip the download"
+       ]
+      }
+     ],
+     "audio": "vo/hello-voice.ogg",
+     "secs": 5.79
+    },
+    {
+     "id": "hello-2",
+     "say": "This is your desktop now. Let's make it yours.",
+     "showcase": "look",
+     "audio": "vo/hello-2.ogg",
+     "secs": 2.84
+    }
+   ]
+  },
+  {
+   "id": "look",
+   "title": "Your look",
+   "steps": [
+    {
+     "id": "look-1",
+     "say": "Everything you use, arranged around one living core.",
+     "showcase": "look",
+     "audio": "vo/look-1.ogg",
+     "secs": 3.03
+    },
+    {
+     "id": "look-pc",
+     "say": "I've had a look at your PC. Here's what I'd suggest.",
+     "showcase": "pc",
+     "audio": "vo/look-pc.ogg",
+     "secs": 2.9
+    },
+    {
+     "id": "look-speed",
+     "say": "First, how smooth? Balanced is calm when you're not using it.",
+     "showcase": "graphics",
+     "pref": "detail",
+     "default": "balanced",
+     "choices": [
+      {
+       "label": "Balanced",
+       "value": "balanced",
+       "hear": [
+        "balanced",
+        "normal",
+        "default",
+        "keep it",
+        "calm"
+       ]
+      },
+      {
+       "label": "Full",
+       "value": "full",
+       "hear": [
+        "full",
+        "smooth",
+        "sixty"
+       ]
+      },
+      {
+       "label": "120",
+       "value": "max",
+       "hear": [
+        "one twenty",
+        "120",
+        "max",
+        "maximum",
+        "fastest"
+       ],
+       "say": "Silky. It still rests when you do.",
+       "audio": "vo/look-speed-120.ogg",
+       "secs": 2.18
+      },
+      {
+       "label": "Saver",
+       "value": "saver",
+       "hear": [
+        "saver",
+        "save",
+        "half",
+        "gaming",
+        "low"
+       ],
+       "say": "Saver. Handy for games and renders.",
+       "audio": "vo/look-speed-saver.ogg",
+       "secs": 2.44
+      }
+     ],
+     "audio": "vo/look-speed.ogg",
+     "secs": 3.52
+    },
+    {
+     "id": "look-gfx",
+     "say": "Now the effects. Auto goes full on a strong PC, and light on a laptop.",
+     "showcase": "graphics",
+     "pref": "gfx",
+     "default": "auto",
+     "choices": [
+      {
+       "label": "Auto",
+       "value": "auto",
+       "hear": [
+        "auto",
+        "automatic",
+        "you pick",
+        "default",
+        "keep it"
+       ]
+      },
+      {
+       "label": "Full",
+       "value": "full",
+       "hear": [
+        "full",
+        "everything",
+        "all of it",
+        "max"
+       ]
+      },
+      {
+       "label": "Light",
+       "value": "light",
+       "hear": [
+        "light",
+        "lighter",
+        "laptop"
+       ]
+      },
+      {
+       "label": "Lean",
+       "value": "lean",
+       "hear": [
+        "lean",
+        "lightest",
+        "minimal"
+       ],
+       "say": "Lean. No 3D scene and no blur. Featherweight.",
+       "audio": "vo/look-gfx-lean.ogg",
+       "secs": 3.01
+      }
+     ],
+     "audio": "vo/look-gfx.ogg",
+     "secs": 4.89
+    },
+    {
+     "id": "look-oled",
+     "say": "True black, made for OLED screens. I'll nudge things now and then, so nothing burns in.",
+     "showcase": "oled",
+     "pref": "oled",
+     "default": true,
+     "choices": [
+      {
+       "label": "OLED black",
+       "value": true,
+       "hear": [
+        "oled",
+        "black",
+        "true black",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Off",
+       "value": false,
+       "hear": [
+        "grey",
+        "gray",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/look-oled.ogg",
+     "secs": 5.24
+    },
+    {
+     "id": "look-bar3d",
+     "say": "This is where you type. A slab of glass, with keys that lift when you point.",
+     "showcase": "bar3d",
+     "pref": "bar3d",
+     "default": true,
+     "choices": [
+      {
+       "label": "3D bar",
+       "value": true,
+       "hear": [
+        "3d",
+        "three d",
+        "glass",
+        "slab",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Flat bar",
+       "value": false,
+       "hear": [
+        "flat",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/look-bar3d.ogg",
+     "secs": 4.25
+    },
+    {
+     "id": "look-calm",
+     "say": "Prefer things calmer? I can keep motion to a minimum.",
+     "showcase": "look",
+     "pref": "calm",
+     "default": false,
+     "choices": [
+      {
+       "label": "Keep the motion",
+       "value": false,
+       "hear": [
+        "keep",
+        "keep the motion",
+        "motion",
+        "it's fine",
+        "no",
+        "nope"
+       ]
+      },
+      {
+       "label": "Less motion",
+       "value": true,
+       "hear": [
+        "less",
+        "less motion",
+        "calm",
+        "calmer",
+        "yes",
+        "please"
+       ],
+       "say": "Calmer it is.",
+       "audio": "vo/look-calm-less-motion.ogg",
+       "secs": 1.13
+      }
+     ],
+     "audio": "vo/look-calm.ogg",
+     "secs": 3.11
+    },
+    {
+     "id": "look-big",
+     "say": "Words feel small? I can make them bigger.",
+     "showcase": "look",
+     "pref": "big",
+     "default": false,
+     "choices": [
+      {
+       "label": "Usual size",
+       "value": false,
+       "hear": [
+        "usual",
+        "normal",
+        "fine",
+        "no",
+        "nope"
+       ]
+      },
+      {
+       "label": "Larger text",
+       "value": true,
+       "hear": [
+        "larger",
+        "bigger",
+        "big",
+        "yes",
+        "please"
+       ]
+      }
+     ],
+     "audio": "vo/look-big.ogg",
+     "secs": 2.58
+    }
+   ]
+  },
+  {
+   "id": "talk",
+   "title": "Talking to me",
+   "steps": [
+    {
+     "id": "talk-1",
+     "say": "Type to me, or just talk. Either works, any time.",
+     "showcase": "voice",
+     "audio": "vo/talk-1.ogg",
+     "secs": 3.1
+    },
+    {
+     "id": "talk-voice",
+     "say": "Say, Tiffany, open Chrome and put it on the left. I do it while you talk.",
+     "showcase": "voice",
+     "audio": "vo/talk-voice.ogg",
+     "secs": 4.2
+    },
+    {
+     "id": "talk-replies",
+     "say": "When Claude asks you something, I'll put likely answers on buttons. Just tap one.",
+     "showcase": "chats",
+     "pref": "replies",
+     "default": true,
+     "choices": [
+      {
+       "label": "Answers to tap",
+       "value": true,
+       "hear": [
+        "buttons",
+        "answers",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Off",
+       "value": false,
+       "hear": [
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/talk-replies.ogg",
+     "secs": 4.52
+    },
+    {
+     "id": "talk-ghost",
+     "say": "I can also guess the rest of your sentence, in grey. Tab fills it in.",
+     "showcase": "chats",
+     "pref": "ghost",
+     "default": false,
+     "choices": [
+      {
+       "label": "No thanks",
+       "value": false,
+       "hear": [
+        "no thanks",
+        "no",
+        "nope",
+        "off",
+        "not now"
+       ]
+      },
+      {
+       "label": "Finish my sentences",
+       "value": true,
+       "hear": [
+        "finish",
+        "finish my sentences",
+        "yes",
+        "sure",
+        "on"
+       ]
+      }
+     ],
+     "audio": "vo/talk-ghost.ogg",
+     "secs": 4.09
+    }
+   ]
+  },
+  {
+   "id": "chats",
+   "title": "Your chats",
+   "steps": [
+    {
+     "id": "chats-1",
+     "say": "Claude works right inside here. Every step, in plain words, as it happens.",
+     "showcase": "chats",
+     "audio": "vo/chats-1.ogg",
+     "secs": 4.55
+    },
+    {
+     "id": "chats-mode",
+     "say": "How much may Claude do on its own? I'd start with asking before changes.",
+     "showcase": "permissions",
+     "pref": "mode",
+     "default": "default",
+     "choices": [
+      {
+       "label": "Asks before changes",
+       "value": "default",
+       "hear": [
+        "ask",
+        "asks",
+        "ask first",
+        "asks before changes",
+        "safe",
+        "default"
+       ],
+       "say": "Safe choice. You stay in charge.",
+       "audio": "vo/chats-mode-asks-before-changes.ogg",
+       "secs": 2.22
+      },
+      {
+       "label": "Just does it, asks if risky",
+       "value": "auto",
+       "hear": [
+        "auto",
+        "just do it",
+        "just does it",
+        "automatic"
+       ]
+      },
+      {
+       "label": "Edits files freely",
+       "value": "acceptEdits",
+       "hear": [
+        "edits",
+        "edit freely",
+        "edits files",
+        "edit files freely"
+       ]
+      },
+      {
+       "label": "Plans only",
+       "value": "plan",
+       "hear": [
+        "plan",
+        "plans",
+        "plans only",
+        "planning"
+       ]
+      }
+     ],
+     "audio": "vo/chats-mode.ogg",
+     "secs": 4.2
+    },
+    {
+     "id": "chats-effort",
+     "say": "Effort is how hard Claude thinks. More is slower, and takes more of your limits.",
+     "showcase": "effort",
+     "pref": "effort",
+     "default": "",
+     "choices": [
+      {
+       "label": "Default",
+       "value": "",
+       "hear": [
+        "default",
+        "normal",
+        "keep it",
+        "usual"
+       ]
+      },
+      {
+       "label": "Low",
+       "value": "low",
+       "hear": [
+        "low",
+        "quick",
+        "fast"
+       ]
+      },
+      {
+       "label": "Medium",
+       "value": "medium",
+       "hear": [
+        "medium",
+        "middle"
+       ]
+      },
+      {
+       "label": "High",
+       "value": "high",
+       "hear": [
+        "high",
+        "hard"
+       ]
+      },
+      {
+       "label": "Extra high",
+       "value": "xhigh",
+       "hear": [
+        "extra high",
+        "extra",
+        "very high"
+       ]
+      },
+      {
+       "label": "Max",
+       "value": "max",
+       "hear": [
+        "max",
+        "maximum",
+        "push it"
+       ],
+       "say": "Push it.",
+       "audio": "vo/chats-effort-max.ogg",
+       "secs": 0.83
+      }
+     ],
+     "audio": "vo/chats-effort.ogg",
+     "secs": 4.61
+    },
+    {
+     "id": "chats-limits",
+     "say": "I'll never surprise you with a limit. The pace keeper fills each session close to full, never past your week.",
+     "showcase": "effort",
+     "pref": "paceKeeper",
+     "default": false,
+     "choices": [
+      {
+       "label": "Not now",
+       "value": false,
+       "hear": [
+        "not now",
+        "no",
+        "nope",
+        "off",
+        "no thanks"
+       ]
+      },
+      {
+       "label": "Pace keeper on",
+       "value": true,
+       "hear": [
+        "pace keeper",
+        "on",
+        "yes",
+        "sure",
+        "use it"
+       ]
+      }
+     ],
+     "audio": "vo/chats-limits.ogg",
+     "secs": 6.12
+    },
+    {
+     "id": "chats-pacemax",
+     "say": "How hard may it push? It never goes past this.",
+     "showcase": "effort",
+     "pref": "paceMax",
+     "default": "xhigh",
+     "choices": [
+      {
+       "label": "Low",
+       "value": "low",
+       "hear": [
+        "low"
+       ]
+      },
+      {
+       "label": "Medium",
+       "value": "medium",
+       "hear": [
+        "medium",
+        "middle"
+       ]
+      },
+      {
+       "label": "High",
+       "value": "high",
+       "hear": [
+        "high"
+       ]
+      },
+      {
+       "label": "Extra high",
+       "value": "xhigh",
+       "hear": [
+        "extra high",
+        "extra",
+        "keep it",
+        "default"
+       ]
+      }
+     ],
+     "when": {
+      "pref": "paceKeeper",
+      "is": true
+     },
+     "audio": "vo/chats-pacemax.ogg",
+     "secs": 2.79
+    },
+    {
+     "id": "chats-local",
+     "say": "Got a local model, in LM Studio or Ollama? Small jobs can run on this PC, once it proves just as good.",
+     "showcase": "effort",
+     "pref": "localFirst",
+     "default": false,
+     "choices": [
+      {
+       "label": "Claude only",
+       "value": false,
+       "hear": [
+        "claude",
+        "claude only",
+        "no",
+        "nope",
+        "not now"
+       ]
+      },
+      {
+       "label": "Use it when as good",
+       "value": true,
+       "hear": [
+        "local",
+        "use it",
+        "yes",
+        "sure",
+        "this pc"
+       ]
+      }
+     ],
+     "audio": "vo/chats-local.ogg",
+     "secs": 7.4
+    },
+    {
+     "id": "chats-safe",
+     "say": "Whatever you say in a chat wins. Say only Claude, or ask for four agents, and that is exactly what happens.",
+     "showcase": "permissions",
+     "audio": "vo/chats-safe.ogg",
+     "secs": 6.66
+    }
+   ]
+  },
+  {
+   "id": "does",
+   "title": "What I do for you",
+   "steps": [
+    {
+     "id": "does-home",
+     "say": "From home, just ask. A quick one-off is done, then gone. Nothing's kept.",
+     "showcase": "home-tasks",
+     "audio": "vo/does-home.ogg",
+     "secs": 4.26
+    },
+    {
+     "id": "does-project",
+     "say": "Something bigger? I'll start a proper project, and hand it straight over.",
+     "showcase": "home-tasks",
+     "audio": "vo/does-project.ogg",
+     "secs": 3.72
+    },
+    {
+     "id": "does-convos",
+     "say": "You'll find every chat in Conversations. Ones from the Claude app show up here too.",
+     "showcase": "conversations",
+     "audio": "vo/does-convos.ogg",
+     "secs": 4.74
+    },
+    {
+     "id": "does-takeover",
+     "say": "Reply to one from the Claude app, and it moves here, scheduled jobs and all.",
+     "showcase": "conversations",
+     "pref": "takeover",
+     "default": true,
+     "choices": [
+      {
+       "label": "Move them here",
+       "value": true,
+       "hear": [
+        "move",
+        "move them",
+        "move them here",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Leave them",
+       "value": false,
+       "hear": [
+        "leave",
+        "leave them",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/does-takeover.ogg",
+     "secs": 4.44
+    },
+    {
+     "id": "does-answers",
+     "say": "Its questions show up here too. Whichever you answer first counts.",
+     "showcase": "conversations",
+     "pref": "answers",
+     "default": true,
+     "choices": [
+      {
+       "label": "Answer from here",
+       "value": true,
+       "hear": [
+        "answer",
+        "answer here",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Off",
+       "value": false,
+       "hear": [
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/does-answers.ogg",
+     "secs": 3.71
+    },
+    {
+     "id": "does-notify",
+     "say": "In a game, or another app? I'll tap you on the shoulder when a chat finishes, or needs you.",
+     "showcase": "notifications",
+     "pref": "notify",
+     "default": true,
+     "choices": [
+      {
+       "label": "Tap me",
+       "value": true,
+       "hear": [
+        "tap me",
+        "notify",
+        "tell me",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Don't",
+       "value": false,
+       "hear": [
+        "don't",
+        "do not",
+        "quiet",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/does-notify.ogg",
+     "secs": 5.02
+    },
+    {
+     "id": "does-brain",
+     "say": "Every chat shares one memory. Tell it once, and it remembers. Everywhere.",
+     "showcase": "brain",
+     "pref": "brain",
+     "default": true,
+     "choices": [
+      {
+       "label": "Shared brain",
+       "value": true,
+       "hear": [
+        "brain",
+        "shared brain",
+        "remember",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Off",
+       "value": false,
+       "hear": [
+        "forget",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/does-brain.ogg",
+     "secs": 4.37
+    },
+    {
+     "id": "does-spare",
+     "say": "When a chat leaves something undone, it goes on your spare-time list.",
+     "showcase": "spare-time",
+     "pref": "spareAuto",
+     "default": true,
+     "choices": [
+      {
+       "label": "Let chats add",
+       "value": true,
+       "hear": [
+        "add",
+        "let them",
+        "let chats add",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "I'll add them",
+       "value": false,
+       "hear": [
+        "i'll add them",
+        "myself",
+        "me",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/does-spare.ogg",
+     "secs": 3.69
+    },
+    {
+     "id": "does-webs",
+     "say": "Some chats open their own AI browsers. Watch, or take over. Every step is logged.",
+     "showcase": "browser",
+     "audio": "vo/does-webs.ogg",
+     "secs": 5.57
+    },
+    {
+     "id": "does-discord",
+     "say": "In Discord, I can read the channel and draft a reply. You always press send.",
+     "showcase": "discord",
+     "audio": "vo/does-discord.ogg",
+     "secs": 4.43
+    }
+   ]
+  },
+  {
+   "id": "apps",
+   "title": "Your apps and games",
+   "steps": [
+    {
+     "id": "apps-studio",
+     "say": "Photo, Video, Blender and Godot, together in the Studio.",
+     "showcase": "studio",
+     "audio": "vo/apps-studio.ogg",
+     "secs": 3.61
+    },
+    {
+     "id": "apps-games-1",
+     "say": "Steam, Epic and Xbox. One library.",
+     "showcase": "games",
+     "audio": "vo/apps-games-1.ogg",
+     "secs": 2.8
+    },
+    {
+     "id": "apps-games-2",
+     "say": "One Steam, every account. Just pick who's playing.",
+     "showcase": "games",
+     "audio": "vo/apps-games-2.ogg",
+     "secs": 2.92
+    },
+    {
+     "id": "apps-browser",
+     "say": "My own browser has tabs, an ad blocker, and me. It stays light.",
+     "showcase": "browser",
+     "audio": "vo/apps-browser.ogg",
+     "secs": 3.95
+    },
+    {
+     "id": "apps-links",
+     "say": "Where should links open?",
+     "showcase": "browser",
+     "pref": "links",
+     "default": "",
+     "choices": [
+      {
+       "label": "As they do now",
+       "value": "",
+       "hear": [
+        "as now",
+        "as they do now",
+        "same",
+        "keep it",
+        "no change"
+       ]
+      },
+      {
+       "label": "Tiffany browser",
+       "value": "tiffany",
+       "hear": [
+        "tiffany",
+        "yours",
+        "your browser",
+        "tiffany browser"
+       ]
+      },
+      {
+       "label": "Brave",
+       "value": "brave",
+       "hear": [
+        "brave"
+       ]
+      },
+      {
+       "label": "Default browser",
+       "value": "default",
+       "hear": [
+        "default",
+        "default browser",
+        "windows"
+       ]
+      }
+     ],
+     "audio": "vo/apps-links.ogg",
+     "secs": 1.32
+    },
+    {
+     "id": "apps-search",
+     "say": "And what should it search with?",
+     "showcase": "browser",
+     "pref": "search",
+     "default": "brave",
+     "choices": [
+      {
+       "label": "Brave Search",
+       "value": "brave",
+       "hear": [
+        "brave",
+        "brave search",
+        "keep it"
+       ]
+      },
+      {
+       "label": "Google",
+       "value": "google",
+       "hear": [
+        "google"
+       ]
+      },
+      {
+       "label": "DuckDuckGo",
+       "value": "duckduckgo",
+       "hear": [
+        "duckduckgo",
+        "duck duck go",
+        "duck"
+       ]
+      },
+      {
+       "label": "Bing",
+       "value": "bing",
+       "hear": [
+        "bing"
+       ]
+      },
+      {
+       "label": "Startpage",
+       "value": "startpage",
+       "hear": [
+        "startpage",
+        "start page"
+       ]
+      },
+      {
+       "label": "Ecosia",
+       "value": "ecosia",
+       "hear": [
+        "ecosia"
+       ]
+      }
+     ],
+     "audio": "vo/apps-search.ogg",
+     "secs": 1.41
+    },
+    {
+     "id": "apps-blocker",
+     "say": "Ads and trackers get blocked. Sign-ins, payments and videos are left alone.",
+     "showcase": "browser",
+     "pref": "blocker",
+     "default": true,
+     "choices": [
+      {
+       "label": "Block them",
+       "value": true,
+       "hear": [
+        "block",
+        "block them",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Don't block",
+       "value": false,
+       "hear": [
+        "don't block",
+        "allow",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/apps-blocker.ogg",
+     "secs": 4.78
+    },
+    {
+     "id": "apps-import",
+     "say": "Coming from Brave or Chrome? I'll bring your bookmarks and history over. Never your passwords.",
+     "showcase": "browser",
+     "choices": [
+      {
+       "label": "Bring them over",
+       "action": {
+        "to": "settings",
+        "t": "Browser",
+        "then": true
+       },
+       "hear": [
+        "bring them",
+        "bring them over",
+        "import",
+        "yes",
+        "sure"
+       ],
+       "say": "I'll open it when we're done.",
+       "audio": "vo/apps-import-bring-them-over.ogg",
+       "secs": 1.47
+      },
+      {
+       "label": "Later",
+       "hear": [
+        "later",
+        "not now",
+        "skip",
+        "no",
+        "no thanks",
+        "maybe later",
+        "already done"
+       ]
+      }
+     ],
+     "audio": "vo/apps-import.ogg",
+     "secs": 5.29
+    }
+   ]
+  },
+  {
+   "id": "extras",
+   "title": "Your extras",
+   "steps": [
+    {
+     "id": "extras-spotify",
+     "say": "Music sits in a little pill by the typing bar. Open it for your library, search and queue.",
+     "showcase": "spotify",
+     "pref": "spotify",
+     "default": true,
+     "choices": [
+      {
+       "label": "Show the pill",
+       "value": true,
+       "hear": [
+        "show",
+        "show it",
+        "pill",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Hide it",
+       "value": false,
+       "hear": [
+        "hide",
+        "hide it",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/extras-spotify.ogg",
+     "secs": 5.25
+    },
+    {
+     "id": "extras-music",
+     "say": "I can move to your music. It turns into a few numbers as it plays. Nothing's recorded.",
+     "showcase": "spotify",
+     "pref": "music",
+     "default": true,
+     "choices": [
+      {
+       "label": "Move to it",
+       "value": true,
+       "hear": [
+        "move",
+        "dance",
+        "move to it",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Stay still",
+       "value": false,
+       "hear": [
+        "still",
+        "stay still",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/extras-music.ogg",
+     "secs": 5.21
+    },
+    {
+     "id": "extras-pause",
+     "say": "When a video starts, I'll pause Spotify, and carry on after.",
+     "showcase": "spotify",
+     "pref": "musicPause",
+     "default": true,
+     "choices": [
+      {
+       "label": "Pause it",
+       "value": true,
+       "hear": [
+        "pause",
+        "pause it",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Keep playing",
+       "value": false,
+       "hear": [
+        "keep playing",
+        "play",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/extras-pause.ogg",
+     "secs": 3.52
+    },
+    {
+     "id": "extras-rgb",
+     "say": "Fancy some colour? RGB mode slowly cycles the whole scene through every colour.",
+     "showcase": "rgb",
+     "pref": "rgb",
+     "default": false,
+     "choices": [
+      {
+       "label": "Not now",
+       "value": false,
+       "hear": [
+        "not now",
+        "no",
+        "nope",
+        "off",
+        "no thanks"
+       ]
+      },
+      {
+       "label": "RGB on",
+       "value": true,
+       "hear": [
+        "rgb",
+        "colour",
+        "color",
+        "yes",
+        "sure",
+        "on"
+       ],
+       "say": "Ooh. Pretty.",
+       "audio": "vo/extras-rgb-rgb-on.ogg",
+       "secs": 1.27
+      }
+     ],
+     "audio": "vo/extras-rgb.ogg",
+     "secs": 5.18
+    },
+    {
+     "id": "extras-rgbsync",
+     "say": "And your PC lights can follow along, through OpenRGB. Even your lights listen.",
+     "showcase": "rgb",
+     "pref": "rgbSync",
+     "default": true,
+     "choices": [
+      {
+       "label": "Follow along",
+       "value": true,
+       "hear": [
+        "follow",
+        "follow along",
+        "lights",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Leave them",
+       "value": false,
+       "hear": [
+        "leave",
+        "leave them",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/extras-rgbsync.ogg",
+     "secs": 5.48
+    },
+    {
+     "id": "extras-reels",
+     "say": "Waiting on Claude? I can open Reels beside you, and put them away the moment it's done.",
+     "showcase": "chats",
+     "pref": "reels",
+     "default": false,
+     "choices": [
+      {
+       "label": "No thanks",
+       "value": false,
+       "hear": [
+        "no thanks",
+        "no",
+        "nope",
+        "off",
+        "not now"
+       ]
+      },
+      {
+       "label": "Reels on",
+       "value": true,
+       "hear": [
+        "reels",
+        "reels on",
+        "yes",
+        "sure",
+        "on"
+       ]
+      }
+     ],
+     "audio": "vo/extras-reels.ogg",
+     "secs": 4.99
+    },
+    {
+     "id": "extras-reels-sound",
+     "say": "With sound, or quiet?",
+     "showcase": "chats",
+     "pref": "reelsSound",
+     "default": false,
+     "choices": [
+      {
+       "label": "Quiet",
+       "value": false,
+       "hear": [
+        "quiet",
+        "no sound",
+        "mute",
+        "silent",
+        "no"
+       ]
+      },
+      {
+       "label": "Sound on",
+       "value": true,
+       "hear": [
+        "sound",
+        "sound on",
+        "loud",
+        "yes"
+       ]
+      }
+     ],
+     "when": {
+      "pref": "reels",
+      "is": true
+     },
+     "audio": "vo/extras-reels-sound.ogg",
+     "secs": 1.42
+    },
+    {
+     "id": "extras-start",
+     "say": "Should I open when you sign in to Windows?",
+     "showcase": "look",
+     "choices": [
+      {
+       "label": "Start with Windows",
+       "action": {
+        "to": "host",
+        "t": "autostart",
+        "on": true
+       },
+       "hear": [
+        "start with windows",
+        "start",
+        "yes",
+        "sure",
+        "yeah"
+       ]
+      },
+      {
+       "label": "Not yet",
+       "action": {
+        "to": "host",
+        "t": "autostart",
+        "on": false
+       },
+       "hear": [
+        "not yet",
+        "no",
+        "nope",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/extras-start.ogg",
+     "secs": 2.18
+    }
+   ]
+  },
+  {
+   "id": "connect",
+   "title": "Connecting",
+   "steps": [
+    {
+     "id": "connect-1",
+     "say": "Now let's plug things in. Each one is optional. Later is always fine.",
+     "showcase": "connect",
+     "audio": "vo/connect-1.ogg",
+     "secs": 4.57
+    },
+    {
+     "id": "connect-ai-pick",
+     "say": "For my brain, I'd recommend Claude. It gets everything. Other models work too, but only partly for now.",
+     "showcase": "connect",
+     "pref": "brainChoice",
+     "default": "claude",
+     "choices": [
+      {
+       "label": "Claude",
+       "value": "claude",
+       "hear": [
+        "claude",
+        "yes",
+        "sure",
+        "recommended",
+        "the recommended one"
+       ]
+      },
+      {
+       "label": "Another model",
+       "value": "other",
+       "hear": [
+        "another",
+        "another model",
+        "other",
+        "different",
+        "local",
+        "openai",
+        "gemini",
+        "qwen"
+       ]
+      }
+     ],
+     "audio": "vo/connect-ai-pick.ogg",
+     "secs": 6.51
+    },
+    {
+     "id": "connect-claude",
+     "say": "First, Claude. Signed in, your chats can start. Already in? Pick Later.",
+     "showcase": "connect",
+     "choices": [
+      {
+       "label": "Sign in now",
+       "action": {
+        "t": "signin"
+       },
+       "hear": [
+        "sign in",
+        "sign in now",
+        "connect",
+        "connect now",
+        "yes",
+        "sure"
+       ]
+      },
+      {
+       "label": "Later",
+       "hear": [
+        "later",
+        "not now",
+        "skip",
+        "no",
+        "no thanks",
+        "maybe later",
+        "already done",
+        "already in",
+        "already signed in",
+        "signed in already",
+        "i am signed in"
+       ]
+      }
+     ],
+     "audio": "vo/connect-claude.ogg",
+     "secs": 4.48,
+     "when": {
+      "pref": "brainChoice",
+      "is": "claude"
+     }
+    },
+    {
+     "id": "connect-other",
+     "when": {
+      "pref": "brainChoice",
+      "is": "other"
+     },
+     "say": "Other models miss the studio apps, AI browsers, Discord, the shared brain, plan mode and undo, for now. Support is under development.",
+     "showcase": "connect",
+     "choices": [
+      {
+       "label": "A local model",
+       "action": {
+        "t": "local.scan"
+       },
+       "hear": [
+        "a local model",
+        "local model",
+        "local",
+        "on my pc",
+        "run it here",
+        "qwen"
+       ]
+      },
+      {
+       "label": "Set up my model",
+       "click": "#shelf3d #brain",
+       "hear": [
+        "set up",
+        "set it up",
+        "my model",
+        "yes",
+        "go on"
+       ]
+      },
+      {
+       "label": "Use Claude after all",
+       "action": {
+        "t": "signin"
+       },
+       "hear": [
+        "claude",
+        "use claude",
+        "switch"
+       ]
+      },
+      {
+       "label": "Got it",
+       "hear": [
+        "got it",
+        "ok",
+        "okay",
+        "fine",
+        "next"
+       ]
+      }
+     ],
+     "audio": "vo/connect-other.ogg",
+     "secs": 8.9
+    },
+    {
+     "id": "connect-spotify",
+     "say": "Spotify. Play and skip work already. Connect for your library, search, queue, Like and DJ.",
+     "showcase": "spotify",
+     "choices": [
+      {
+       "label": "Connect Spotify",
+       "action": {
+        "t": "spotify.login"
+       },
+       "hear": [
+        "connect",
+        "connect spotify",
+        "connect now",
+        "spotify",
+        "yes",
+        "sure"
+       ]
+      },
+      {
+       "label": "Later",
+       "hear": [
+        "later",
+        "not now",
+        "skip",
+        "no",
+        "no thanks",
+        "maybe later",
+        "already done"
+       ]
+      }
+     ],
+     "audio": "vo/connect-spotify.ogg",
+     "secs": 5.9
+    },
+    {
+     "id": "connect-steam",
+     "say": "Steam. Add each account once, then just pick who's playing.",
+     "showcase": "games",
+     "choices": [
+      {
+       "label": "Add an account",
+       "action": {
+        "to": "look",
+        "t": "games",
+        "then": true
+       },
+       "hear": [
+        "add",
+        "add an account",
+        "connect",
+        "connect now",
+        "steam",
+        "yes",
+        "sure"
+       ],
+       "say": "I'll open it when we're done.",
+       "audio": "vo/apps-import-bring-them-over.ogg",
+       "secs": 1.47
+      },
+      {
+       "label": "Later",
+       "hear": [
+        "later",
+        "not now",
+        "skip",
+        "no",
+        "no thanks",
+        "maybe later",
+        "already done"
+       ]
+      }
+     ],
+     "audio": "vo/connect-steam.ogg",
+     "secs": 3.22
+    },
+    {
+     "id": "connect-launchers",
+     "say": "Epic, Xbox, GOG, Battle.net and the rest sign in through their own apps. I find their games myself.",
+     "showcase": "games",
+     "audio": "vo/connect-launchers.ogg",
+     "secs": 6.85
+    },
+    {
+     "id": "connect-discord",
+     "say": "Discord opens inside the desktop. Sign in once, and I can draft your replies.",
+     "showcase": "discord",
+     "choices": [
+      {
+       "label": "Open Discord",
+       "action": {
+        "to": "host",
+        "t": "discord",
+        "on": true,
+        "then": true
+       },
+       "hear": [
+        "open",
+        "open discord",
+        "connect",
+        "connect now",
+        "discord",
+        "yes",
+        "sure"
+       ],
+       "say": "I'll open it when we're done.",
+       "audio": "vo/apps-import-bring-them-over.ogg",
+       "secs": 1.47
+      },
+      {
+       "label": "Later",
+       "hear": [
+        "later",
+        "not now",
+        "skip",
+        "no",
+        "no thanks",
+        "maybe later",
+        "already done"
+       ]
+      }
+     ],
+     "audio": "vo/connect-discord.ogg",
+     "secs": 5.12
+    },
+    {
+     "id": "connect-browser",
+     "say": "Brave, too. With the Claude extension, chats can read pages and act for you.",
+     "showcase": "browser",
+     "pref": "browser",
+     "default": true,
+     "choices": [
+      {
+       "label": "Let them",
+       "value": true,
+       "hear": [
+        "let them",
+        "allow",
+        "brave",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Not my browser",
+       "value": false,
+       "hear": [
+        "not my browser",
+        "don't",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/connect-browser.ogg",
+     "secs": 4.58
+    },
+    {
+     "id": "connect-watch",
+     "say": "Netflix, YouTube and the rest open inside, too. Sign in once, and they remember you.",
+     "showcase": "connect",
+     "audio": "vo/connect-watch.ogg",
+     "secs": 5.28
+    },
+    {
+     "id": "connect-phone",
+     "say": "Your phone. Your last few chats can open in the Claude app, under Remote Control. It's off until you want it.",
+     "showcase": "phone",
+     "pref": "phone",
+     "default": false,
+     "choices": [
+      {
+       "label": "Keep it off",
+       "value": false,
+       "hear": [
+        "keep it off",
+        "off",
+        "no",
+        "nope",
+        "not now",
+        "later"
+       ]
+      },
+      {
+       "label": "Turn it on",
+       "value": true,
+       "hear": [
+        "turn it on",
+        "on",
+        "yes",
+        "sure",
+        "connect",
+        "phone"
+       ],
+       "say": "Done. What you type there shows up here.",
+       "audio": "vo/connect-phone-turn-it-on.ogg",
+       "secs": 2.23
+      }
+     ],
+     "audio": "vo/connect-phone.ogg",
+     "secs": 6.49
+    },
+    {
+     "id": "connect-brain",
+     "say": "Your shared brain is a notes folder on this PC. Open it in Obsidian, any time. Keep the usual one, or pick your own.",
+     "showcase": "brain",
+     "choices": [
+      {
+       "label": "Usual folder",
+       "hear": [
+        "usual",
+        "usual folder",
+        "keep it",
+        "later",
+        "no",
+        "fine"
+       ]
+      },
+      {
+       "label": "Choose a folder",
+       "action": {
+        "to": "app",
+        "t": "brain.folder"
+       },
+       "hear": [
+        "choose",
+        "choose a folder",
+        "pick",
+        "my own",
+        "connect",
+        "yes"
+       ]
+      }
+     ],
+     "audio": "vo/connect-brain.ogg",
+     "secs": 7.38
+    },
+    {
+     "id": "connect-ai",
+     "say": "Got keys for other AIs, like OpenAI or Gemini? Add them to your AI team, any time.",
+     "showcase": "connect",
+     "audio": "vo/connect-ai.ogg",
+     "secs": 6.06
+    }
+   ]
+  },
+  {
+   "id": "privacy",
+   "title": "Your privacy",
+   "steps": [
+    {
+     "id": "privacy-1",
+     "say": "Now the honest bit. Your files, settings and voice stay on this PC.",
+     "showcase": "privacy",
+     "audio": "vo/privacy-1.ogg",
+     "secs": 4.22
+    },
+    {
+     "id": "privacy-2",
+     "say": "Your chats go to Anthropic, for Claude, under your own account.",
+     "showcase": "privacy",
+     "audio": "vo/privacy-2.ogg",
+     "secs": 3.5
+    },
+    {
+     "id": "privacy-3",
+     "say": "Spotify, Discord and the rest only hear from you when you use them.",
+     "showcase": "privacy",
+     "audio": "vo/privacy-3.ogg",
+     "secs": 3.84
+    },
+    {
+     "id": "privacy-buy",
+     "say": "And I never spend your money. Buying stays off.",
+     "showcase": "privacy",
+     "audio": "vo/privacy-buy.ogg",
+     "secs": 2.71
+    },
+    {
+     "id": "privacy-updates",
+     "say": "I ask GitHub about updates every six hours. Nothing about you goes with it.",
+     "showcase": "privacy",
+     "pref": "updateCheck",
+     "default": true,
+     "choices": [
+      {
+       "label": "Check for updates",
+       "value": true,
+       "hear": [
+        "check",
+        "updates",
+        "check for updates",
+        "yes",
+        "yeah",
+        "yep",
+        "sure",
+        "on",
+        "keep it",
+        "okay"
+       ]
+      },
+      {
+       "label": "Don't check",
+       "value": false,
+       "hear": [
+        "don't check",
+        "don't",
+        "no",
+        "nope",
+        "off",
+        "not now",
+        "no thanks"
+       ]
+      }
+     ],
+     "audio": "vo/privacy-updates.ogg",
+     "secs": 4.42
+    }
+   ]
+  },
+  {
+   "id": "finale",
+   "title": "All set",
+   "steps": [
+    {
+     "id": "finale-1",
+     "say": "That's everything.",
+     "showcase": "finale",
+     "audio": "vo/finale-1.ogg",
+     "secs": 1.22
+    },
+    {
+     "id": "finale-2",
+     "say": "Your desktop. Finally alive.",
+     "showcase": "finale",
+     "audio": "vo/finale-2.ogg",
+     "secs": 2.35
+    },
+    {
+     "id": "finale-3",
+     "say": "Just ask, any time. I'm right here.",
+     "showcase": "finale",
+     "audio": "vo/finale-3.ogg",
+     "secs": 2.45
+    }
+   ]
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 // Acts on what you say while you are still saying it. Gets the words so far, several times a second, and fires each command
 // as soon as it is certain which one it is. What it does not know goes, whole, to the leading AI. Pure logic: no sound, no Windows.
 const DROP = new Set('the my a an please just this that me now'.split(' ')), JOIN = new Set('and then also after next oh uh um okay ok so plus now'.split(' '))
-const WAKE = /^(jarvis|jarvi|jarves|jervis|jarviss|jarvis's|javis|jarviz|charvis)$/
+const WAKE = /^(tiffany|tiffanys|tiffany's|tiffani|tiffanie|tiffaney|tiffeny|tiffiny|tiffney|tifany|tiphany|tiffan|tiffa)$/ // the name you call it by; a half-heard name counts once more words or a pause follow
 const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, half: 50, max: 100, maximum: 100, full: 100 }
 export const SITES = { youtube: 'youtube.com', gmail: 'mail.google.com', google: 'google.com', netflix: 'netflix.com', reddit: 'reddit.com', twitter: 'x.com', instagram: 'instagram.com', github: 'github.com', amazon: 'amazon.com', facebook: 'facebook.com', twitch: 'twitch.tv', wikipedia: 'wikipedia.org', 'google maps': 'maps.google.com', 'google drive': 'drive.google.com' }
 // phrase | phrase = what it does. '!' waits until you pause or move on, because it is annoying to get wrong.
@@ -53,11 +53,13 @@ take screenshot|screenshot=keys:win+shift+s
 lock computer|lock pc|lock screen=!lock:
 go home=page:home
 workshop mode=page:workshop
-jarvis mode=page:jarvis
+tiffany mode|jarvis mode=page:jarvis
 game mode|gaming mode|games mode|open game mode|start game mode|go to game mode|switch to game mode|stop watching|back to games|go back to games|back to my games=page:games
 work mode|workstation mode|leave game mode|exit game mode|close game mode=page:work
 discord|open discord|show discord|show me discord|bring up discord|go to discord|launch discord|start discord=page:discord
 close discord|hide discord|put discord away=page:discord off
+browser|open browser|show browser|show me browser|bring up browser|go to browser|open web browser|open tiffany browser|open your browser|open tiffany's browser=page:browser
+close browser|hide browser|put browser away|close web browser=page:browser off
 what time is it|what's time|what is time=page:time
 how is computer|how's computer|how is computer doing|how's computer doing|how hot is computer|how is pc|how's pc=page:health
 what is claude doing|what's claude doing=page:status
@@ -113,7 +115,7 @@ export function live({ fire, think, now = Date.now, awakeFor = 9000 }) {
     u ??= begin(); let { raw, all } = read(text); if (!all.length) return
     if (u.lost) return
     if (!u.called) { // spoken to? The name has to come near the start, or be followed by a command
-      const k = all.findIndex(x => WAKE.test(x.w)); if (k >= 0 && (k < all.length - 1 || pause || end || !/^jarvi$/.test(all[k].w))) { u.called = u.on = true; u.early = k < 2 || k < 4 && all.slice(0, k).every(x => JOIN.has(x.w) || /^(hey|hi|yo)$/.test(x.w)); u.at = all[k].i + 1; awake = now() + awakeFor; if (!u.told) { u.told = true; fire('wake:') } }
+      const k = all.findIndex(x => WAKE.test(x.w)); if (k >= 0 && (k < all.length - 1 || pause || end || !/^(tiffan|tiffa)$/.test(all[k].w))) { u.called = u.on = true; u.early = k < 2 || k < 4 && all.slice(0, k).every(x => JOIN.has(x.w) || /^(hey|hi|yo)$/.test(x.w)); u.at = all[k].i + 1; awake = now() + awakeFor; if (!u.told) { u.told = true; fire('wake:') } }
     }
     if (!u.on) return
     if (u.anchor && raw[u.at - 1] !== undefined && clean(raw[u.at - 1]) !== u.anchor) { for (const d of [-1, 1, -2, 2]) if (raw[u.at - 1 + d] !== undefined && clean(raw[u.at - 1 + d]) === u.anchor) { u.at += d; break } }
@@ -146,6 +148,14 @@ export function live({ fire, think, now = Date.now, awakeFor = 9000 }) {
       const s = raw.slice(u.at).join(' ').trim(); u.at = raw.length; if (s) { u.spoke = true; awake = now() + awakeFor; think(s, u.did.filter(d => d !== 'wake:')) } return
     }
   }
+  /* at the end the careful listener's words replace the quick one's: where it had got to is found again in them (word by word, by the fewest changes), so nothing done is done twice */
+  function realign(was, now, at) {
+    const A = was.split(/\s+/).filter(Boolean).map(clean), N = now.split(/\s+/).filter(Boolean).map(clean), n = A.length, m = N.length; if (!at || !m) return at
+    const c = (a, b) => a === b ? 0 : a.slice(0, 3) === b.slice(0, 3) ? .5 : 1, F = [], G = []
+    for (let i = 0; i <= n; i++) { F[i] = []; for (let j = 0; j <= m; j++) F[i][j] = !i ? j : !j ? i : Math.min(F[i - 1][j] + 1, F[i][j - 1] + 1, F[i - 1][j - 1] + c(A[i - 1], N[j - 1])) }
+    for (let i = n; i >= 0; i--) { G[i] = []; for (let j = m; j >= 0; j--) G[i][j] = i === n ? m - j : j === m ? n - i : Math.min(G[i + 1][j] + 1, G[i][j + 1] + 1, G[i + 1][j + 1] + c(A[i], N[j])) }
+    const i = Math.min(at, n); let best = 0, cost = 1e9; for (let j = 0; j <= m; j++) { const k = F[i][j] + G[i][j] + Math.abs(j - i) * 1e-3; if (k < cost) { cost = k; best = j } } return best
+  }
   const hold = k => { if (u.held === k) u.times++; else { u.held = k; u.times = 1 } return u.times }
   // dictation: a word is typed once the next one, or a pause, shows it is complete
   function typing(raw, pause, end) {
@@ -156,6 +166,6 @@ export function live({ fire, think, now = Date.now, awakeFor = 9000 }) {
   return {
     set, app: s => app(s.toLowerCase().split(' ')), awake: () => now() < awake, wake: ms => { awake = Math.max(awake, now() + ms) }, asleep: () => { awake = 0; u = null }, // also forgets half a sentence
     words(m) { step(m.text, !!m.pause, false) },
-    end(m) { step(m.text, true, true); const only = u && u.called && !u.spoke && u.typed == null && !u.did.some(d => d !== 'wake:') && u.at >= read(m.text).raw.length; if (only) fire('hello:'); u = null; return only },
+    end(m) { if (u && m.was && m.was !== m.text) { if (u.typed != null) m = { ...m, text: m.was } /* typing as you speak: what is typed stays as it was */; else u.at = realign(m.was, m.text, u.at) } step(m.text, true, true); const only = u && u.called && !u.spoke && u.typed == null && !u.did.some(d => d !== 'wake:') && u.at >= read(m.text).raw.length; if (only) fire('hello:'); u = null; return only },
   }
 }

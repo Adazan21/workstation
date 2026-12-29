@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Newsletter</title><style>body{font:16px/1.5 system-ui;margin:24px}</style>
+<script src="/stub/recaptcha/api.js" async defer></script></head>
+<body>
+<h1>Our newsletter</h1>
+<p>Have a look at this week's boots.</p>
+<p><button id="c" type="button">Show this week</button></p>
+<div class="grecaptcha-badge" style="width:256px;height:60px;position:fixed;right:0;bottom:14px;box-shadow:0 0 5px gray">
+  <iframe title="reCAPTCHA" src="/stub/recaptcha/api2/anchor?ar=1&amp;k=test&amp;size=invisible" width="256" height="60" style="border:0"></iframe>
+</div>
+<div style="visibility:hidden;position:absolute;width:100%;top:-10000px;left:0">
+  <iframe title="recaptcha challenge" src="/stub/recaptcha/api2/bframe?k=test" width="400" height="580" style="border:0"></iframe>
+</div>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id) }, true)
+</script>
+</body>
+</html>

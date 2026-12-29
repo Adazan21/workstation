@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tiffany's ring, for the installer</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+/* Tiffany's ring for Setup.exe: the home screen's Ring shape (app/looks/jarvis/scenes.js) drawn by the desktop's own engine (world.js),
+   with the core scene's colour, lamps and OLED black. frameAt(t, kind) draws one exact frame; kind is idle, bright (the finish) or speak (a gentle pulse).
+   It loops every T seconds with nothing jumping: in T the ring turns exactly one cube step (1/52 of a turn) and the twist runs one band on (1/14),
+   so every cube lands where its neighbour was. Each cube keeps its angle to the ring (face), as at home, so that carries over too. ?w=&h= set the size. */
+import { world } from '../../app/looks/jarvis/world.js'
+const Q = new URLSearchParams(location.search), Wd = +(Q.get('w') || 1920), Ht = +(Q.get('h') || 1080), canvas = document.getElementById('c')
+const SS = devicePixelRatio || 1 /* drawn at the screen's scale: the renderer uses 2, so every edge is smoothed when it is cut down */
+canvas.width = Wd * SS; canvas.height = Ht * SS; canvas.style.width = Wd + 'px'; canvas.style.height = Ht + 'px'
+const W3 = world(canvas), D = W3.data, TAU = Math.PI * 2, M = 728, T = 3.1
+const ROT = TAU / 52 / T, TWIST = (2 * TAU / 52 + TAU / 14) / T /* about the home screen's idle pace: .039 and .22 a second */
+const COL = [.3, .56, 1], SUN = [.42, .8, .43], SUNO = [.15, .18, .28], SKYO = [.016, .02, .034], BLACK = [0, 0, 0]
+window.T = T
+const LIFT = +(Q.get('lift') ?? .16), SPREAD = +(Q.get('spread') ?? 1.05), SIZE = +(Q.get('size') ?? .34) /* blocks a touch smaller than home's .42, so each one reads at this small size */ /* as she looks while she talks in the setup: the home ring with the glow of her voice, its blocks a little apart as her beat pushes them (scenes.js core: b = 1 + beat * .05) */
+function frame(t, kind) {
+  const bright = kind === 'bright' ? 1 : 0, pulse = kind === 'speak' ? .5 + .5 * Math.sin(TAU * 4 * t / T) * (.7 + .3 * Math.sin(TAU * 7 * t / T)) : 0, sc = SPREAD + pulse * .025
+  for (let i = 0; i < M; i++) {
+    const k = i % 14, a = Math.floor(i / 14) / 52 * TAU, b = k / 14 * TAU + a * 2 + t * TWIST, R = (2.95 + Math.cos(b) * .82) * sc, turn = a + t * ROT, face = turn + +(Q.get('face') || 1)
+    const x = Math.cos(turn) * R, y0 = Math.sin(turn) * R, z = Math.sin(b) * .82 * sc, q = .5, l = .5 + Math.cos(b) * .5, o = i * 12
+    D[o] = x; D[o + 1] = y0 * Math.cos(q) - z * Math.sin(q) + 1.9; D[o + 2] = y0 * Math.sin(q) + z * Math.cos(q); D[o + 3] = face
+    D[o + 4] = D[o + 5] = D[o + 6] = SIZE; D[o + 7] = 0
+    D[o + 8] = COL[0] * (.32 + .58 * l); D[o + 9] = COL[1] * (.32 + .58 * l); D[o + 10] = COL[2] * (.5 + .4 * l)
+    D[o + 11] = LIFT + .02 + l * l * (.2 + LIFT * 1.5) + bright * (.08 + l * .12) + pulse * (.04 + l * l * .14)
+  }
+  W3.fly([0, 4.6, 24], [0, 1.9, 0], +(Q.get('fov') || .74), 0, 0, 0) /* the home screen's camera, aimed at the ring */
+  const lp = new Float32Array(40), lc = new Float32Array(30); [[0, -2.6, 0, 9], [5, 6, 9, 9]].forEach((p, i) => { lp.set([p[0], p[1], p[2], p[3] * (1 + bright * .5 + pulse * .4)], i * 4); lc.set(COL.map(v => v * v), i * 3) })
+  W3.draw(M, { still: false, sun: SUN, sunC: SUNO, sky: SKYO, lp, lc, centre: [0, 0, 0], reach: 26, fy: .5, soft: .12, night: .8, glow: .28 + bright * .14 + pulse * .06, t: t % 10, top: BLACK, low: BLACK, fog: .017 * .12, wall: { cols: 0, rows: 0, flip: 1, dir: 1, on: 0 } })
+}
+window.frameAt = (t, kind) => new Promise(ok => requestAnimationFrame(() => { frame(t, kind || 'idle'); requestAnimationFrame(() => ok(1)) }))
+window.__ready = true
+</script></body></html>

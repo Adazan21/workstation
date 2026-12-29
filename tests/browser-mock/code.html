@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Check it is you</title><style>body{font:16px/1.5 system-ui;margin:24px} label{display:block;margin-top:8px}</style></head>
+<body>
+<h1>Check it is you</h1>
+<form id="vf">
+<label for="otp1">Verification code</label><input id="otp1" autocomplete="one-time-code" inputmode="numeric">
+<label for="otp2">Code from your app</label><input id="otp2" name="otp">
+<p><button id="verify">Verify</button></p>
+</form>
+<form id="pf"><label for="pin">PIN</label><input id="pin" name="pin"></form>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id) }, true)
+</script>
+</body>
+</html>

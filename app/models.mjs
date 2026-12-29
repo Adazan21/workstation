@@ -3,11 +3,11 @@ import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-const slug = s => String(s).toLowerCase().replace(/^.*\//, '').replace(/[-_.]?gguf$/, '').replace(/[-_](bf16|fp16|f16|i?q\d[a-z0-9_]*)(?=[-_]|$)/g, '').replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '')
-const nice = s => String(s).replace(/^.*\//, '').replace(/^.*?_(?=.*\d)/, '').replace(/[-_ ]?(gguf|GGUF)$/, '').replace(/[-_](abliterated|instruct|it|bf16|fp16|q\d\w*)(?=[-_]|$)/gi, '').replace(/[-_:]+/g, ' ').replace(/^huihui /i, '').replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Gpt|Oss|Glm|\d+b)\b/gi, w => w.toUpperCase()).trim()
+export const slug = s => String(s).toLowerCase().replace(/^.*\//, '').replace(/[-_.]?gguf$/, '').replace(/[-_](bf16|fp16|f16|i?q\d[a-z0-9_]*)(?=[-_]|$)/g, '').replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '')
+export const nice = s => String(s).replace(/^.*\//, '').replace(/^.*?_(?=.*\d)/, '').replace(/[-_ ]?(gguf|GGUF)$/, '').replace(/[-_](abliterated|instruct|it|bf16|fp16|q\d\w*)(?=[-_]|$)/gi, '').replace(/[-_:]+/g, ' ').replace(/^huihui /i, '').replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\b(Gpt|Oss|Glm|\d+b)\b/gi, w => w.toUpperCase()).trim()
 const isHome = h => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(h)
 const run = (exe, args, o = {}) => new Promise(ok => { const p = execFile(exe, args, { windowsHide: true, timeout: 20000, maxBuffer: 4 << 20, ...o }, (e, out, err) => ok({ ok: !e, out: String(out ?? ''), err: String(err ?? '') })); if (o.input != null) p.stdin.end(o.input) })
-const LMS = path.join(os.homedir(), '.lmstudio', 'bin', 'lms.exe')
+const LMS = path.join(os.homedir(), '.lmstudio', 'bin', 'lms.exe'), OLLAMA = process.env.WORKSTATION_OLLAMA || 'http://127.0.0.1:11434' /* tests: a stand-in Ollama elsewhere */
 // Keys are locked with your Windows account before they touch the disk; they are never sent to the screen again.
 const PS = s => ['-NoProfile', '-NonInteractive', '-Command', '[Console]::InputEncoding=[Text.Encoding]::UTF8;[Console]::OutputEncoding=[Text.Encoding]::UTF8;$k=[Console]::In.ReadToEnd().Trim();' + s]
 const lock = key => run('powershell.exe', PS('ConvertFrom-SecureString (ConvertTo-SecureString $k -AsPlainText -Force)'), { input: key }).then(r => { if (!r.ok || !r.out.trim()) throw Error('Windows could not lock that key away, so it was not saved.'); return r.out.trim() })
@@ -31,10 +31,10 @@ export function registry({ room, load, store, clean, claudeReady, hasClaude }) {
   async function look() {
     const claude = claudeReady(), out = [['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku'], ['fable', 'Fable']].map(([model, n]) => ({ id: 'claude-' + model, name: 'Claude ' + n, kind: 'claude', maker: 'claude', model, ready: claude, fix: claude ? '' : hasClaude() ? 'signin' : 'install', why: claude ? '' : hasClaude() ? 'Sign in to use it' : 'Claude Code is not installed' }))
     codex = findCodex(); const st = codex && await run(codex.exe, [...codex.pre, 'login', 'status'], { env: clean() }); out.push({ id: 'codex', name: 'Codex', kind: 'codex', maker: 'codex', ready: !!st?.ok, fix: st?.ok ? '' : codex ? 'login' : 'install', why: st?.ok ? '' : codex ? 'Sign in to use it' : 'Codex is not installed' })
-    const [lm, ol] = await Promise.all([json('http://127.0.0.1:1234/api/v0/models').catch(() => json('http://127.0.0.1:1234/v1/models')).catch(() => null), json('http://127.0.0.1:11434/api/tags').catch(() => null)])
+    const [lm, ol] = await Promise.all([json('http://127.0.0.1:1234/api/v0/models').catch(() => json('http://127.0.0.1:1234/v1/models')).catch(() => null), json(OLLAMA + '/api/tags').catch(() => null)])
     if (lm?.data) for (const m of lm.data) { if (m.type && !/^(llm|vlm)$/.test(m.type) || /embed/i.test(m.id)) continue; out.push({ id: 'lm-' + slug(m.id), name: nice(m.id), kind: 'openai', maker: 'local', url: 'http://127.0.0.1:1234/v1', model: m.id, ready: true, lms: true, loaded: m.state === 'loaded', ctx: m.loaded_context_length }) }
     else if (fs.existsSync(LMS)) for (const r of onDisk()) out.push({ id: 'lm-' + slug(r), name: nice(r), kind: 'openai', maker: 'local', ready: false, fix: 'start', why: 'LM Studio is off' })
-    for (const m of ol?.models ?? []) out.push({ id: 'ol-' + slug(m.name), name: nice(m.name), kind: 'openai', maker: 'local', url: 'http://127.0.0.1:11434/v1', model: m.name, ready: true })
+    for (const m of ol?.models ?? []) out.push({ id: 'ol-' + slug(m.name), name: nice(m.name), kind: 'openai', maker: 'local', url: OLLAMA + '/v1', model: m.name, ready: true })
     await Promise.all(saved.added.map(async m => { const c = checked.get(m.id); let ok = c?.ok, why = c?.why ?? ''; if (!c || Date.now() - c.at > (c.ok ? 3e5 : 2e4)) { try { const k = await key(m); await json(m.url + '/models', 5000, k ? { authorization: 'Bearer ' + k } : {}); ok = true; why = '' } catch (e) { ok = e.message === '404'; why = ok ? '' : /^40[13]$/.test(e.message) ? 'The key was refused' : 'No answer from ' + new URL(m.url).host } checked.set(m.id, { ok, why, at: Date.now() }) } out.push({ ...m, kind: 'openai', maker: 'other', ready: ok, why, fix: ok ? '' : 'check', added: true }) }))
     const seen = new Set(); list = out.filter(m => !seen.has(m.id) && seen.add(m.id)); return list
   }

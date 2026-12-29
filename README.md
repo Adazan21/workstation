@@ -1,23 +1,28 @@
 # Workstation
 
-> **Early preview: not plug and play yet.** There is no installer, and setting it up takes some technical steps (Node.js, WebView2 and a signed-in Claude Code). A one-click, guided setup is coming soon. You're welcome to try it as it is today, but expect rough edges.
+A living 3D desktop for Windows, with Claude built in. It replaces the plain desktop with full-screen scenes that follow your mouse, and puts Tiffany, your assistant, in the middle of it: talk or type, and she runs your PC, your projects and your apps from one place.
 
-A living 3D desktop for Windows, with Claude built in. It replaces the plain desktop with full-screen scenes that follow your mouse, and lets you talk to Claude, see what it's doing, and run your PC from one place.
-
-**[Watch the demo](https://github.com/Adazan21/workstation/releases/latest)** (the video is attached to the latest release)
+**[Download the installer](https://github.com/Adazan21/workstation/releases/latest)**: get every file in the latest release into one folder and run `Setup.exe`. It fetches what your PC is missing (Node.js, Claude Code, WebView2), then opens straight into a guided setup in which Tiffany builds your desktop in front of you.
 
 ## What it does
-- **Scenes that follow you.** Move toward a part of your PC (files, projects, this PC, tokens) and the whole screen flies there. Click to open it.
-- **Claude, built in.** Chat from the bar at the bottom. A checklist made of cubes shows what Claude is doing, in plain words.
-- **Always in sight.** Today's tokens, your plan's session and weekly limits, and any question Claude is waiting on you for.
+- **Scenes that follow you.** Move towards a part of your PC (files, projects, this PC, tokens) and the whole screen flies there. Click to open it.
+- **Tiffany, built in.** Ask for quick jobs from the home screen without opening a chat; bigger jobs start a project. A checklist made of cubes shows what she and her helpers are doing, in plain words.
+- **Any brain.** Claude is recommended. Other models, including local ones such as Qwen, are partly supported, and setup is honest about what they can't do yet.
+- **Voice.** Talk or tap. A natural voice for Tiffany (Kokoro) and an on-device listener, both optional.
+- **Scan and optimise.** In This PC: a read-only look at what slows your PC down, possible malware (Microsoft Defender decides) and clean-up. Every fix waits for your OK, shows exactly what it runs and says how to undo it. Ask Tiffany about the scan, or have her make space by moving games and folders to another drive, with a check that they still work and a Move back button.
+- **Studio.** A video timeline Tiffany can edit, Paper edit (a team of agents cuts a paper-craft history video on one timeline), plus Blender, Godot and photo tools.
+- **Always in sight.** Today's tokens, your plan's limits, and any question waiting on you.
 - **Shared brain.** Chats keep short notes about your projects in one folder (Obsidian-compatible), tidied each night.
-- **Voice, games, RGB.** Optional voice control ("Jarvis, ..."), a game mode, and RGB mode that can drive your PC's lights through OpenRGB.
+- **Games and RGB.** A game mode, and RGB mode that can drive your PC's lights through OpenRGB.
 
 ## Needs
-Windows 10 or 11, a graphics card that runs WebGL2, [Node.js](https://nodejs.org) 20 or newer, the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), and [Claude Code](https://claude.com/claude-code) signed in.
+Windows 10 or 11, a graphics card that runs WebGL2, and an internet connection during setup. For the best experience, a Claude plan for Claude Code.
 
-## Running it today (early preview)
-Download `workstation-app-*.zip` from the [latest release](https://github.com/Adazan21/workstation/releases/latest), unzip it, and run `app\Workstation.exe`. See [GUIDE.md](GUIDE.md) for a one-page tour. A guided, plug-and-play setup is coming soon.
+## Status
+Version 0.2.0, an early release. The installer isn't signed yet, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.
+
+## Building from source
+`build.cmd` builds the host program; `build-installer.cmd` builds the installer into `dist\WorkstationSetup`. See [GUIDE.md](GUIDE.md) for a tour.
 
 ## Licence
 MIT; see [LICENSE](LICENSE). Bundled and optional tools keep their own licences; see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

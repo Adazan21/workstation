@@ -1,0 +1,97 @@
+/* ==== The 3D bar (bar3d.js; Settings > Look > 3D bar). Every rule hangs off body.bar3d, so with it off the flat bar is untouched. ====
+   The bar becomes a thick block of glass seen from a little above: the glass you type on is its front, its top recedes in perspective
+   (only that background layer is tilted, never the text), light catches the edge between them, and the floor below reflects it.
+   Its buttons are small glass keys on the top. Resting (the usual; Settings > Look > Bar keys) leans them back gently, every key alike, as
+   if seen straight on; Floating (body.keysfloat) stands them up. The plan gauges sit in the bar just left of Ask, ring and percentage
+   inside; each one's name and time left stand on the top above it as raised lettering. Its edge light is the glass's own colour, or the
+   RGB colour in RGB mode.
+   --ft/--fh: the top's tilt and depth. --kt: how far keys lean back. --ks: how much of that lean a key gives up when it lifts.
+   --wt: how far the gauges' raised words lean back (a touch more upright than the keys) */
+body.bar3d{--e3:var(--ga,#609cff);--k3:40px;--ft:66deg;--fh:84px;--kt:24deg;--ks:.8;--wt:16deg}
+body.bar3d.rgbon{--e3:rgb(var(--rgb))}
+
+/* the front: its top corners meet the top face square, its foot rounds off. Lighter where the light enters at the top, deeper below,
+   and a lit lip along the bottom where light leaves the glass */
+body.bar3d #ask.glass>.pane{border-radius:4px 4px 20px 20px/4px 4px 14px 14px}
+body.bar3d #ask.glass>.halo{opacity:.18}
+body.bar3d .glass .tint{background:linear-gradient(90deg,rgba(255,255,255,.09),transparent 22px,transparent calc(100% - 22px),rgba(255,255,255,.09)),linear-gradient(180deg,color-mix(in srgb,#fff 10%,transparent),transparent 26%),linear-gradient(color-mix(in srgb,var(--bar) 34%,transparent),color-mix(in srgb,var(--bar) 78%,transparent) 48%,color-mix(in srgb,var(--bar) 90%,transparent))}
+body.bar3d .glass .rim{background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.06) 40%,color-mix(in srgb,var(--e3) 40%,rgba(255,255,255,.1)))}
+body.bar3d .glass .shine{box-shadow:inset 0 1.5px 0 color-mix(in srgb,#fff 62%,var(--e3)),inset 0 10px 14px -10px color-mix(in srgb,#fff 26%,transparent),inset 0 -1.5px 0 color-mix(in srgb,var(--e3) 50%,transparent),inset 0 -16px 20px -14px color-mix(in srgb,var(--e3) 38%,transparent)}
+
+/* the top: a background layer tilted back in perspective. Lit along its near edge, clear glass behind, a faint line at the far edge */
+body.bar3d #ask.glass::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:var(--fh);pointer-events:none;border-radius:30px 30px 0 0;transform-origin:50% 100%;transform:perspective(1500px) rotateX(var(--ft));
+  background:linear-gradient(0deg,color-mix(in srgb,#fff 78%,var(--e3)) 0 2.5%,color-mix(in srgb,var(--e3) 46%,transparent) 2.5%,color-mix(in srgb,var(--e3) 15%,transparent) 24%,transparent 52%,transparent 93%,rgba(255,255,255,.24) 97%,rgba(255,255,255,.06)),
+    radial-gradient(55% 140% at 50% 100%,rgba(255,255,255,.07),transparent),linear-gradient(0deg,rgba(255,255,255,.1),rgba(255,255,255,.04)),color-mix(in srgb,var(--bar) 62%,transparent);
+  box-shadow:inset 1.5px 0 0 rgba(255,255,255,.16),inset -1.5px 0 0 rgba(255,255,255,.16)}
+/* the floor: the block's lit foot reflected, fading away */
+body.bar3d #ask.glass::after{content:'';position:absolute;left:6%;right:6%;top:calc(100% + 2px);height:22px;pointer-events:none;border-radius:0 0 50% 50%/0 0 100% 100%;filter:blur(4px);
+  background:radial-gradient(50% 100% at 50% 0%,color-mix(in srgb,var(--e3) 42%,transparent),transparent),linear-gradient(rgba(255,255,255,.08),transparent 85%)}
+
+/* the send button: still the one clear thing to press, now a raised key in the front of the block */
+body.bar3d .glass #send{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.35),0 2px 0 color-mix(in srgb,var(--e3) 26%,rgba(255,255,255,.08)),0 8px 16px -6px rgba(0,0,0,.8)}
+body.bar3d .glass.typing #send{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.25),0 2px 0 color-mix(in srgb,var(--ga) 60%,#000),0 0 22px color-mix(in srgb,var(--ga) 55%,transparent)}
+
+/* ---- the keys, Resting: a row on the top, in the middle, every key leaning back the same gentle amount. Each button keeps a still box
+   over its key (so the pointer never loses it). bar3d.js springs --m from 0 (resting) to 1 (lifted and grown) and --u from 0 to 1 (most
+   of the lean given up); the shadow stays on the glass and softens */
+body.bar3d #ask #shelf3d{position:absolute;z-index:2;left:50%;bottom:calc(100% + 1px);translate:-50% 0;display:flex;align-items:flex-end;gap:4px;height:50px;padding:0 6px}
+body.bar3d #ask #shelf3d>:is(#brain,#mic,#play,#chat2,#web,#pic,#gear){--m:0;--u:0;position:relative;display:block;flex:none;width:48px;height:50px;margin:0;padding:0;border:0;border-radius:0;font-size:0;line-height:0;color:var(--soft);cursor:pointer;outline:0;
+  background:radial-gradient(closest-side,rgba(0,0,0,calc(.85 - var(--m) * .45)),rgba(0,0,0,calc(.35 - var(--m) * .25)) 62%,transparent) 50% 100%/calc(52px + var(--m) * 12px) 14px no-repeat}
+body.bar3d #ask #shelf3d>#brain>*{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* the lead's name stays for screen readers */
+body.bar3d #ask #shelf3d>button::before,body.bar3d #ask #shelf3d>button::after{content:'';position:absolute;left:calc(50% - var(--k3) / 2);bottom:7px;width:var(--k3);height:var(--k3);transform-origin:50% 100%;pointer-events:none;
+  transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32)) perspective(520px) rotateX(calc(var(--kt) * (1 - var(--u) * var(--ks))))}
+body.bar3d #ask #shelf3d>button::before{border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 48%,rgba(255,255,255,.06)),color-mix(in srgb,var(--bar) 82%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 0 rgba(255,255,255,.07),0 0 0 1px rgba(255,255,255,.07),0 4px 0 -1px rgba(255,255,255,calc(.1 * (1 - var(--u)))),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
+body.bar3d #ask #shelf3d>button::after{background:currentColor;-webkit-mask:var(--ico) center/22px 22px no-repeat;mask:var(--ico) center/22px 22px no-repeat}
+/* pointed at, focused, or switched on: the drawing lights, the key's rim takes the edge light, and a pool of it falls on the glass below */
+body.bar3d #ask #shelf3d>:is([data-hot],:hover,:focus-visible,[aria-pressed=true]){color:#fff}
+body.bar3d #ask #shelf3d>:is([data-hot],:focus-visible)::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 0 color-mix(in srgb,var(--e3) 40%,transparent),0 0 0 1px color-mix(in srgb,var(--e3) 60%,transparent),0 0 18px color-mix(in srgb,var(--e3) 38%,transparent),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
+body.bar3d #ask #shelf3d>[aria-pressed=true]{background:radial-gradient(closest-side,color-mix(in srgb,var(--e3) 70%,transparent),color-mix(in srgb,var(--e3) 22%,transparent) 55%,transparent) 50% 100%/66px 20px no-repeat}
+body.bar3d #ask #shelf3d>[aria-pressed=true]::after{background:linear-gradient(#fff,color-mix(in srgb,#fff 40%,var(--e3)))}
+body.bar3d #ask #shelf3d>#brain.busy{background:radial-gradient(closest-side,color-mix(in srgb,var(--green) 70%,transparent),color-mix(in srgb,var(--green) 22%,transparent) 55%,transparent) 50% 100%/66px 20px no-repeat}
+body.bar3d #ask #shelf3d>#brain.busy::after{background:var(--green)}body.bar3d #ask #shelf3d>#brain.off::after{opacity:.45}body.bar3d #ask #shelf3d>#brain.blink::after{opacity:.4}
+/* Discord's count stays upright, riding the key's top corner as it lifts */
+body.bar3d #ask #shelf3d>:is(#chat2,#web) .count{position:absolute;z-index:1;left:30px;bottom:7px;margin:0;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;line-height:18px;font-size:calc(11px*var(--z,1));font-weight:700;text-align:center;color:#fff;background:#e5484d;box-shadow:0 0 0 2px #000,0 0 12px rgba(229,72,77,.6);transform:translate(calc(var(--m) * 6.4px),calc(9px - 40px * cos(calc(var(--kt) * (1 - var(--u) * var(--ks)))) * (1 + var(--m) * .32) - var(--m) * 18px));pointer-events:none}
+/* ---- the keys, Floating (Settings > Look > Bar keys): standing up on the top as in the first 3D bar, springing up under the hand */
+body.bar3d.keysfloat #ask #shelf3d{bottom:calc(100% + 6px);height:70px}
+body.bar3d.keysfloat #ask #shelf3d>:is(#brain,#mic,#play,#chat2,#web,#pic,#gear){height:70px;background:radial-gradient(closest-side,rgba(0,0,0,calc(.9 - var(--m) * .5)),rgba(0,0,0,calc(.35 - var(--m) * .25)) 60%,transparent) 50% calc(100% - 1px)/calc(46px + var(--m) * 10px) 12px no-repeat}
+body.bar3d.keysfloat #ask #shelf3d>button::before,body.bar3d.keysfloat #ask #shelf3d>button::after{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
+body.bar3d.keysfloat #ask #shelf3d>button::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 0 rgba(255,255,255,.07),0 0 0 1px rgba(255,255,255,.07),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
+body.bar3d.keysfloat #ask #shelf3d>:is([aria-pressed=true],#brain.busy){background-size:62px 16px}
+body.bar3d.keysfloat #ask #shelf3d>:is(#chat2,#web) .count{bottom:35px;transform:translate(calc(var(--m) * 6.4px),calc(var(--m) * -30.8px))}
+/* the browser's key: its open tabs, a calm count in the bar's own light (Discord's red is for mentions); a soft glow under it while the browser is open (aria-pressed, as every key) */
+body.bar3d #ask #shelf3d>#web .count{color:#fff;background:color-mix(in srgb,var(--e3,#609cff) 46%,#0b0f16);box-shadow:0 0 0 2px #000,inset 0 0 0 1px color-mix(in srgb,var(--e3,#609cff) 70%,transparent),0 0 12px color-mix(in srgb,var(--e3,#609cff) 55%,transparent)}
+/* the label: a small piece of glass above the key that is up */
+body.bar3d #tip3d{position:absolute;left:0;bottom:57px;z-index:3;padding:6px 11px;border-radius:10px;white-space:nowrap;pointer-events:none;opacity:0;transform-origin:50% 100%;
+  font-size:calc(13px*var(--z,1));font-weight:600;line-height:1.2;letter-spacing:.01em;color:#fff;background:rgba(6,8,12,.74);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14),0 0 16px -4px color-mix(in srgb,var(--e3) 55%,transparent),0 10px 26px rgba(0,0,0,.55)}
+body.bar3d.keysfloat #tip3d{bottom:58px}
+body.bar3d #tip3d:empty{display:none}
+/* while you type the keys wait quietly, as the flat bar's buttons do (Photo included) */
+body.bar3d .glass.typing:not(:hover) #shelf3d>#pic{opacity:.34;transition:opacity .35s}
+/* Less motion: nothing lifts or straightens, a key only lights */
+body.still.bar3d #ask #shelf3d>button{--m:0!important;--u:0!important}body.still.bar3d #tip3d{bottom:54px}body.still.bar3d.keysfloat #tip3d{bottom:56px}
+
+/* the home screen's Start something sits a little higher, clear of the keys */
+body.bar3d.cinema .spot[data-id=skills]{translate:0 -24px}
+/* ---- the plan gauges, in the bar just left of Ask (bar3d.js moves #lims there; use.js still draws them). Each gauge is a column the
+   bar's height, its ring and percentage centred in it, flat in the bar. Its name and time left stand on the top straight above it as
+   raised lettering: lifted a little off the glass, leaning back a touch less than the keys, with a soft shadow on the glass beneath.
+   The typing box gives up the room, so they never cover what you type; a narrow bar keeps only Session */
+body.bar3d #ask{container-type:inline-size}
+body.bar3d #ask>#lims{position:relative;inset:auto;flex:none;align-self:stretch;display:flex;align-items:stretch;gap:calc(30px*var(--z,1));margin:0 6px 0 8px;padding:0;pointer-events:none}
+body.bar3d #ask>#lims .gg{flex:none;width:calc(50px*var(--z,1));height:auto}
+body.bar3d #ask>#lims .gg b{top:52%;font-size:calc(15.5px*var(--z,1))}
+body.bar3d #ask>#lims .gg :is(i,span){top:auto;left:50%;translate:-50% 0;line-height:1;opacity:1;transform-origin:50% 100%;transform:perspective(520px) rotateX(var(--wt));
+  text-shadow:0 -1px 0 rgba(255,255,255,.22),0 1px 0 rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.55),0 3px 6px rgba(0,0,0,.8)} /* lit on top, a little thickness and shadow below: letters that stand up */
+body.bar3d #ask>#lims .gg i{bottom:calc(100% + 9px);font-size:calc(16px*var(--z,1));font-weight:600}
+body.bar3d #ask>#lims .gg span{bottom:calc(100% + 12px + 16px * var(--z,1) * cos(var(--wt)));font-size:calc(11px*var(--z,1));letter-spacing:.1em;color:var(--soft)}
+body.bar3d #ask>#lims .gg:hover span{color:var(--text)}
+/* their shadow on the glass: a soft dark pool just under the raised words */
+body.bar3d #ask>#lims .gg::before{content:'';position:absolute;left:50%;bottom:calc(100% + 1px);width:calc(76px*var(--z,1));height:12px;translate:-50% 0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.3) 60%,transparent)}
+@container (max-width:940px){body.bar3d #ask>#lims:has(.gg[aria-label=Session]) .gg:not([aria-label=Session]){display:none}} /* under 940px the keys in the middle would stand on the gauges' names */
+/* what opens above the bar (suggestions, the chat list, photos to send) stands in front of the keys; the keys step aside while it is open */
+body.bar3d #bar>:is(#hints,#pics){z-index:3}
+body.bar3d #pics{bottom:124px}
+body.bar3d #bar:has(#hints:not([hidden]),#convs:not([hidden])) #shelf3d{opacity:0;pointer-events:none}
+/* ==== end of the 3D bar ==== */

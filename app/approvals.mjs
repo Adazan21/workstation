@@ -3,6 +3,7 @@ import net from 'node:net'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { grants, denial, canKeep, ruleText, PLAN_MODES } from './controls.mjs'
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 const same = (a, b) => { a = Buffer.from(String(a)); b = Buffer.from(b); return a.length === b.length && crypto.timingSafeEqual(a, b) }
 export function approvals({ data, wanted, added, gone }) {
@@ -23,8 +24,10 @@ export function approvals({ data, wanted, added, gone }) {
     of: session => [...held.values()].filter(h => h.session === session).map(h => h.item), list: () => [...held.values()].map(h => ({ session: h.session, tool: h.item.tool })),
     drop() { for (const h of [...held.values()]) h.s.end('{"skip":true}') }, close() { try { fs.rmSync(file, { force: true }) } catch {} },
     // Only what was asked can be allowed: nothing coming from the page may change it, except the answers to a question.
-    answer({ rid, ok, always, input }) { const h = held.get(rid); if (!h) return false; held.delete(rid); const i = h.item; i.done = ok ? 'yes' : 'no'; if (input?.answers) i.picked = input.answers
-      const decision = !ok ? { behavior: 'deny', message: 'The user said no to this, on their desktop.' } : { behavior: 'allow', ...(i.tool === 'AskUserQuestion' || i.tool === 'ExitPlanMode' ? { updatedInput: { ...i.input, ...(input?.answers ? { answers: input.answers } : {}) } } : {}), ...(always && i.sug.length ? { updatedPermissions: i.sug.map(s => ({ ...s, destination: 'session' })) } : {}) }
+    // a plan's way to go, no with your reason and always allow work here too (controls.mjs)
+    answer({ rid, ok, always, input, note, keep, plan }) { const h = held.get(rid); if (!h) return false; held.delete(rid); const i = h.item; i.done = ok ? 'yes' : 'no'; if (input?.answers) i.picked = input.answers
+      const said = String(note ?? '').trim(), p = ok ? grants(i, { always, keep, plan }) : null; if (!ok && said) i.note = said.slice(0, 500); if (p && i.tool === 'ExitPlanMode' && PLAN_MODES.includes(plan)) i.chose = plan; else if (p && keep && canKeep(i.sug)) i.kept = ruleText(i.sug)
+      const decision = !ok ? { behavior: 'deny', message: said || i.tool === 'ExitPlanMode' ? denial(i, said) : 'The user said no to this, on their desktop.' } : { behavior: 'allow', ...(i.tool === 'AskUserQuestion' || i.tool === 'ExitPlanMode' ? { updatedInput: { ...i.input, ...(input?.answers ? { answers: input.answers } : {}) } } : {}), ...(p?.length ? { updatedPermissions: p } : {}) }
       h.s.end(JSON.stringify({ answer: { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision } } })); gone(h); return true }
   }
 }

@@ -6,3 +6,17 @@ backgrounds/
 app/ear/model/
 /tools/
 /demo/
+/film/vo/
+/film/mix.wav
+/film/frames4k/
+/site/desk/
+/site/engine/
+/site/media/film.mp4
+/site/media/*.mp4
+/film/frames4k-oled/
+/app/looks/setup/vo/*.wav
+/dist/
+/app/tts/node_modules/
+/app/ear/node_modules/
+app/*.old.exe
+app/*.new.exe

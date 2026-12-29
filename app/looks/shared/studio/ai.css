@@ -1,0 +1,62 @@
+/* Tiffany inside a studio (ai.js): a slim glass column, OLED black, thin light edges, glows instead of dots, Bahnschrift.
+   Steps: running = a thin green edge that breathes (15 steps a second), done = a tick, failed = amber. Folded, it is a thin strip. */
+.saip{--sai:#35d399;--sai-a:#f5b44a;--sai-h:var(--hue,#5b9bff);position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;width:min(330px,28vw);background:rgba(4,6,10,.72);border-left:1px solid rgba(255,255,255,.06);font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;transition:width .35s cubic-bezier(.2,.85,.2,1)}
+.saip.shut{width:44px}
+.saip.shut>:not(.saistrip){display:none}
+.saihead{display:flex;align-items:center;gap:8px;padding:12px 10px 10px 14px;border-bottom:1px solid rgba(255,255,255,.05)}
+.saihead b{font:600 calc(14px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.04em;color:var(--text)}
+.saihead small{font:calc(12px*var(--z,1)) Bahnschrift,sans-serif;color:var(--dim);letter-spacing:.03em}
+.saigap{flex:1}
+.saiorb{flex:none;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,color-mix(in srgb,var(--sai-h) 80%,#fff) 40%,var(--sai-h));box-shadow:0 0 10px var(--sai-h),0 0 22px color-mix(in srgb,var(--sai-h) 55%,transparent)}
+.saip.busy .saiorb{animation:saibeat 1.6s steps(24) infinite}
+@keyframes saibeat{50%{box-shadow:0 0 4px var(--sai-h),0 0 8px var(--sai-h);opacity:.7}}
+.saiopen,.saifold{padding:5px 10px;border-radius:9px;color:var(--soft);background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:calc(12px*var(--z,1));white-space:nowrap;transition:background .2s,color .2s}
+.saiopen:hover,.saifold:hover{color:var(--text);background:rgba(255,255,255,.08)}.saifold{padding:5px 9px;font-size:calc(14px*var(--z,1));line-height:1}
+.sailog{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;user-select:text}
+.saiempty{margin:auto 0;display:flex;flex-direction:column;gap:6px;padding:0 4px 8px}
+.saiempty b{font:300 calc(22px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.08em;color:var(--text);text-shadow:0 0 24px color-mix(in srgb,var(--sai-h) 55%,transparent)}
+.saiempty span{color:var(--dim);font-size:calc(12.5px*var(--z,1));line-height:1.5}
+.saimsg{max-width:100%;font-size:calc(13px*var(--z,1));line-height:1.5;color:var(--soft);overflow-wrap:anywhere}
+.saimsg p{margin:0}.saimsg .md>*{margin:0 0 6px}.saimsg .md>:last-child{margin-bottom:0}.saimsg pre{white-space:pre-wrap;font-size:calc(11.5px*var(--z,1));background:rgba(255,255,255,.04);padding:6px 8px;border-radius:8px}
+.saimsg.you{align-self:flex-end;max-width:88%;padding:7px 12px;border-radius:14px 14px 4px 14px;color:var(--text);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.saimsg.ai{padding:2px 2px 2px 0}
+.saimsg.ai{display:flex;flex-direction:column;gap:2px}.saimsg.ai.sailive .saiwords{color:var(--text)}
+.saithink{color:var(--dim);letter-spacing:.03em}
+.saisteps{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}
+.saisteps:empty{display:none}
+.saisteps li{position:relative;display:flex;align-items:center;gap:8px;padding:5px 10px 5px 12px;border-radius:9px;background:rgba(255,255,255,.025);font:calc(12px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em;color:var(--dim);overflow:hidden}
+.saisteps li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saisteps li i{flex:none;width:12px;height:12px;display:grid;place-items:center;font-style:normal;font-size:calc(11px*var(--z,1));line-height:1}
+.saisteps li.run{color:var(--text);background:color-mix(in srgb,var(--sai) 7%,transparent);box-shadow:inset 2px 0 0 var(--sai),-6px 0 14px -6px var(--sai)}
+.saisteps li.run::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--sai);box-shadow:0 0 8px var(--sai),0 0 16px var(--sai);animation:sairun 1.4s steps(21) infinite}
+@keyframes sairun{50%{opacity:.35}}
+.saisteps li.ok i::before{content:'✓';color:var(--sai);text-shadow:0 0 8px color-mix(in srgb,var(--sai) 70%,transparent)}
+.saisteps li.bad{color:var(--sai-a);background:color-mix(in srgb,var(--sai-a) 7%,transparent);box-shadow:inset 2px 0 0 color-mix(in srgb,var(--sai-a) 80%,transparent)}
+.saisteps li.bad i::before{content:'!';font-weight:700;color:var(--sai-a);text-shadow:0 0 8px color-mix(in srgb,var(--sai-a) 70%,transparent)}
+.saiwait{margin-top:8px;padding:9px 11px;border-radius:11px;background:color-mix(in srgb,var(--sai-a) 8%,rgba(0,0,0,.4));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sai-a) 40%,transparent),0 0 18px color-mix(in srgb,var(--sai-a) 14%,transparent);display:flex;flex-direction:column;gap:8px;color:var(--text);font-size:calc(12.5px*var(--z,1))}
+.saiwait[hidden]{display:none}.saiwait div{display:flex;gap:6px}
+.saiwait button{padding:5px 12px;border-radius:8px;color:var(--soft);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:calc(12px*var(--z,1))}.saiwait .saiyes{color:#06140e;background:var(--sai);border-color:transparent;box-shadow:0 0 14px color-mix(in srgb,var(--sai) 45%,transparent)}
+.saifoot{padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,255,255,.04)}
+.saisug{display:flex;flex-wrap:wrap;gap:6px}
+.saichip{padding:5px 10px;border-radius:99px;color:var(--soft);background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);font:calc(12px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em;white-space:nowrap;transition:color .2s,background .2s,box-shadow .2s,border-color .2s}
+.saichip:hover{color:var(--text);border-color:color-mix(in srgb,var(--sai-h) 45%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--sai-h) 22%,transparent)}
+.saip.busy .saisug{opacity:.45;pointer-events:none}
+.saibox{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 12px;border-radius:14px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:box-shadow .25s}
+.saibox:focus-within{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sai-h) 55%,transparent),0 0 22px color-mix(in srgb,var(--sai-h) 18%,transparent)}
+.saitext{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;color:var(--text);font:calc(13px*var(--z,1))/1.45 'Segoe UI Variable Text','Segoe UI',sans-serif;padding:5px 0;max-height:140px;user-select:text}
+.saitext::placeholder{color:var(--dim)}
+.saigo{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:10px;border:0;color:#06101f;background:var(--sai-h);font:600 calc(14px*var(--z,1)) Bahnschrift,sans-serif;box-shadow:0 0 16px color-mix(in srgb,var(--sai-h) 40%,transparent);transition:box-shadow .2s,background .2s}
+.saigo:hover{box-shadow:0 0 22px color-mix(in srgb,var(--sai-h) 65%,transparent)}.saigo.stop{color:var(--text);background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:calc(12px*var(--z,1))}
+.saistrip{display:none}
+.saip.shut .saistrip{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;height:100%;padding:16px 0;border:0;background:none;color:var(--soft);cursor:pointer}
+.saistrip i{width:10px;height:10px;border-radius:50%;background:var(--sai-h);box-shadow:0 0 10px var(--sai-h),0 0 22px color-mix(in srgb,var(--sai-h) 50%,transparent)}
+.saistrip span{writing-mode:vertical-rl;transform:rotate(180deg);font:calc(12px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.saistrip:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.saip.busy.shut .saistrip i{animation:saibeat 1.6s steps(24) infinite}
+@media (prefers-reduced-motion:reduce){.saip,.saip *{animation:none!important;transition:none!important}}
+/* the Studio section's cards (studiopart.js): an "Ask Tiffany" line that opens the studio with her panel ready */
+.stask{display:flex;align-items:center;gap:9px;width:100%;margin:2px 0 4px;padding:8px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.025);color:var(--soft);text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+.stask i{flex:none;width:8px;height:8px;border-radius:50%;background:#5b9bff;box-shadow:0 0 8px #5b9bff,0 0 18px rgba(91,155,255,.5)}
+.stask b{flex:none;font:600 calc(12.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.04em;color:var(--text)}
+.stask span{min-width:0;font-size:calc(12px*var(--z,1));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stask:hover{border-color:rgba(91,155,255,.4);background:rgba(91,155,255,.06);box-shadow:0 0 18px rgba(91,155,255,.16)}

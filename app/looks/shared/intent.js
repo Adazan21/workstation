@@ -25,15 +25,18 @@ export function intent(zone, { width = () => innerWidth, home = 'core' } = {}) {
 // The rest of hands-off steering, shared by both modes: where the cursor heads picks the scene; a part opens only on a click.
 export function steer({ S, zone, current, go, focus, title, left, inside = (a, b) => a >= left() - 24 || b >= innerHeight - 150, within = a => a > left() }) {
   let over = null, entered = false, held = 0, was = 0, on = null, x = 0, y = 0; const off = () => { on?.classList.remove('opening'); on = null; held = 0 }
-  const I = intent((a, b) => S.focus === 'core' ? zone(a, b) : inside(a, b) ? 'in' : 'out')
+  /* menus that float over the scene (the music pill) are somewhere you go to use, not a scene to open: aiming at one changes nothing */
+  const menu = (a, b) => { const p = document.querySelector('#pill:not(.gone) .pcard'); if (!p) return false; const r = p.getBoundingClientRect(); return r.width > 0 && a > r.left - 40 && a < r.right + 40 && b > r.top - 40 && b < r.bottom + 40 }
+  const I = intent((a, b) => menu(a, b) ? (S.focus === 'core' ? current() : 'in') : S.focus === 'core' ? zone(a, b) : inside(a, b) ? 'in' : 'out')
   addEventListener('pointermove', e => { x = e.clientX; y = e.clientY; over = e.target; I.move(x, y, performance.now()); if (S.focus !== 'core' && within(x, y)) entered = true })
   // the cursor left for another monitor: that is not resting at the edge
   document.documentElement.addEventListener('pointerleave', () => { I.gone(); over = null })
   const typing = () => { const a = document.activeElement; return S.file?.dirty || a?.closest?.('.panel') && /INPUT|TEXTAREA/.test(a.tagName) && a.value }
   return { I, opened() { entered = within(x, y); I.reset(); off() }, tick(now, age) {
+    if (document.body.classList.contains('building')) { off(); I.reset(); return } /* the setup is building the desktop: it moves the camera itself, and parts not shown yet never pull it */
     const dt = Math.min(100, now - (was || now)); was = now
     if (S.focus !== 'core') { off(); I.tick(now, 'in'); return }
-    const to = over?.closest?.('#bar') || over?.closest?.('.more') ? null : I.tick(now, current()); if (to) go(to)
+    const to = over?.closest?.('#bar') || over?.closest?.('.more') || over?.closest?.('#pill') ? null : I.tick(now, current()); if (to) go(to)
     off() // resting on a title only shows its scene; opening it takes a click
   } }
 }

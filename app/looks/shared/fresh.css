@@ -1,0 +1,99 @@
+/* Fresh chat (fresh.js): OLED glass, soft glows, no hard borders. One hue per recommendation: cool blue-grey (not needed), amber (soon), mint (recommended). */
+.frchip,.frcard,.frpill{--fr:143,170,210}.lv-soon{--fr:245,190,110}.lv-yes{--fr:143,243,205}
+
+/* ---- on the memory line */
+.spent .frchip{display:inline-flex;align-items:baseline;gap:7px;padding:3px 11px 4px;border:0;border-radius:999px;color:var(--soft);font:inherit;font-size:calc(12.5px*var(--z,1));cursor:pointer;background:linear-gradient(180deg,rgba(var(--fr),.12),rgba(var(--fr),.035));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(var(--fr),.12);transition:color .25s,box-shadow .35s,background .35s}
+.spent .frchip small{color:var(--dim);font-size:inherit}
+.spent .frchip.lv-yes{color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px rgba(var(--fr),.2),0 0 18px -6px rgba(var(--fr),.7)}
+.spent .frchip.lv-yes small{color:rgb(var(--fr))}
+.spent .frchip:hover{color:var(--text);background:linear-gradient(180deg,rgba(var(--fr),.2),rgba(var(--fr),.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(var(--fr),.26),0 0 22px -6px rgba(var(--fr),.8)}
+.spent .frchip:focus-visible{outline:0;box-shadow:inset 0 0 0 1px rgba(var(--fr),.6),0 0 18px rgba(var(--fr),.45)}
+
+/* tokens carried in from the earlier chat (use.js): said quietly after the running total */
+.spent .carried{color:var(--dim);font-size:inherit;font-weight:400}
+
+/* ---- the pill, low in the thread above the typing bar */
+.frpill{--fr:143,243,205;position:absolute;left:50%;bottom:calc(64px*var(--z,1));z-index:5;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;transform:translateX(-50%);background:linear-gradient(180deg,rgba(var(--fr),.17),rgba(var(--fr),.05)),color-mix(in srgb,var(--sheet,#0b0e14) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 0 0 1px rgba(var(--fr),.18),0 12px 32px rgba(0,0,0,.45),0 0 30px -8px rgba(var(--fr),.6);animation:frrise .55s cubic-bezier(.2,.8,.2,1) both}
+.frpill::before{content:'';position:absolute;inset:-5px;border-radius:inherit;box-shadow:0 0 26px 3px rgba(var(--fr),.42);opacity:.35;pointer-events:none;animation:frbreathe 3.4s ease-in-out .6s infinite}
+.frpill .frgo{display:flex;align-items:center;gap:9px;padding:7px 10px 7px 16px;border:0;border-radius:999px;background:none;color:#effff9;font:inherit;font-size:calc(13.5px*var(--z,1));font-weight:600;letter-spacing:.005em;cursor:pointer;transition:background .25s,text-shadow .25s}
+.frpill .frgo:hover{background:rgba(var(--fr),.12);text-shadow:0 0 14px rgba(var(--fr),.7)}
+.frpill .frarrow{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1)}.frpill .frgo:hover .frarrow{transform:translateX(3px)}
+.frpill .frx{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:none;color:var(--dim);cursor:pointer;transition:color .2s,background .2s}
+.frpill .frx:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.frpill .frx svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.frpill.going{animation:frsink .26s cubic-bezier(.4,0,1,1) both}
+
+/* ---- the card, over the thread */
+.frbox{position:absolute;inset:0;z-index:6;display:grid;place-items:safe center;overflow:auto;padding:24px;background:radial-gradient(70% 60% at 50% 50%,rgba(0,0,0,.5),rgba(0,0,0,.28) 70%,rgba(0,0,0,.14));animation:frfade .28s ease both}
+.frbox.going{animation:frfade .22s ease reverse both}
+/* the chat behind steps back while the card is open: the thread scrolls in its own layer, so the parts are softened themselves rather than through the glass */
+.talk.frdim{position:relative}
+.talk>:not(.frbox){transition:filter .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.talk.frdim>:not(.frbox){filter:blur(5px) saturate(.7);opacity:.4;pointer-events:none}
+.frcard{position:relative;width:min(468px,100%);box-sizing:border-box;padding:22px 24px 20px;border-radius:22px;color:var(--text);font-size:calc(14.5px*var(--z,1));line-height:1.5;background:radial-gradient(120% 70% at 50% -12%,rgba(var(--fr),.17),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),color-mix(in srgb,var(--sheet,#0b0e14) 95%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.4);backdrop-filter:blur(28px) saturate(1.4);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.055),0 0 70px -24px rgba(var(--fr),.6);animation:frin .46s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .6s}
+.frcard .frhalo{position:absolute;top:0;left:16%;right:16%;height:1px;border-radius:1px;background:linear-gradient(90deg,transparent,rgba(var(--fr),.95),transparent);box-shadow:0 0 18px 2px rgba(var(--fr),.5);pointer-events:none}
+.frcard .freye{display:block;color:var(--dim);font-size:calc(11px*var(--z,1));font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.frcard h3{margin:6px 0 2px;color:#fff;font-size:calc(22px*var(--z,1));font-weight:600;letter-spacing:-.005em;text-shadow:0 0 26px rgba(var(--fr),.5)}
+.frcard .frwhy{margin:0 0 14px;color:var(--soft)}
+.frcard .frsmall{margin:0 0 12px;color:var(--dim);font-size:calc(13px*var(--z,1))}
+.frcard .frwill{display:grid;gap:7px;margin:0 0 14px;padding:12px 14px;list-style:none;border-radius:14px;color:var(--soft);font-size:calc(13.5px*var(--z,1));background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.frcard .frwill li{position:relative;padding-left:18px}
+.frcard .frwill li::before{content:'';position:absolute;left:0;top:.72em;width:9px;height:1.5px;border-radius:2px;background:rgba(var(--fr),.85);box-shadow:0 0 8px 1px rgba(var(--fr),.6)}
+.frcard .frnote{display:grid;gap:6px;margin:0 0 14px}
+.frcard .frnote span{color:var(--soft);font-size:calc(13px*var(--z,1))}
+.frcard .frnote textarea{display:block;width:100%;box-sizing:border-box;min-height:58px;padding:9px 14px;border:0;border-radius:12px;resize:vertical;color:var(--text);font:inherit;font-size:calc(14px*var(--z,1));line-height:1.45;background:rgba(0,0,0,.36);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08);outline:none;transition:box-shadow .3s}
+.frcard .frnote textarea:focus{box-shadow:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.18),0 0 22px -6px rgba(var(--fr),.7)}
+.frcard .frnote textarea::placeholder{color:var(--dim)}
+.frcard .btns{margin-top:4px;gap:10px}
+.frcard .btn{border:0;border-radius:12px;padding:8px 16px;font-size:calc(14px*var(--z,1));background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.1);transition:box-shadow .35s,background .35s}
+.frcard .btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 20px -8px rgba(255,255,255,.4)}
+.frcard .btn.main{color:#05120d;font-weight:600;background:linear-gradient(180deg,#fff,color-mix(in srgb,rgb(var(--fr)) 32%,#fff));box-shadow:0 0 26px -6px rgba(var(--fr),.9),inset 0 -1px 0 rgba(0,40,30,.18)}
+.frcard .btn.main:hover{background:linear-gradient(180deg,#fff,color-mix(in srgb,rgb(var(--fr)) 18%,#fff));box-shadow:0 0 32px -4px rgba(var(--fr),1),inset 0 -1px 0 rgba(0,40,30,.18)}
+.frcard .btn.quiet{background:none;box-shadow:none;color:var(--soft)}.frcard .btn.quiet:hover{color:var(--text);text-shadow:0 0 12px rgba(255,255,255,.35)}
+.frcard .frbad{margin:6px 0 14px;padding:11px 14px;border-radius:14px;color:#ffd0c8;background:rgba(255,100,90,.07);box-shadow:inset 0 0 0 1px rgba(255,120,110,.14),0 0 26px -14px rgba(255,110,96,.6);overflow-wrap:anywhere}
+/* progress: a soft rail that fills with light; the step in hand breathes */
+.frcard .frsteps{position:relative;display:grid;gap:13px;margin:16px 0 14px;padding:0 0 0 22px;list-style:none}
+.frcard .frsteps::before,.frcard .frsteps::after{content:'';position:absolute;left:5px;top:5px;width:2px;border-radius:2px}
+.frcard .frsteps::before{bottom:5px;background:rgba(255,255,255,.07)}
+.frcard .frsteps::after{height:var(--fill,0%);max-height:calc(100% - 10px);background:linear-gradient(rgba(var(--fr),.25),rgba(var(--fr),1));box-shadow:0 0 12px 1px rgba(var(--fr),.75);transition:height .7s cubic-bezier(.2,.8,.2,1)}
+.frcard .frsteps li{color:color-mix(in srgb,var(--dim) 70%,transparent);transition:color .45s}
+.frcard .frsteps li.done{color:var(--soft)}
+.frcard .frsteps li.on{color:#fff;text-shadow:0 0 16px rgba(var(--fr),.6);animation:frbreathe 1.7s ease-in-out infinite}
+.frcard .frwait{display:block;height:2px;margin:2px 0 16px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(var(--fr),.9),transparent);box-shadow:0 0 14px rgba(var(--fr),.6);animation:frbreathe 2.2s ease-in-out infinite}
+
+/* ---- in the thread */
+.thread .frlink{display:flex;align-items:center;gap:8px;width:fit-content;max-width:90%;margin:16px auto;padding:7px 16px;border:0;border-radius:999px;color:var(--soft);font:inherit;font-size:calc(13px*var(--z,1));cursor:pointer;background:linear-gradient(180deg,rgba(143,243,205,.08),rgba(143,243,205,.02));box-shadow:inset 0 0 0 1px rgba(143,243,205,.12);transition:box-shadow .35s,color .25s}
+.thread .frlink b{overflow:hidden;color:var(--text);font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.thread .frlink .frarrow{color:#8ff3cd;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.thread .frlink:hover{color:var(--text);box-shadow:inset 0 0 0 1px rgba(143,243,205,.24),0 0 24px -6px rgba(143,243,205,.6)}
+.thread .frlink.next:hover .frarrow{transform:translateX(3px)}.thread .frlink.prev:hover .frarrow{transform:translateX(-3px)}
+.thread .handoff{position:relative;max-width:min(580px,88%);margin:18px 0 14px auto;padding:13px 16px 11px;border-radius:18px 18px 6px 18px;color:var(--text);background:radial-gradient(120% 110% at 100% 0%,rgba(143,243,205,.15),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012)),color-mix(in srgb,var(--blue) 9%,var(--sheet,#0b0e14));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(143,243,205,.14),0 0 34px -14px rgba(143,243,205,.55)}
+.thread .handoff .hohead{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;color:var(--dim);font-size:calc(12.5px*var(--z,1))}
+.thread .handoff .hohead small{color:#8ff3cd;font-size:calc(11px*var(--z,1));font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 0 12px rgba(143,243,205,.55)}
+.thread .handoff .holink{padding:0;border:0;background:none;color:var(--soft);font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(143,243,205,.35);text-underline-offset:3px}.thread .handoff .holink:hover{color:var(--text)}
+.thread .handoff .hotext{margin:0 0 8px}
+.thread .handoff .honote{margin:0 0 10px;padding:6px 12px;border-radius:10px;color:var(--soft);font-style:italic;white-space:pre-wrap;background:rgba(0,0,0,.22);box-shadow:inset 2px 0 0 rgba(143,243,205,.45)}
+.thread .handoff .hofoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;color:var(--dim);font-size:calc(12.5px*var(--z,1))}
+.thread .handoff .hofoot small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread .handoff .hosent{flex-basis:100%;margin-top:2px}.thread .handoff .hosent summary{width:fit-content;cursor:pointer;color:var(--dim)}.thread .handoff .hosent summary:hover{color:var(--soft)}
+.thread .handoff .hosent p{margin:6px 0 2px;color:var(--soft);overflow-wrap:anywhere;user-select:text}
+.thread .handoff.arrive::after{content:'';position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 1px rgba(143,243,205,.55),0 0 40px 2px rgba(143,243,205,.4);pointer-events:none;animation:frlit 1.6s ease-out both}
+.thread .tool.askold summary b{color:color-mix(in srgb,#8ff3cd 70%,var(--dim))}
+.thread .tool.askold .aoans{margin:6px 0 6px 2px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.24);box-shadow:inset 2px 0 0 rgba(143,243,205,.35);color:var(--soft);font-size:calc(14px*var(--z,1))}
+.thread .tool.askold .aoans>.md>:last-child{margin-bottom:0}
+
+/* ---- the move */
+.frmove{position:absolute;z-index:4;pointer-events:none}
+.frmove>.frghost{position:absolute;inset:0;overflow:hidden}
+.frmove .talk{height:100%;transform-origin:50% 38%}
+.frmove>.frbeam{position:absolute;top:-4%;bottom:-4%;left:0;width:2px;margin-left:-1px;border-radius:2px;background:linear-gradient(180deg,transparent,rgba(190,255,236,.9) 18%,#fff 50%,rgba(170,210,255,.9) 82%,transparent);box-shadow:0 0 12px 2px rgba(143,243,205,.7),0 0 46px 10px rgba(91,155,255,.25);will-change:transform,opacity}
+.frmove>.frbeam::before{content:'';position:absolute;top:0;bottom:0;left:-70px;width:140px;background:radial-gradient(closest-side,rgba(143,243,205,.2),transparent);pointer-events:none}
+
+@keyframes frin{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes frfade{from{opacity:0}}
+@keyframes frrise{from{opacity:0;transform:translate(-50%,10px)}}
+@keyframes frsink{to{opacity:0;transform:translate(-50%,8px)}}
+@keyframes frbreathe{50%{opacity:.62}}
+@keyframes frlit{from{opacity:1}to{opacity:0}}
+body.still :is(.frpill,.frpill::before,.frbox,.frcard,.frcard .frsteps li.on,.frcard .frwait,.thread .handoff.arrive::after){animation:none!important}
+body.still .frcard .frsteps::after,body.still .talk>:not(.frbox){transition:none}

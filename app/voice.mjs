@@ -1,17 +1,20 @@
 // Joins the parts of voice control: words come in from the listener, commands go to the hands or the screen, bigger requests to an AI.
 import { spawn } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
 import { live } from './live.mjs'
 import { desk, searchUrl } from './desk.mjs'
-export function voice({ here, say, toast, clean, apps, games = () => [], play = () => {}, choose = () => {}, think, stop, answer, state }) {
+/* the wake word and app names put right where they were heard as something close (looks/shared/hear.js, shared with the setup; a page script, so loaded as it is) */
+const H = import('data:text/javascript;base64,' + fs.readFileSync(new URL('./looks/shared/hear.js', import.meta.url)).toString('base64')).catch(() => null); let mend = null; H.then(h => { mend = h?.mend ?? null })
+export function voice({ here, say, toast, clean, better = null, links = () => null, apps, games = () => [], play = () => {}, choose = () => {}, think, stop, answer, state }) {
   let p = null, n = 0, shown = 0; const waiting = new Map()
   function hands(o) {
     if (!p) { const me = p = spawn(path.join(here, 'Hands.exe'), [], { env: clean(), windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }); me.stdin.on('error', () => {}); const gone = () => { if (p === me) p = null; for (const [k, w] of waiting) if (w.me === me) { waiting.delete(k); w.no(Error('The part that controls Windows stopped.')) } }; me.on('error', gone); me.on('exit', gone); readline.createInterface({ input: me.stdout }).on('line', l => { let m; try { m = JSON.parse(l) } catch { return } const w = waiting.get(m.id); if (!w) return; waiting.delete(m.id); clearTimeout(w.t); m.ok ? w.ok(m.out) : w.no(Error(m.out)) }) }
     const id = ++n, me = p; return new Promise((ok, no) => { waiting.set(id, { ok, no, me, t: setTimeout(() => { waiting.delete(id); no(Error('Windows took too long to answer.')) }, 25000) }); me.stdin.write(JSON.stringify({ id, ...o }) + '\n') })
   }
   const launch = to => { spawn(...(/^https:/.test(to) ? ['rundll32.exe', ['url.dll,FileProtocolHandler', to]] : ['explorer.exe', [to]]), { env: clean(), detached: true, stdio: 'ignore' }).on('error', e => toast(e.message)).unref() }
-  const speak = text => say({ t: 'speak', text }), site = u => { hands({ do: 'opening', site: true }).catch(() => {}); launch(u) }
+  const speak = text => say({ t: 'speak', text }), site = u => { if (/^(tiffany|brave)$/.test(links() ?? '')) return void say({ t: 'link', url: u }) /* where Settings says links go: the desktop's own browser, or Brave (the window routes it) */; hands({ do: 'opening', site: true }).catch(() => {}); launch(u) }
   const name = i => apps()[i]?.name ?? '', short = i => name(i).replace(/\s*\(.*\)/, '')
   const WORDS = { 'win:left': 'Left half', 'win:right': 'Right half', 'win:max': 'Maximized', 'win:min': 'Minimized', 'win:close': 'Closed the window', 'win:restore': 'Restored', 'keys:play': 'Play / pause', 'keys:next': 'Next song', 'keys:prev': 'Previous song', 'mute:on': 'Muted', 'mute:off': 'Sound on', 'keys:win+d': 'Desktop', 'keys:enter': 'Enter' }
   function fire(d) {
@@ -29,11 +32,16 @@ export function voice({ here, say, toast, clean, apps, games = () => [], play = 
       case 'stop': say({ t: 'hush' }); return stop() ? did('Stopped') : undefined; case 'again': L.wake(45000); return speak('To buy it, say confirm purchase.'); case 'yes': case 'no': answer(k === 'yes'); return did(k === 'yes' ? 'Yes' : 'No')
     }
   }
+  let setupOn = false, quietTill = 0
   const L = live({ fire, think: (text, did) => think(text, did.map(d => d.replace(/^(open|focus|shut):(\d+)$/, (_, k, i) => k + ' ' + name(i)))) })
   return {
     hands, speak, wake: ms => L.wake(ms), desk: desk({ hands, launch, app: s => { const a = L.app(s); return a && apps()[a.i] } }),
-    on(m) { L.asleep(); if (m.on) { L.set({ apps: apps(), games: games(), places: m.places, shapes: m.shapes, busy: state }); hands({ do: 'volume' }).catch(() => {}) } else { if (!state()) p?.stdin.end() } },
-    ear(m) { if (m.w === 'words') L.words(m); else if (m.w === 'end') L.end(m); if (L.awake() || state()) { const t = Date.now(); if (m.w === 'end' || t - shown > 60) { shown = t; say({ t: 'heard', text: m.text, end: m.w === 'end' }) } } },
+    on(m) { L.asleep(); if (m.on) { L.set({ apps: apps(), games: games(), places: m.places, shapes: m.shapes, busy: state }); hands({ do: 'volume' }).catch(() => {}); better?.names([...apps().map(a => a?.name), ...games().map(g => g?.name)]) } else { better?.off(); if (!state()) p?.stdin.end() } },
+    /* the setup (shared/setup.js) listens for answers: every phrase goes to the screen, and none is acted on or passed to an AI */
+    setup(on) { setupOn = !!on },
+    /* her own voice (Kokoro) plays in the page: what the microphone hears meanwhile, and just after, is her, so it is dropped (the window also feeds the listener silence) */
+    quiet(on) { quietTill = Date.now() + (on ? 60e3 : 350) } /* never longer than a minute, should the page go before it says she has finished */,
+    ear(m) { if (m.w === 'better') return void better?.heard(m); if (m.w === 'stats') return; if (Date.now() < quietTill) return; if (setupOn) { const t = Date.now(); if (m.w === 'end' || t - shown > 60) { shown = t; say({ t: 'heard', text: m.text, end: m.w === 'end', setup: true, t0: m.t0, last: m.last, why: m.why, by: m.by }) } return } if (m.w === 'end' && mend && m.text) { const t = mend(m.text, apps().map(a => a?.name?.replace(/\s*\(.*\)/, ''))); if (t !== m.text) m = { ...m, text: t, was: m.was ?? m.text } } if (m.w === 'words') L.words(m); else if (m.w === 'end') L.end(m); if (L.awake() || state()) { const t = Date.now(); if (m.w === 'end' || t - shown > 60) { shown = t; say({ t: 'heard', text: m.text, end: m.w === 'end' }) } } },
     games: list => L.set({ games: list }), close() { p?.stdin.end() },
   }
 }

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sign up</title><style>body{font:16px/1.5 system-ui;margin:24px}</style></head>
+<body>
+<h1>Create your account</h1>
+<form id="f"><label for="u">Name</label> <input id="u">
+<div style="width:304px;height:78px"><iframe title="reCAPTCHA" src="/stub/recaptcha/api2/anchor?k=test&amp;size=normal" width="304" height="78" style="border:0"></iframe></div>
+<button id="c">Continue</button></form>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id) }, true)
+</script>
+</body>
+</html>

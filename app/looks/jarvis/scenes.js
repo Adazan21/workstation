@@ -1,7 +1,23 @@
-// Nine full-screen scenes made from the same cubes. Each writes one cube: position, size, colour, light, turn.
+// Full-screen scenes made from the same cubes. Each writes one cube: position, size, colour, light, turn.
 import { ramp, tight } from './live.js'
 import { put as putCount } from './count.js'
 export const N = 5200
+// Squishing to music: the shape is jelly. d.sq.m holds how it is pressed right now (xx, yy, zz, xy, xz, yz); every block moves by that, so a beat
+// squashes it along one direction and stretches it across the others, and squishes in different directions overlap and wobble back on a spring.
+// Each part of the music moves its own part of the shape (d.grp, springs run by look.js): the bass makes the bottom bulge out and sag like a waterbed,
+// the mids swing the waist sideways, the treble makes the top shiver. R is the shape's size, so the regions fit any shape.
+function squish(x, y, z, d, i = 0, t = 0, R = 4) {
+  const m = d.sq?.m, G = d.grp; if (m && d.sq.on) { const X = x + m[0] * x + m[3] * y + m[4] * z, Y = y + m[3] * x + m[1] * y + m[5] * z, Z = z + m[4] * x + m[5] * y + m[2] * z; x = X; y = Y; z = Z }
+  if (!G?.on) return [x, y, z]
+  const r0 = Math.hypot(x, y, z) || 1, ux = x / r0, uy = y / r0, uz = z / r0 /* the block's direction from the middle, before it moves */
+  const h = Math.max(-1, Math.min(1, y / R)), wb = h < .15 ? Math.min(1, (.15 - h) / 1.15) : 0, wm = Math.exp(-((h / .42) ** 2)), wt = h > 0 ? Math.min(1, h * 1.3) : 0
+  const s = 1 + G.bs * wb * wb * .42; x *= s; z *= s; y -= G.bs * wb * R * .14 /* bass: the bottom bulges and sags */
+  x += G.mx * wm * R * .3; z += G.mz * wm * R * .3 /* mids: the waist swings */
+  if (G.tr > .004 && wt > 0) { const q = (i * 4) % rnd.length, j = G.tr * wt * R * .07 * Math.sin(t * 34 + rnd[q] * TAU); x += j * (rnd[q + 1] - .5) * 2; y += j * (rnd[q + 2] - .5) * 2; z += j * (rnd[q + 3] - .5) * 2 } /* treble: the top shivers */
+  // sharp peaks: each pushes the blocks lying close to its direction straight out, steeply less the further off they are, so a pointed cone shoots out and snaps back
+  const P = d.pk; if (P?.length) { let out = 0; for (const p of P) { const c = ux * p.x + uy * p.y + uz * p.z; if (c > .5 && p.s > .002) out += p.s * Math.pow(c, p.k) } if (out > .0005) { const o = out * R * .55; x += ux * o; y += uy * o; z += uz * o } }
+  return [x, y, z]
+}
 const TAU = Math.PI * 2, rnd = new Float32Array(N * 4); { let s = 7; for (let i = 0; i < rnd.length; i++) { s = (s * 16807) % 2147483647; rnd[i] = s / 2147483647 } }
 const mix = (a, b, k) => a + (b - a) * k, wave = (x, z, t) => Math.sin(x * .55 + t) * Math.cos(z * .45 - t * .7) + Math.sin((x + z) * .23 + t * 1.3) * .6
 // The centrepiece. Every shape uses the same 728 cubes, so one can turn into another. Each gives: across, up, deep, turn, brightness from 0 to 1.
@@ -35,6 +51,55 @@ const FX = 86, FZ = 48, floor = (() => { const f = { x: new Float64Array(FX), z:
   f.tick = t => { const T = t * .7; for (let i = 0; i < FX; i++) { const x = f.x[i] * .5, b = x * .23 + T * 1.3; f.s1[i] = Math.sin(x * .55 + T); f.s2[i] = Math.sin(b); f.c2[i] = Math.cos(b) } for (let i = 0; i < FZ; i++) f.c1[i] = Math.cos(f.z[i] * .5 * .45 - T * .7) }; return f })()
 const past = (H, gz) => H.length ? H[Math.max(0, H.length - 1 - Math.floor(gz * 1.15))] : 0, one = new Float32Array(12)
 const slow = (D, put, from, to, t, d) => { for (let i = from, o = from * 12; i < to; i++, o += 12) { put(one, i, t, d); D[o] = one[0]; D[o + 1] = one[1]; D[o + 2] = one[2]; D[o + 3] = one[10]; D[o + 4] = one[3]; D[o + 5] = one[4]; D[o + 6] = one[5]; D[o + 7] = one[11]; D[o + 8] = one[6]; D[o + 9] = one[7]; D[o + 10] = one[8]; D[o + 11] = one[9] } }
+
+/* ---- Studio: four creative tools made of the same cubes, each over its own pool of light. An easel whose picture paints itself, a film strip
+   running past, Blender's cube turning inside its frame, a gamepad. The studio open now stands a little higher and brighter (d.so), and one
+   Tiffany is working in breathes (d.sb). Everything that never changes is laid out once here; each frame only turns and lights it. */
+export const STUDIO_AT = [[-9, .5, -2.2], [-3, .5, .9], [3, .5, .9], [9, .5, -2.2]]
+const SHUE = [[1, .46, .6], [.62, .52, 1], [1, .58, .24], [.36, .64, 1]], FLOOR_Y = -3.5
+const PAD = ['...######...######...', '.###################.', '#####################', '#####################', '#####################', '#####################', '########.....########', '#######.......#######', '######.........######', '.####...........####.', '..##.............##..']
+const PADF = { '5,3': 1, '4,4': 1, '5,4': 1, '6,4': 1, '5,5': 1, '16,5': 2, '17,4': 3, '15,4': 4, '16,3': 5, '9,3': 6, '11,3': 6, '7,6': 7, '13,6': 7 }
+const FILM = [[[.95, .55, .35], [.2, .22, .4]], [[.42, .72, 1], [.14, .34, .26]], [[.92, .42, .62], [.26, .15, .36]], [[1, .8, .46], [.36, .25, .15]], [[.56, .5, 1], [.12, .15, .3]], [[.4, .95, .8], [.1, .25, .3]]]
+const MOT = (() => { const L = [], add = (k, role, x, y, z, sz, a = 0, b = 0, c = 0) => L.push([k, role, x, y, z, sz, a, b, c])
+  for (let r = 0; r < 12; r++) for (let c = 0; c < 16; c++) add(0, 1, (c - 7.5) * .26, (r - 5.5) * .26 + .55, 0, .25, c / 15, r / 11)
+  for (let c = -1; c <= 16; c++) for (const r of [-1, 12]) add(0, 2, (c - 7.5) * .26, (r - 5.5) * .26 + .55, -.05, .27)
+  for (let r = 0; r < 12; r++) for (const c of [-1, 16]) add(0, 2, (c - 7.5) * .26, (r - 5.5) * .26 + .55, -.05, .27)
+  for (let c = 0; c < 18; c++) add(0, 2, (c - 8.5) * .25, -1.38, .2, .19)
+  for (let j = 0; j < 14; j++) { const u = j / 13, y = mix(-1.45, FLOOR_Y - .5, u); add(0, 3, mix(-1.45, -2.2, u), y, mix(.14, .6, u), .15); add(0, 3, mix(1.45, 2.2, u), y, mix(.14, .6, u), .15); add(0, 3, 0, mix(2.35, FLOOR_Y - .5, u), mix(-.12, -1.7, u), .14) }
+  for (let f = 0; f < 6; f++) { for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) add(1, 4, (c - 3) * .235, (r - 2) * .235, 0, .225, f, c / 6, r / 4); for (const side of [-1, 1]) for (let r = 0; r < 6; r++) add(1, 5, side * 1.06, (r - 2.5) * .245, 0, .23, f, r % 2, side) }
+  const V = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], EDGE = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]], H = 1.25
+  for (const [a, b] of EDGE) for (let j = 1; j <= 11; j++) { const u = j / 12; add(2, 6, mix(V[a][0], V[b][0], u) * H, mix(V[a][1], V[b][1], u) * H, mix(V[a][2], V[b][2], u) * H, .1) }
+  for (const v of V) add(2, 7, v[0] * H, v[1] * H, v[2] * H, .23)
+  for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) for (let z = 0; z < 5; z++) if (!(x % 4 && y % 4 && z % 4)) add(2, 8, (x - 2) * .36, (y - 2) * .36, (z - 2) * .36, .33, y / 4, x === 4 || z === 4 ? 1 : 0)
+  for (let j = 0; j < 64; j++) add(2, 9, 0, 0, 0, .085, j / 64 * TAU)
+  PAD.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') add(3, 10, (c - 10) * .235, (5 - r) * .235, 0, .23, PADF[c + ',' + r] ?? 0, c, r) }))
+  return Float32Array.from(L.flat()) })(), NM = MOT.length / 9
+const SFX = 62, SFZ = 30, SF = (() => { const w = new Float32Array(SFX * SFZ * 4); for (let j = 0; j < SFX * SFZ; j++) { const x = (j % SFX) - 30.5, z = 9 - Math.floor(j / SFX) * 1.02; for (let k = 0; k < 4; k++) { const a = STUDIO_AT[k]; w[j * 4 + k] = Math.exp(-((x - a[0]) ** 2 + (z - a[2]) ** 2) / 5.5) } } return w })()
+const ST = { t: -1, m: Array.from({ length: 4 }, () => new Float32Array(12)) }
+function studioFrame(t, d) { if (ST.t === t) return; ST.t = t; const so = d.so ?? [0, 0, 0, 0]
+  for (let k = 0; k < 4; k++) { const m = ST.m[k], A = STUDIO_AT[k], yaw = k === 2 ? t * .2 : k === 3 ? Math.sin(t * .33) * .32 - .1 : k === 1 ? Math.sin(t * .21) * .22 + .18 : Math.sin(t * .18) * .12 - (A[0] < 0 ? -.16 : .16), pitch = k === 2 ? .5 : k === 3 ? -.42 : 0, roll = k === 3 ? Math.sin(t * .41) * .05 : 0, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch)
+    m[0] = cy; m[1] = sy * sp; m[2] = sy * cp; m[3] = 0; m[4] = cp; m[5] = -sp; m[6] = -sy; m[7] = cy * sp; m[8] = cy * cp; m[9] = A[0]; m[10] = A[1] + so[k] * .35 + Math.sin(t * .6 + k * 1.7) * .08; m[11] = A[2] + (k === 2 ? 0 : 0); m.yaw = yaw; m.roll = roll } }
+const STD = (o, i, t, d) => { studioFrame(t, d); const so = d.so ?? [0, 0, 0, 0], sb = d.sb ?? [0, 0, 0, 0]
+  if (i < NM) { const q = i * 9, k = MOT[q], role = MOT[q + 1], m = ST.m[k], hue = SHUE[k], lit = 1 + so[k] * .55 + sb[k] * (.35 + .35 * Math.sin(t * 3.2)); let x = MOT[q + 2], y = MOT[q + 3], z = MOT[q + 4], s = MOT[q + 5], a = MOT[q + 6], b = MOT[q + 7], c = MOT[q + 8], r = .14, g = .15, bl = .2, e = .03, turn = m.yaw
+    if (role === 1) { const sun = Math.max(0, 1 - Math.hypot(a - .68, (b - .62) * 1.3) * 4.2), hill = b < .3 + .08 * Math.sin(a * 7 + t * .15) ? 1 : 0, brush = Math.max(0, 1 - Math.abs(a - ((t * .07) % 1.4 - .2)) * 7); r = hill ? .1 + a * .08 : mix(.95, .3, b) + sun * .4; g = hill ? .22 + b * .3 : mix(.45, .28, b) + sun * .35; bl = hill ? .3 : mix(.4, .75, b) + sun * .1; e = (.18 + sun * .55 + brush * .25) * lit; z += brush * .06 }
+    else if (role === 2) { r = .2; g = .16; bl = .14; e = .025 * lit }
+    else if (role === 3) { r = .17; g = .14; bl = .12; e = .02 }
+    else if (role === 4 || role === 5) { const L = 8.7, sF = ((a * 1.45 + t * .26) % L) - L / 2, cut = Math.max(0, Math.min(1, (3.05 - Math.abs(sF)) / .8)); if (cut <= 0) return none(o); const yy = sF + y, play = Math.max(0, 1 - Math.abs(sF) / .8); s *= cut; const bend = Math.sin(yy * .42); x = x + Math.sin(yy * .35 + t * .2) * .3; z = (Math.cos(yy * .42) - 1) * 1.3; y = yy; turn = m.yaw + bend * .3
+      if (role === 4) { const P = FILM[a % 6], top = c > .4, sun = c > .6 && Math.abs(b - .7) < .2 ? 1 : 0; r = top ? P[0][0] : P[1][0]; g = top ? P[0][1] : P[1][1]; bl = top ? P[0][2] : P[1][2]; e = (.14 + play * .38 + sun * .3) * lit }
+      else if (b) { r = .95; g = .9; bl = .8; e = (.35 + play * .3) * lit; s *= .55; z += .05 } else { r = .1; g = .1; bl = .13; e = .02 } }
+    else if (role === 6) { r = hue[0] * .6 + .3; g = hue[1] * .6 + .3; bl = hue[2] * .6 + .3; e = .2 * lit }
+    else if (role === 7) { r = 1; g = .9; bl = .78; e = .5 * lit }
+    else if (role === 8) { r = mix(.5, 1, a) * hue[0]; g = mix(.5, 1, a) * hue[1]; bl = mix(.5, 1, a) * hue[2]; e = (.06 + a * .12 + b * .04) * lit }
+    else if (role === 9) { const ang = a + t * .5, R0 = 2.15, cx = Math.cos(ang) * R0, cz = Math.sin(ang) * R0, tl = 1.05; x = cx; y = cz * Math.sin(tl); z = cz * Math.cos(tl); const idx = a / TAU * 64, near = Math.max(0, 1 - Math.min(idx, 64 - idx) / 5); r = .55; g = .7; bl = 1; e = (.2 + near * .9) * lit; s *= 1 + near }
+    else if (role === 10) { if (a === 0) { r = .17; g = .19; bl = .25; e = .06 } else if (a === 1) { r = .8; g = .88; bl = 1; e = .45 * lit; z += .14 } else if (a < 6) { const C = [[.3, .95, .55], [1, .42, .4], [.42, .62, 1], [1, .85, .36]][a - 2], on = Math.max(0, Math.sin(t * 1.3 - a * 1.1)); r = C[0]; g = C[1]; bl = C[2]; e = (.3 + on * .5) * lit; z += .15 } else if (a === 6) { r = .5; g = .55; bl = .7; e = .22 * lit; z += .08; s *= .7 } else { r = .3; g = .34; bl = .45; e = .12; z += .24; s *= 1.25 } if (b === 0 || b === 20 || c === 0 || c === 10) { r += .05; g += .05; bl += .07 } }
+    const X = m[0] * x + m[1] * y + m[2] * z, Y = m[4] * y + m[5] * z, Z = m[6] * x + m[7] * y + m[8] * z
+    return set(o, X + m[9], Y + m[10], Z + m[11], s, s, role === 10 ? .42 : role === 1 ? .12 : s, r, g, bl, e, turn, m.roll) }
+  let j = i - NM; if (j < SFX * SFZ) { const gx = j % SFX, gz = Math.floor(j / SFX), x = gx - 30.5, z = 9 - gz * 1.02, w = SF.subarray(j * 4, j * 4 + 4), h = .16 + wave(x * .5, z * .5, t * .4) * .03, far = Math.max(0, 1 - Math.abs(z + 4) / 18); let r = .045, g = .05, b = .07, e = .008; for (let k = 0; k < 4; k++) { const p = w[k] * (.32 + so[k] * .45 + sb[k] * .2 * (1 + Math.sin(t * 3.2))); r += SHUE[k][0] * p * .5; g += SHUE[k][1] * p * .5; b += SHUE[k][2] * p * .5; e += p * .3 } return set(o, x, FLOOR_Y - .5 + h / 2, z, .95, h, .97, r * far + .02, g * far + .02, b * far + .03, e * far, 0) }
+  j -= SFX * SFZ; if (j < 110) { const q = (j * 4 + 1200) % rnd.length, l = (t * (.012 + rnd[q] * .02) + rnd[q + 1]) % 1, x = (rnd[q + 2] - .5) * 30, z = (rnd[q + 3] - .5) * 16 - 2, y = FLOOR_Y + l * 10, s = .05 + rnd[q] * .05, f = Math.sin(Math.PI * l); return set(o, x + Math.sin(t * .2 + j) * .4, y, z, s * .8, s * .8, s * .8, .9, .82, .7, .12 * f, l * 6) }
+  none(o) }
+/* ---- Conversations on the overview: a third of the voice stands round it as a ring of towers, one for each conversation (starred first), as
+   tall as how much it is doing; opening a conversation pulls them back into the voice (d.ring eases to 0). */
+export const RING_Y = -4.7, RING = (k, n) => { const side = k % 2 ? -1 : 1, x = side * (4.5 + (k >> 1) * 2.1), u = Math.min(1, Math.abs(x) / 10.4); return [x, Math.sqrt(1 - u * u) * 4 - 2.6] }
 export const scenes = {
   games: {
     eye: [0, 4.2, 24], to: [0, 1.2, -8], fov: .74, top: [.012, .017, .036], low: [.004, .006, .013], fog: .012, sway: 2.1, roll: .008,
@@ -57,16 +122,13 @@ export const scenes = {
       for (let gz = 0; gz < FZ; gz++) { const vl = past(d.cpuH, gz), vr = past(d.gpuH, gz); for (let gx = 0; gx < FX; gx++, i++, o += 12) { const x = F.x[gx], left = x < 0, v = left ? vl : vr, side = X[gx], h = .3 + Math.min(1.2, side) * v * (5 + rnd[i * 4] * 4) + (F.s1[gx] * F.c1[gz] + (F.s2[gx] * F.c3[gz] + F.c2[gx] * F.s3[gz]) * .6) * .07, near = NR[i - M], w = left ? d.rc : d.rg, tall = Math.min(1, side) * (.25 + v * .75) * (left ? L : Q), n = near * .5
         D[o] = x; D[o + 1] = h / 2 - 5.4; D[o + 2] = F.z[gz]; D[o + 3] = 0; D[o + 4] = .96; D[o + 5] = h; D[o + 6] = 1.03; D[o + 7] = 0; D[o + 8] = mix(mix(.1, w[0], tall), c[0], n); D[o + 9] = mix(mix(.17 + v * .15, w[1], tall), c[1], n); D[o + 10] = mix(mix(.36, w[2], tall), c[2], n); D[o + 11] = near * near * (.1 + d.beat * .25) + .015 + v * side * (left ? el : er) } }
       if (!d.sats.length && d.hG * 1.3 - .3 <= 0 && d.hC * 1.3 - .3 <= 0) return i; slow(D, scenes.core.put, i, N, t, d); return N },
-    put(o, i, t, d) { const c = d.col; if (i < M) { P[5] = 0; shapes[d.shape](i, d.turn); const l = P[4], b = 1 + d.beat * .05, q = P[5] ? P : null; return set(o, P[0] * b, P[1] * b + 1.9, P[2] * b, q ? P[5] : .42, q ? P[6] : .42, q ? P[7] : .42, mix(c[0] * .32, c[0] * .9, l), mix(c[1] * .32, c[1] * .9, l), mix(c[2] * .5, c[2] * .9, l), .02 + l * l * .2 + d.beat * .16, P[3], q ? P[8] : 0) }
+    put(o, i, t, d) { const c = d.col; if (i < M) { P[5] = 0; shapes[d.shape](i, d.turn); const k = d.kick ?? 0, l = P[4], q = P[5] ? P : null, b = 1 + d.beat * .05 + k * .03, glow = 0, [sx, sy, sz] = squish(P[0] * b, P[1] * b, P[2] * b, d, i, t, 4) /* the music squishes it */
+      return set(o, sx, sy + 1.9, sz, q ? P[5] : .42, q ? P[6] : .42, q ? P[7] : .42, mix(c[0] * .32, c[0] * .9, l), mix(c[1] * .32, c[1] * .9, l), mix(c[2] * .5, c[2] * .9, l), .02 + l * l * .2 + d.beat * .16 + glow, P[3], q ? P[8] : 0) }
       if (i >= 4856) { const u = i - 4856 // live work circling the cube, one small cluster with a trail for each job; then sparks from the graphics side when it runs hot
         if (u < 96) { const s = d.sats[u >> 4]; if (!s) return none(o); const v = u & 15, e = s.c; if (v < 8) return set(o, s.p[0] + ((v & 1) - .5) * .3, s.p[1] + ((v >> 1 & 1) - .5) * .3, s.p[2] + ((v >> 2) - .5) * .3, .26 * s.g, .26 * s.g, .26 * s.g, e[0], e[1], e[2], .75 + s.blink, s.a); const h = s.a - (v - 7) * .075, f = 1 - (v - 7) / 9; s.at(h, E); return set(o, E[0], E[1], E[2], .14 * f * s.g, .14 * f * s.g, .14 * f * s.g, e[0], e[1], e[2], .8 * f, h) }
         const right = u & 1, q = u * 4; return spark(o, q, t, right ? d.hG * 1.3 - .3 : d.hC * 1.3 - .3, (right ? 1 : -1) * (9 + rnd[q + 1] * 16), -4 + (right ? d.gpu : d.cpu) * 4, 4 - rnd[q + 2] * 22, 9, 2) }
       const j = i - M, gx = j % 86, gz = Math.floor(j / 86), x = (gx - 42.5) * 1.06, z = 14 - gz * 1.14, side = Math.max(0, (Math.abs(x) - 5) / 14), left = x < 0, H = left ? d.cpuH : d.gpuH, v = H.length ? H[Math.max(0, H.length - 1 - Math.floor(gz * 1.15))] : 0, q = i * 4, h = .3 + Math.min(1.2, side) * v * (5 + rnd[q] * 4) + wave(x * .5, z * .5, t * .7) * .07, near = Math.max(0, 1 - Math.hypot(x, z) / 13), heat = left ? d.hC : d.hG, w = left ? d.rc : d.rg, tall = Math.min(1, side) * (.25 + v * .75) * Math.min(1, heat * 1.5)
       set(o, x, h / 2 - 5.4, z, .96, h, 1.03, mix(mix(.1, w[0], tall), c[0], near * .5), mix(mix(.17 + v * .15, w[1], tall), c[1], near * .5), mix(mix(.36, w[2], tall), c[2], near * .5), near * near * (.1 + d.beat * .25) + .015 + v * side * (.07 + heat * heat * .3), 0) } },
-  projects: { // a night city; the towers are your projects, as tall as today's work
-    eye: [15, 11, 27], to: [0, 7.6, 0], fov: .8, top: [.03, .03, .07], low: [.05, .028, .035], fog: .016, sway: 5.4,
-    put(o, i, t, d) { const gx = i % 72, gz = Math.floor(i / 72), x = (gx - 35.5) * 1.15, z = (gz - 35.5) * 1.15 - 8, q = i * 4; let h = .3 + rnd[q] * rnd[q + 1] * 3.6 * Math.min(1, Math.hypot(x, z) / 16 + .12), c = null; for (const p of d.towers) { const m = Math.max(Math.abs(x - p.x), Math.abs(z - p.z)); if (m < 1.8) { h = m < .62 ? p.h : p.h * (.52 + rnd[q] * .22); c = p; break } } const street = !c && (gx % 6 === 0 || gz % 6 === 0); if (street) { const car = rnd[q + 2] > .9 - d.cpu * .4, k = (d.road * (.25 + rnd[q + 3] * .4) + rnd[q]) % 1 * 5; return set(o, x + (gz % 6 === 0 ? k : 0), .06, z + (gz % 6 === 0 ? 0 : k), car ? .3 : .05, .1, car ? .14 : .05, 1, gx % 6 ? .75 : .25, gx % 6 ? .45 : .15, car ? 1.1 : 0, gz % 6 === 0 ? 0 : 1.57) }
-      const lit = rnd[q + 3] > .9; set(o, x, h / 2, z, .92, h, .92, c ? c.c[0] : lit ? .5 : .15, c ? c.c[1] : lit ? .36 : .18, c ? c.c[2] : lit ? .24 : .3, c ? c.e * (.7 + .3 * Math.sin(t * 2 + i)) : lit ? .16 : .02, 0) } },
   pc: { // inside the machine. Twelve ridges run away from you, one for each processor thread, and the further in, the longer ago.
     // In the middle is the graphics card: a core as hot as the chip, with three gauges round it and the fan behind, turning as fast as the real one.
     eye: [0, .3, 17], to: [0, 0, -20], fov: 1.0, top: [.006, .009, .02], low: [.008, .01, .02], fog: .02, sway: 1.5, roll: .03,
@@ -76,15 +138,21 @@ export const scenes = {
       i -= 240; if (i < 540) { const g = i / 180 | 0, k = i % 180, u = k / 180, val = g === 0 ? d.gpu : g === 1 ? d.vram : d.mem, a = TAU / 4 - (u + .5 / 180) * TAU, r = 2.55 + g * .78, on = u < val, tip = on && val - u < .012, c = g === 0 ? d.rg : g === 1 ? d.rv : d.rm; return set(o, Math.cos(a) * r, Math.sin(a) * r, on ? .12 : 0, on ? .5 : .16, r / 180 * TAU * .74, on ? .5 : .2, on ? c[0] : .2, on ? c[1] : .25, on ? c[2] : .36, on ? tip ? 1.3 : .26 + Math.max(0, Math.sin(u * 24 - t * 2.4)) * .1 : .03, 0, a) }
       i -= 540; if (i < 360) { const b = i / 40 | 0, k = i % 40, r = 1.7 + (k >> 1) * .165, a = b / 9 * TAU + d.blade + (k >> 1) * .028; return set(o, Math.cos(a) * r, Math.sin(a) * r, -2.6 - (k & 1) * .3, .2, .5 + r * .1, .16, .16, .2, .3, .025, 0, a) }
       i -= 360; const q = i * 4; spark(o, q, t, d.hG * 1.35 - .35, 0, 0, .6, 6.5, 5.5) } },
-  chat: { // a voice: calm when quiet, speaking while Claude works
+  chat: { // a voice: calm when quiet, speaking while Claude works. On the overview your conversations stand round it as towers
     eye: [0, 1.5, 24], to: [0, 0, 0], fov: .72, top: [.012, .035, .04], low: [.003, .01, .012], fog: .012, sway: 3.0,
-    put(o, i, t, d) { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963 + t * .12, x = Math.cos(a) * r, z = Math.sin(a) * r, v = wave(x * 7, z * 7 + y * 6, d.voice), talk = .2 + Math.min(3, d.busy) * .2 + d.beat * .4, R = 6 + v * talk, k = Math.max(0, v), c = d.wait ? [1, .62, .14] : d.busy ? [.2, .95, .62] : [.3, .55, 1], s = .13 + k * .11; set(o, x * R, y * R, z * R, s, s, s, mix(.14, c[0], k), mix(.2, c[1], k), mix(.32, c[2], k), k * .24 + .03, a) } },
+    put(o, i, t, d) { const G = d.ring ?? 0, y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963 + t * .12, x = Math.cos(a) * r, z = Math.sin(a) * r, v = wave(x * 7, z * 7 + y * 6, d.voice), talk = .2 + Math.min(3, d.busy) * .2 + d.beat * .4, R = (6 - G * 2.05 + v * talk) * (1 + (d.kick ?? 0) * .03), Q = squish(x * R, y * R, z * R, d, i, t, 6), k = Math.max(0, v), c = d.wait ? [1, .62, .14] : d.busy ? [.2, .95, .62] : [.3, .55, 1], s = (.13 + k * .11) * (1 + G * .12); Q[1] += G * 2.1
+      if (i % 3 !== 2 || G < .002) return set(o, Q[0], Q[1], Q[2], s, s, s, mix(.14, c[0], k), mix(.2, c[1], k), mix(.32, c[2], k), k * .24 + .03, a)
+      /* one cube in three belongs to the ring: a tower cube, a stone of the path round it, or (not needed now) it fades where it is */
+      const j = (i - 2) / 3 | 0, tw = j / 224 | 0, q = j % 224, T = d.towers[tw], e0 = Math.min(1, Math.max(0, G * 1.5 - (j % 97) / 97 * .5)), e = e0 * e0 * (3 - 2 * e0); let X, Y, Z, w = .33, cr, cg, cb, em
+      if (tw < 6 && T && (q / 16 | 0) * .37 < T.h) { const lv = q / 16 | 0, cell = q % 16, top = (lv + 1) * .37 >= T.h, win = rnd[(j * 4) % rnd.length] > .78; X = T.x + ((cell & 3) - 1.5) * .37; Z = T.z + ((cell >> 2) - 1.5) * .37; Y = RING_Y + lv * .37 + .18; const tc = T.c, b = .05 + T.e * (top ? 1.6 : win ? 1.1 : .6) * (T.wait ? .7 + .3 * Math.sin(t * 4) : T.work ? .8 + .2 * Math.sin(t * 2 + lv * .4) : 1); cr = mix(.2, tc[0], top ? .95 : .62); cg = mix(.22, tc[1], top ? .95 : .62); cb = mix(.3, tc[2], top ? .95 : .62); em = b * (top && T.fav ? 1.5 : 1); if (top && T.fav) { cr = mix(cr, 1, .35); cg = mix(cg, .82, .35); cb = mix(cb, .45, .35) } }
+      else if (j >= 1344) { const u = (j - 1344) / (1733 - 1344) * TAU, near = d.towers.length ? Math.max(0, 1 - Math.abs(Math.sin(u * 3 + t * .4)) * 1.2) : 0; X = Math.sin(u) * 10.4; Z = Math.cos(u) * 4 - 2.6; Y = RING_Y - .05; w = .14; cr = .3; cg = .4; cb = .7; em = .05 + near * .12 }
+      else return set(o, Q[0], Q[1], Q[2], s * (1 - e), s * (1 - e), s * (1 - e), mix(.14, c[0], k), mix(.2, c[1], k), mix(.32, c[2], k), (k * .24 + .03) * (1 - e), a)
+      const arc = Math.sin(e * Math.PI) * 1.1, sz = mix(s, w, e); set(o, mix(Q[0], X, e), mix(Q[1], Y, e) + arc, mix(Q[2], Z, e), sz, sz, sz, mix(mix(.14, c[0], k), cr, e), mix(mix(.2, c[1], k), cg, e), mix(mix(.32, c[2], k), cb, e), mix(k * .24 + .03, em, e), mix(a, 0, e)) } },
   files: { // an archive without an end
     eye: [0, 1.4, 12], to: [0, .6, -12], fov: .95, top: [.05, .035, .02], low: [.022, .013, .008], fog: .021, sway: 1.0,
     put(o, i, t, d) { const side = i % 2 ? 1 : -1, j = i >> 1, row = j % 13, col = Math.floor(j / 13), z = 13 - ((col * .45 + t * .45) % 90), q = i * 4; if (row === 12) return set(o, side * (.5 + (col % 5) * 1), -5.2, z * 1, .9, .12, .4, .2, .13, .08, .02, 0); const item = BOOK[i] < 0 ? 0 : d.shelf[BOOK[i]], lit = !!item; if (!lit && rnd[q + 1] > d.disk) return none(o); const full = d.tight, out = lit ? .5 + Math.sin(t * .35 + rnd[q] * 60) * .3 : 0, h = .62 + rnd[q + 2] * .32, w = rnd[q + 3]; set(o, side * (5.6 - out), -4.6 + row * 1.08 + h / 2, z, 1.4, h, .34, lit ? (item === 2 ? .95 : .34) : mix(.13 + w * .1, .3 + w * .2, full), lit ? .62 : mix(.15 + w * .08, .08, full), lit ? (item === 2 ? .28 : 1) : mix(.22 + w * .06, .07, full), lit ? .6 : .02 + full * w * .06, 0) } },
-  term: { // code falling through the dark, faster while a command runs
-    eye: [0, -2, 21], to: [0, 1.6, 0], fov: .86, top: [.004, .022, .016], low: [.001, .007, .005], fog: .02, sway: 2.4,
-    put(o, i, t, d) { const n = 26, c = Math.floor(i / n), k = i % n, q = c * 4, z = -26 + rnd[q] * 38, x = (rnd[q + 1] - .5) * (34 + (12 - z) * 1.1), y = 17 - ((d.fall * (3 + rnd[q + 2] * 5) + rnd[q + 3] * 60) % 44) + k * .62, f = 1 - k / n, s = .34 * (.4 + f * .6); set(o, x, y, z, s * (k % 3 ? 1 : 1.5), s, s * .5, mix(k ? .1 : .8, 1, d.err), mix(k ? .85 : 1, k ? .16 : .6, d.err), mix(k ? .5 : .9, k ? .1 : .5, d.err), k ? f * f * .4 : 1.5, 0) } },
+  studio: { // four creative tools made of cubes, each over its own pool of light: Photo, Video, 3D and Games
+    eye: [0, 2.4, 25], to: [0, -.2, 0], fov: .78, top: [.03, .024, .04], low: [.012, .008, .014], fog: .014, sway: 2.2, roll: .012, put: STD },
   use: { eye: [0, 3.4, 25.5], to: [0, -.2, 0], fov: .74, top: [.012, .02, .044], low: [.004, .007, .016], fog: .013, sway: 3.2, put: putCount },
   runs: { // the day as a machine: the lit part is the hour so far, posts are what is scheduled
     eye: [2, 14.5, 18], to: [0, -.6, .6], fov: .74, top: [.028, .025, .06], low: [.008, .007, .02], fog: .012, sway: 3.0,

@@ -1,0 +1,43 @@
+// The viewer: a file from this PC on the left of the screen, in the desktop's own glass, never a plain Windows player.
+// Videos and music get their own controls; pictures zoom and pan; text shows with line numbers; PDFs show their pages only.
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` }
+const size = b => b < 1024 ? b + ' B' : b < 2 ** 20 ? Math.round(b / 1024) + ' KB' : b < 2 ** 30 ? (b / 2 ** 20).toFixed(1) + ' MB' : (b / 2 ** 30).toFixed(2) + ' GB'
+const svg = d => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.innerHTML = d; return n }
+const ICON = { play: '<path d="M8 5.5v13l11-6.5z"/>', pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', vol: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', big: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' }
+export function viewing({ S, el, engine, on }) {
+  const box = el('section', { id: 'viewer', hidden: true, 'aria-label': 'File viewer', tabindex: -1 }); document.body.append(box); let now = null, idle = 0
+  const close = () => { box.querySelectorAll('video,audio').forEach(m => m.pause()); box.hidden = true; box.classList.remove('big'); box.replaceChildren(); now = null }
+  const btn = (label, fn, cls = '') => el('button', { type: 'button', class: 'vbtn ' + cls, onclick: e => { e.stopPropagation(); fn() } }, label)
+  function player(m) { // play and pause, a glowing scrubber, time, volume and full size
+    const media = m.kind === 'video' ? el('video', { src: m.url, autoplay: true, playsInline: true, preload: 'metadata' }) : el('audio', { src: m.url, autoplay: true, preload: 'metadata' })
+    const play = el('button', { type: 'button', class: 'vic', 'aria-label': 'Play' }), track = el('div', { class: 'track' }, el('i', { class: 'buf' }), el('i', { class: 'got' }), el('b', { class: 'knob' })), time = el('span', { class: 'vtime' }, '0:00 / 0:00')
+    const mute = el('button', { type: 'button', class: 'vic', 'aria-label': 'Sound' }), vol = el('input', { type: 'range', min: 0, max: 1, step: .02, value: 1, class: 'vvol', 'aria-label': 'Volume' }), grow = el('button', { type: 'button', class: 'vic', 'aria-label': 'Full size' }, svg(ICON.big))
+    const bar = el('div', { class: 'vbar' }, play, track, time, mute, vol, m.kind === 'video' ? grow : null)
+    const draw = () => { play.replaceChildren(svg(media.paused ? ICON.play : ICON.pause)); play.setAttribute('aria-label', media.paused ? 'Play' : 'Pause'); mute.replaceChildren(svg(media.muted || media.volume === 0 ? ICON.mute : ICON.vol)); const d = media.duration || 0, k = d ? media.currentTime / d : 0; track.style.setProperty('--k', k); try { track.style.setProperty('--b', d && media.buffered.length ? media.buffered.end(media.buffered.length - 1) / d : 0) } catch {} time.textContent = fmt(media.currentTime) + ' / ' + fmt(d) }
+    for (const e of ['play', 'pause', 'timeupdate', 'durationchange', 'progress', 'volumechange', 'loadedmetadata']) media.addEventListener(e, draw)
+    media.addEventListener('error', () => { stage.replaceChildren(other(m, 'This one does not play here.')) })
+    play.onclick = () => media.paused ? media.play() : media.pause(); media.onclick = () => play.click(); mute.onclick = () => { media.muted = !media.muted }; vol.oninput = () => { media.volume = +vol.value; media.muted = false }; grow.onclick = () => box.classList.toggle('big')
+    const seek = e => { const r = track.getBoundingClientRect(); media.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (media.duration || 0) }
+    track.onpointerdown = e => { track.setPointerCapture(e.pointerId); seek(e); track.onpointermove = seek }; track.onpointerup = () => { track.onpointermove = null }
+    const stage = el('div', { class: 'vstage ' + m.kind }, m.kind === 'audio' ? el('div', { class: 'wave' }, [...Array(28)].map((_, i) => el('i', { style: `--i:${i}` }))) : null, media)
+    media.addEventListener('play', () => stage.classList.add('on')); media.addEventListener('pause', () => stage.classList.remove('on'))
+    box.onkeydown = e => { if (e.target.closest('input') && e.key !== ' ') return; if (e.key === ' ' || e.key === 'k') { e.preventDefault(); play.click() } else if (e.key === 'ArrowRight') media.currentTime += 5; else if (e.key === 'ArrowLeft') media.currentTime -= 5; else if (e.key === 'm') mute.click(); else if (e.key === 'f') grow.click() }
+    // it plays at once; if Windows won't allow sound before a click, it plays muted with a button for the sound
+    const go = media.play(); if (go?.catch) go.catch(() => { media.muted = true; media.play().catch(() => {}); const b = el('button', { type: 'button', class: 'vunmute', onclick: e => { e.stopPropagation(); media.muted = false; b.remove() } }, 'Click for sound'); stage.append(b) })
+    draw(); return [stage, bar] }
+  function picture(m) { let z = 1, x = 0, y = 0; const img = el('img', { src: m.url, alt: m.name, draggable: false }), set = () => { img.style.transform = `translate(${x}px,${y}px) scale(${z})` }
+    const st = el('div', { class: 'vstage image' }, img); st.onwheel = e => { e.preventDefault(); z = Math.max(1, Math.min(8, z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); if (z === 1) x = y = 0; set() }
+    st.onpointerdown = e => { if (z === 1) return; st.setPointerCapture(e.pointerId); const sx = e.clientX - x, sy = e.clientY - y; st.onpointermove = f => { x = f.clientX - sx; y = f.clientY - sy; set() } }; st.onpointerup = () => { st.onpointermove = null }; st.ondblclick = () => { z = 1; x = y = 0; set() }
+    img.onerror = () => st.replaceChildren(other(m, 'This picture does not open here.')); return [st, el('div', { class: 'vhint' }, 'Scroll to zoom · drag to move · double-click to fit')] }
+  function text(m) { const pre = el('div', { class: 'vtext' }, el('p', { class: 'muted' }, 'Opening…')); fetch(m.url).then(r => r.text()).then(t => { const cut = t.length > 400000, lines = (cut ? t.slice(0, 400000) : t).split(/\r?\n/); pre.replaceChildren(el('ol', {}, lines.map(l => el('li', {}, l || ' '))), cut ? el('p', { class: 'muted' }, 'Only the start is shown. Open it in its app for the rest.') : '') }).catch(() => pre.replaceChildren(other(m, 'This file does not open here.'))); return [el('div', { class: 'vstage text' }, pre)] }
+  const other = (m, why = 'This kind of file opens in its own app.') => el('div', { class: 'vother' }, el('i', { class: 'cube' }), el('b', {}, m.name), el('span', {}, why), btn('Open in its app', () => engine({ t: 'view.app', path: m.path }), 'main'))
+  function show(m) { now = m; box.hidden = false; box.classList.remove('big')
+    const head = el('header', {}, el('i', { class: 'cube ' + m.kind }), el('div', { class: 'vname' }, el('b', {}, m.name), el('small', {}, [m.kind === 'other' ? 'File' : m.kind[0].toUpperCase() + m.kind.slice(1), size(m.size)].join(' · '))), btn('Open in its app', () => engine({ t: 'view.app', path: m.path })), btn('Show in folder', () => engine({ t: 'view.folder', path: m.path })), el('button', { type: 'button', class: 'vx', 'aria-label': 'Close', onclick: close }, '×'))
+    const body = m.kind === 'video' || m.kind === 'audio' ? player(m) : m.kind === 'image' ? picture(m) : m.kind === 'text' ? text(m) : m.kind === 'pdf' ? [el('div', { class: 'vstage pdf' }, el('iframe', { src: m.url + '#toolbar=0&navpanes=0&view=FitH', title: m.name }))] : [other(m)]
+    box.replaceChildren(head, ...body); box.focus({ preventScroll: true }); idle = performance.now() }
+  // the controls fade while a video plays and the mouse rests
+  box.addEventListener('pointermove', () => { idle = performance.now(); box.classList.remove('rest') }); setInterval(() => { const v = box.querySelector('video'); box.classList.toggle('rest', !!v && !v.paused && performance.now() - idle > 2200) }, 500)
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden && box.contains(document.activeElement)) { e.stopImmediatePropagation(); box.classList.contains('big') ? box.classList.remove('big') : close() } }, true)
+  document.addEventListener('click', e => { const c = e.target.closest?.('code.path'); if (c) { e.preventDefault(); engine({ t: 'view.open', path: c.dataset.path, chat: S.chat }) } })
+  on('view', show); return { show, close }
+}

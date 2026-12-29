@@ -1,0 +1,7 @@
+{
+  "name": "workstation-tts",
+  "private": true,
+  "type": "module",
+  "description": "Tiffany's own voice: Kokoro-82M (Apache-2.0) through kokoro-js, run on this PC. The model itself is downloaded on request, never shipped.",
+  "dependencies": { "kokoro-js": "1.2.1" }
+}

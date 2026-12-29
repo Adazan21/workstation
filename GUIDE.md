@@ -14,12 +14,12 @@ Workstation replaces your Windows desktop with a living 3D screen, and Claude is
 - **The counter above the blob** is how many words Claude has written today. The line above the bar shows your plan's limits and when they reset.
 
 ## Your voice
-Switch on **Voice control** in Settings. Then say "Jarvis, ..." to open apps, move windows or ask Claude something.
+Switch on **Voice control** in Settings. Then say "Tiffany, ..." to open apps, move windows or ask Claude something.
 
 ## Settings (the Settings button in the bar)
 - **Look:** speed (144, Full, Balanced, Saver or your own number), comfort options and RGB mode.
 - **Chats:** browser use, the shared brain, phone access and Claude app integration.
-- **Voice:** voice control, and whether Jarvis may buy things (it always asks you to say "confirm purchase").
+- **Voice:** voice control, and whether Tiffany may buy things (it always asks you to say "confirm purchase").
 - **Focus:** Reels while Claude works.
 - **System:** starting with Windows, your version and updates.
 - **Privacy:** what stays on your PC and what doesn't.

@@ -6,11 +6,12 @@ import { execFile } from 'node:child_process'
 export const REPO = process.env.WORKSTATION_REPO || 'Adazan21/workstation'
 const newer = (a, b) => { const p = s => String(s).replace(/^v/, '').split('.').map(n => +n || 0); const x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false }
 export { newer }
-/// o: here (the app folder), data, say(message), toast(text)
+/// o: here (the app folder), data, say(message), toast(text), auto() -> false when the person turned the automatic checks off
 export function updater(o) {
   const mine = () => { try { return JSON.parse(fs.readFileSync(path.join(o.here, 'version.json'), 'utf8')).version } catch { return '0.0.0' } }
   const dev = fs.existsSync(path.join(o.here, '..', '.git')) /* a working copy is updated with git, never over the top */
-  let state = { t: 'update', version: mine(), text: 'Looking for updates…' }, busy = false
+  const auto = () => o.auto?.() !== false
+  let state = { t: 'update', version: mine(), text: auto() ? 'Looking for updates…' : 'Automatic update checks are off.' }, busy = false
   const tell = s => { state = { t: 'update', version: mine(), ...s }; o.say(state) }
   async function check() {
     try { const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'Workstation-updater', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(15000) })
@@ -31,6 +32,6 @@ export function updater(o) {
       for (const e of exe) fs.copyFileSync(path.join(src, e), path.join(o.here, e.replace(/\.exe$/, '.new.exe')))
       tell({ text: 'Updated to ' + mine() + '.' + (exe.length ? ' Restart Workstation to finish.' : ' The screen refreshes by itself.') }); o.toast('Workstation updated')
     } catch (e) { tell({ ...state, text: 'The update did not work: ' + e.message + '. Nothing was changed.', ready: true }) } finally { busy = false } }
-  const timers = [setTimeout(check, 20e3), setInterval(check, 6 * 3600e3)]; timers.forEach(t => t.unref?.())
+  const timers = [setTimeout(() => { if (auto()) check() }, 20e3), setInterval(() => { if (auto()) check() }, 6 * 3600e3)]; timers.forEach(t => t.unref?.()) /* by hand (update.check) it always looks */
   return { check, apply, view: () => state, close: () => timers.forEach(clearTimeout), act: { 'update.check': check, 'update.apply': apply } }
 }

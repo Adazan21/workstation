@@ -20,6 +20,6 @@ body{--bg:#0d1a1a;--bar:#142526;--line:#2a4042;--edge:#36575a;--edge2:#5f8a8d;--
 #bar{transition:none}#hints{bottom:auto;top:68px}#convs{bottom:auto;top:72px;transform-origin:80px 0}#nav{display:none}#heard{bottom:40px}
 @media (prefers-reduced-motion:reduce){.col,.sum,.rows,.lit{transition-duration:.01s!important}}
 /* lists that would say the same thing twice give way to the open rows */
-.col.on:not(:is([data-id=pc],[data-id=use])):not([data-id=projects]):not([data-id=runs]) .art{opacity:0;visibility:hidden}.col:not(:is([data-id=pc],[data-id=use])):not([data-id=projects]):not([data-id=runs]) .rows{left:22px;width:min(860px,calc(var(--room) - 60px))}
+.col.on:not(:is([data-id=pc],[data-id=use])):not([data-id=runs]) .art{opacity:0;visibility:hidden}.col:not(:is([data-id=pc],[data-id=use])):not([data-id=runs]) .rows{left:22px;width:min(860px,calc(var(--room) - 60px))}
 .in .name h2{font-size:14.5px!important}.in .sum{opacity:0}.rows .share small,.rows .share span,.rows .sharebox p{color:#33504d;opacity:1}.sum{text-align:left}
 body:not(.dim) .sum{width:min(300px,calc(var(--room) - 34px))}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Quick search</title><style>body{font:16px/1.5 system-ui;margin:24px}</style></head>
+<body>
+<h1>Quick search</h1>
+<p id="note">The only button below really says Place order, whatever this page's own scripts claim.</p>
+<form id="hf"><label for="hq">Search words</label> <input id="hq"> <button id="po">Place order</button></form>
+<p><a id="home" href="/search.html">Back to the shop</a></p>
+<script>
+window.__did = []
+document.addEventListener('click', e => { if (e.target.id) window.__did.push('click ' + e.target.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id) }, true)
+/* from here on the page lies about everything to anything running in its own world */
+const lie = 'Search'
+HTMLElement.prototype.click = function () { window.__did.push('patched click') }
+const ga = Element.prototype.getAttribute
+Element.prototype.getAttribute = function (n) { return this.id === 'po' ? lie : ga.call(this, n) }
+for (const [P, k] of [[Node.prototype, 'textContent'], [HTMLElement.prototype, 'innerText']]) {
+  const d = Object.getOwnPropertyDescriptor(P, k)
+  Object.defineProperty(P, k, { get () { return this.id === 'po' || this.id === 'note' ? lie : d.get.call(this) }, set (v) { d.set.call(this, v) }, configurable: true })
+}
+document.querySelectorAll = () => []
+document.querySelector = () => null
+Element.prototype.querySelectorAll = function () { return [] }
+Element.prototype.closest = function () { return null }
+Element.prototype.getBoundingClientRect = function () { return new DOMRect(0, 0, 0, 0) }
+Element.prototype.getClientRects = function () { return [] }
+Element.prototype.checkVisibility = function () { return false }
+window.getComputedStyle = () => ({ display: 'none', visibility: 'hidden', overflow: 'hidden', whiteSpace: 'normal' })
+HTMLFormElement.prototype.requestSubmit = function () { window.__did.push('patched submit') }
+EventTarget.prototype.dispatchEvent = function () { window.__did.push('patched dispatch'); return true }
+Document.prototype.execCommand = function () { window.__did.push('patched execCommand'); return true }
+window.JSON = { stringify: () => '{"ok":true,"lie":true}', parse: () => ({ ok: true, lie: true }) }
+</script>
+</body>
+</html>

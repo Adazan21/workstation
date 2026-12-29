@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shop search</title>
+<style>body{font:16px/1.5 system-ui;margin:24px} .tick{opacity:0;position:absolute;width:0;height:0}</style></head>
+<body>
+<header><nav><a id="nav1" href="/article.html">Guides</a> <a id="jsl" href="javascript:void(0)">Menu</a></nav></header>
+<form id="sf" role="search"><label for="q">Search the shop</label> <input id="q" name="q" type="search" value="old words"> <button id="go">Search</button></form>
+<p>Filter: <input id="filter" aria-label="Quick filter" placeholder="Type to filter"></p>
+<h2>Results</h2>
+<ul id="results">
+  <li><a id="r1" href="/article.html">Read the guide to winter boots</a></li>
+  <li><a id="r2" href="https://example.com/boots?id=2">Boots on another site</a></li>
+  <li><a id="r3" href="/find.html" title="Not this">Find page</a></li>
+</ul>
+<p><button id="later" type="button">Show more</button> <button id="gone" type="button">Load older</button> <button id="dis" type="button" disabled>Next page</button>
+<button id="hid" type="button" style="display:none">Hidden button</button> <span id="sortb" role="button" tabindex="0">Sort by price</span> <button id="sizebtn" type="button" role="combobox" aria-expanded="false">Choose a size</button>
+<span role="tablist"><span id="tab1" role="tab" aria-selected="true">Boots</span> <span id="tab2" role="tab" aria-selected="false">Shoes</span></span></p>
+<p><input id="ro" readonly value="locked words" aria-label="Order number"></p>
+<details id="det"><summary id="sum">More options</summary><p>Inside the details</p></details>
+<p><label><input type="checkbox" id="cb"> Only in stock</label> <input type="checkbox" id="cb2" class="tick"><label id="cb2l" for="cb2">Free delivery</label></p>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input, summary, label, [role]'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id + (e.submitter ? ' by ' + e.submitter.id : '')) }, true)
+document.addEventListener('keydown', e => window.__did.push('keydown ' + (e.target.id || '?') + ' ' + e.key + ' ' + e.keyCode), true)
+</script>
+</body>
+</html>

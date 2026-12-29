@@ -1,0 +1,211 @@
+/* Spotify beside the typing bar (pill.js): the round cover, the small pill, the medium pill and the phone are one shape; pill.js springs
+   its size, this styles what is inside. Its light is the cover's own colour (--pa), or the RGB colour in RGB mode.
+   Spotify's icon is always Spotify Green (#1DB954), never altered, with clear space around it. */
+#pill{--pa:30,215,96;--pc:rgb(var(--pa));--g:#1DB954;--k:1;position:fixed;left:0;top:0;width:0;height:0;z-index:25;font-family:Bahnschrift,'Segoe UI Variable Text','Segoe UI',sans-serif;color:#eef1f7;transition:opacity .5s;outline:none}
+body.rgbon #pill{--pc:rgb(var(--rgb))}
+#pill[hidden]{display:none}
+#pill .pcard{position:absolute;right:0;bottom:-25px;width:268px;height:50px;border-radius:25px;box-sizing:border-box;overflow:hidden;contain:layout paint;transform-origin:100% 100%;
+  background:rgba(4,6,10,.78);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 30%,transparent),0 12px 40px rgba(0,0,0,.65),0 0 26px color-mix(in srgb,var(--pc) 16%,transparent);
+  transition:box-shadow .45s,opacity .35s,scale .35s,background .4s}
+body.oled #pill .pcard{background:rgba(0,0,0,.86)}
+#pill.s-medium .pcard{box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 45%,transparent),0 18px 60px rgba(0,0,0,.75),0 0 44px color-mix(in srgb,var(--pc) 26%,transparent)}
+#pill.s-large .pcard{background:rgba(8,9,12,.94);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 34px 100px rgba(0,0,0,.82),0 0 80px color-mix(in srgb,var(--pc) 24%,transparent)}
+#pill.gone .pcard,#pill.tucked .pcard{opacity:0;scale:.85;pointer-events:none}
+body.oled.rest #pill:not(:hover):not(.s-large){opacity:.45}
+#pill.s-small .pcard,#pill.s-disc .pcard{cursor:pointer}
+#pill .pcard::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--pc) 22%,transparent),transparent 55%);opacity:.7;transition:opacity .4s}
+#pill.paused .pcard::before{opacity:.25}#pill.s-large .pcard::before{opacity:0}
+#pill .mark{display:block;fill:var(--g);flex:none}
+
+/* the layers sit in the shape's bottom-right corner at their own size; the shape's edge reveals them as it grows */
+#pill .lyr{position:absolute;right:0;bottom:0;box-sizing:border-box;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s,visibility 0s .12s}
+#pill.s-disc .pdisc,#pill.s-small .psm{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .24s .08s,visibility 0s}
+#pill.s-medium .pmd{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .26s .1s,visibility 0s}
+#pill.s-large .pbig{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s .16s,visibility 0s}
+
+/* ---- covers: round and slowly spinning in the pills (only while playing, only the one on show), square on the phone */
+#pill .pcov{position:relative;flex:none}
+#pill .pa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111;display:block}
+#pill .pcov.round .pa{border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pc) 55%,transparent),0 0 14px color-mix(in srgb,var(--pc) 40%,transparent);animation:pspin 16s linear infinite;animation-play-state:paused}
+#pill.playing.s-small .smc .pa,#pill.playing.s-disc .dsc .pa,#pill.playing.s-medium .mdc .pa{animation-play-state:running}
+@keyframes pspin{to{rotate:360deg}}
+#pill .pa0{position:absolute;inset:0;display:none;place-items:center;border-radius:50%;background:#121212;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+#pill .pa0 .mark{width:50%;height:50%}
+#pill.noart .pa0,#pill.idle .pa0{display:grid}#pill.noart .pa,#pill.idle .pa{visibility:hidden}
+
+/* ---- the round cover alone */
+#pill .pdisc{width:50px;height:50px;display:grid;place-items:center}
+#pill .dsc{width:34px;height:34px}
+
+/* ---- small: the original pill */
+#pill .psm{width:268px;height:50px;display:flex;align-items:center;gap:10px;padding:0 16px 0 8px}
+#pill .smc{width:34px;height:34px}
+#pill .ptx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.15}
+#pill .pt{font-size:13.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .pw{font-size:11.5px;color:#b6bdcc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .eq{flex:none;display:flex;gap:3px;align-items:flex-end;height:16px}
+#pill .eq i{width:3px;height:16px;border-radius:2px;background:var(--pc);transform-origin:50% 100%;transform:scaleY(.18);box-shadow:0 0 6px color-mix(in srgb,var(--pc) 60%,transparent)}
+#pill.paused .eq i{opacity:.35}#pill.idle .eq{display:none}
+#pill .pl-line{position:absolute;left:22px;right:22px;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+#pill .pl-line i{display:block;height:100%;background:var(--pc);transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 8px var(--pc)}
+#pill.idle .pl-line{display:none}
+
+/* ---- medium: the pill with buttons, volume and Jiggle */
+#pill .pmd{width:440px;height:108px;display:flex;flex-direction:column;padding-top:6px}
+#pill .pmrow{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px}
+#pill .mdc{width:40px;height:40px}
+#pill .pbtns{flex:none;display:flex;align-items:center;gap:1px}
+#pill .pmrow2{display:flex;align-items:center;gap:8px;height:38px;padding:0 18px 4px 12px}
+#pill .pmrow2 .pb{width:28px;height:28px}#pill .pmrow2 .pb svg{width:17px;height:17px}
+#pill .jl{font-size:10.5px;color:#8790a3;letter-spacing:.04em;margin-left:10px}
+#pill output{font-size:10.5px;width:32px;text-align:right;color:#b6bdcc;font-variant-numeric:tabular-nums}
+#pill .pmd .pl-line{left:28px;right:28px}
+
+/* ---- buttons */
+#pill .pb{flex:none;width:34px;height:34px;border-radius:50%;border:0;padding:0;background:transparent;color:#e7ecf6;display:grid;place-items:center;cursor:pointer;transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .2s,color .2s,opacity .2s}
+#pill .pb svg{width:20px;height:20px;fill:currentColor}
+#pill .pb:hover:not(:disabled){background:rgba(255,255,255,.09);transform:scale(1.1)}
+#pill .pb:active:not(:disabled){transform:scale(.9)}
+#pill .pb:disabled{opacity:.3;cursor:default}
+#pill .pb:focus-visible,#pill .srow:focus-visible,#pill .stabs button:focus-visible,#pill .devb:focus-visible,#pill .dj:focus-visible,#pill .sgo:focus-visible{outline:2px solid var(--pc);outline-offset:2px}
+#pill:focus-visible .pcard{outline:2px solid var(--g);outline-offset:3px}
+#pill .play{width:38px;height:38px;background:var(--pc);color:#000;box-shadow:0 0 18px color-mix(in srgb,var(--pc) 50%,transparent)}
+#pill .play:hover:not(:disabled){background:var(--pc);transform:scale(1.08)}
+#pill .play svg{width:20px;height:20px}
+#pill.waking .play svg{animation:pwake 1s ease-in-out infinite}
+@keyframes pwake{50%{opacity:.35}}
+#pill .grow svg{width:24px;height:24px}
+#pill .like.on{color:#1ed760}
+#pill .like.pop svg{animation:ppop .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes ppop{0%{scale:1}35%{scale:1.45}100%{scale:1}}
+#pill.nolink .like{opacity:.6}
+#pill .rng{flex:1;min-width:0;height:18px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+#pill .rng:disabled{opacity:.35;cursor:default}
+#pill .rng::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(to right,var(--pc) var(--f,50%),rgba(255,255,255,.14) var(--f,50%))}
+#pill .rng::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:#fff;box-shadow:0 0 10px var(--pc);transition:scale .15s}
+#pill .rng:hover::-webkit-slider-thumb{scale:1.2}
+#pill .rng:focus-visible{outline:none}#pill .rng:focus-visible::-webkit-slider-thumb{outline:2px solid var(--pc);outline-offset:2px}
+
+/* ---- large: Spotify's phone Now Playing screen, laid out at 380 by 800 and zoomed with the screen (--k) */
+#pill .pbig{width:380px;height:800px;zoom:var(--k)}
+#pill .phbg{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 70%,#000) 0%,color-mix(in srgb,var(--pc) 38%,#000) 46%,#0b0c10 84%);transition:background .6s}
+#pill.idle .phbg{background:linear-gradient(180deg,#1a3324 0%,#0f1a14 40%,#0b0c10 80%)}
+#pill .phbody{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:0 22px 26px;scrollbar-width:none}
+#pill .phbody::-webkit-scrollbar{display:none}
+#pill .phtop{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;height:62px}
+#pill .phtop .shrink{width:40px;height:40px}#pill .phtop .shrink svg{width:28px;height:28px}
+#pill .brand{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff}
+#pill .brand .mark{width:18px;height:18px}
+#pill .phart{position:relative;width:336px;height:336px;margin-top:4px;border-radius:8px;overflow:hidden;box-shadow:0 22px 56px rgba(0,0,0,.55)}
+#pill .phart .pa{border-radius:0}
+#pill .phart .pa0{border-radius:0;background:linear-gradient(160deg,#1e2a22,#0c0f0d);box-shadow:none}
+#pill .phart .pa0 .mark{width:30%;height:30%}
+#pill .phmeta{display:flex;align-items:center;gap:12px;margin-top:28px}
+#pill .phtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#pill .stt{font-size:21px;font-weight:700;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .sw{font-size:15px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .like.sbig{width:40px;height:40px;margin-right:-6px}#pill .like.sbig svg{width:26px;height:26px}
+#pill .sseek{position:relative;height:16px;margin-top:16px;cursor:pointer;touch-action:none;outline:none}
+#pill .sseek::before{content:'';position:absolute;left:0;right:0;top:6px;height:4px;border-radius:2px;background:rgba(255,255,255,.26)}
+#pill .sseek i{position:absolute;left:0;right:0;top:6px;height:4px;border-radius:2px;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+#pill .sseek:hover i,#pill .sseek.drag i{background:var(--g)}
+#pill .sseek b{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4);transition:scale .18s}
+#pill .sseek:hover b,#pill .sseek.drag b{scale:1.2}
+#pill .sseek:focus-visible::before{outline:2px solid #fff;outline-offset:3px}
+#pill .phtimes{display:flex;justify-content:space-between;margin-top:2px;font-size:11.5px;color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+#pill .phctl{display:flex;align-items:center;justify-content:space-between;margin:10px -6px 0}
+#pill .phctl .pb{width:48px;height:48px}#pill .phctl .pb svg{width:32px;height:32px}
+#pill .phctl .smode svg{width:24px;height:24px}
+#pill .smode{color:rgba(255,255,255,.75);position:relative}
+#pill .smode.on{color:#1ed760}
+#pill .smode.on::after{content:'';position:absolute;bottom:4px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#1ed760}
+#pill .play.sbig{width:66px;height:66px;background:#fff;color:#000;box-shadow:0 8px 26px rgba(0,0,0,.35)}
+#pill .play.sbig:hover:not(:disabled){background:#fff;transform:scale(1.05)}
+#pill .play.sbig svg{width:30px;height:30px}
+#pill .phrow{display:flex;align-items:center;gap:8px;margin-top:14px}
+#pill .devb{display:flex;align-items:center;gap:6px;max-width:150px;height:30px;padding:0 12px 0 10px;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#e6e9f0;font:500 12px Bahnschrift,'Segoe UI',sans-serif;cursor:pointer;transition:background .2s}
+#pill .devb:hover{background:rgba(255,255,255,.2)}
+#pill .devb svg{width:16px;height:16px;fill:currentColor;flex:none}
+#pill .devb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .devb.away{color:#1ed760}
+#pill .dj{flex:none;border:0;padding:0;background:none;cursor:pointer}
+#pill .dj span{display:block;font:800 11px/1 Bahnschrift,'Segoe UI',sans-serif;letter-spacing:.08em;padding:8px 10px;border-radius:9px;color:#000;background:linear-gradient(120deg,#1ed760,#3ad9ff 50%,#b07cff);background-size:200% 100%;transition:background-position .6s}
+#pill .dj:hover span{background-position:100% 0}
+#pill .dj.sgo span{animation:pdj .9s ease-out}
+@keyframes pdj{0%{box-shadow:0 0 0 0 rgba(58,217,255,.7)}100%{box-shadow:0 0 0 14px rgba(58,217,255,0)}}
+#pill.nolink .dj{opacity:.75}
+#pill .phvol{display:flex;align-items:center;gap:2px;margin-left:auto;width:132px}
+#pill .phvol .pb{width:28px;height:28px}#pill .phvol .pb svg{width:18px;height:18px}
+#pill .phrow .rng::-webkit-slider-runnable-track{background:linear-gradient(to right,#fff var(--f,50%),rgba(255,255,255,.24) var(--f,50%))}
+#pill .phrow .rng::-webkit-slider-thumb{box-shadow:0 1px 6px rgba(0,0,0,.4)}
+
+/* ---- the tabs below, sticking to the top as the phone scrolls */
+#pill .stabs{position:sticky;top:0;z-index:2;display:flex;gap:6px;margin:22px -22px 0;padding:10px 22px 10px;background:rgba(11,12,16,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#pill .stabs[hidden],#pill .srows[hidden],#pill .sconn[hidden],#pill .sfindbox[hidden]{display:none}
+#pill .stabs button{border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.1);color:#e6e9f0;font:600 12px Bahnschrift,'Segoe UI',sans-serif;cursor:pointer;transition:background .2s,color .2s}
+#pill .stabs button:hover{background:rgba(255,255,255,.18)}
+#pill .stabs button.on{background:var(--g);color:#000}
+#pill .sfindbox{display:flex;align-items:center;gap:8px;height:36px;margin:4px 0 6px;padding:0 12px;border-radius:8px;background:rgba(255,255,255,.12);cursor:text}
+#pill .sfindbox:focus-within{background:rgba(255,255,255,.16);box-shadow:0 0 0 1.5px rgba(255,255,255,.4)}
+#pill .sfindbox svg{width:18px;height:18px;fill:#b9bfcc;flex:none}
+#pill .sfind{flex:1;min-width:0;border:0;outline:none;background:none;color:#fff;font:500 13px Bahnschrift,'Segoe UI',sans-serif}
+#pill .sfind::placeholder{color:#8d95a7}
+#pill .srows{margin:0 -10px;min-height:120px}
+#pill .srow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit;transition:background .15s}
+#pill .srow:hover{background:rgba(255,255,255,.08)}
+#pill .srow:active{background:rgba(255,255,255,.13)}
+#pill .ri{width:44px;height:44px;border-radius:4px;object-fit:cover;background:#23262d;display:block}
+#pill .ri.round{border-radius:50%}
+#pill .ri.liked{display:grid;place-items:center;background:linear-gradient(135deg,#450af5,#8e8ee5 60%,#c4efd9)}
+#pill .ri.liked svg{width:18px;height:18px;fill:#fff}
+#pill .rt{display:flex;flex-direction:column;gap:3px;min-width:0}
+#pill .rt b{font-size:14px;font-weight:500;color:#f1f3f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .rt small{font-size:12.5px;color:#a3aab8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pill .srow.snow .rt b{color:#1ed760}
+#pill .rd{font-size:11.5px;color:#8b93a4;font-variant-numeric:tabular-nums}
+#pill .srow.canq .rd{position:relative;display:flex;align-items:center;justify-content:flex-end;min-width:38px;min-height:32px}
+#pill .rdur{transition:opacity .16s}
+#pill .qadd{position:absolute;right:-6px;top:50%;width:32px;height:32px;margin-top:-16px;display:grid;place-items:center;border-radius:50%;color:#dfe4ee;opacity:0;transform:scale(.8);transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1),background .16s,color .2s,box-shadow .2s,filter .2s}
+#pill .qadd svg{grid-area:1/1;width:20px;height:20px;fill:currentColor;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+#pill .qadd .qok{opacity:0;transform:scale(.5)}
+#pill .srow.canq:hover .qadd,#pill .srow.canq:focus-visible .qadd,#pill .srow.qd .qadd{opacity:1;transform:none}
+#pill .srow.canq:hover .rdur,#pill .srow.canq:focus-visible .rdur,#pill .srow.qing .rdur,#pill .srow.qd .rdur{opacity:0}
+#pill .qadd:hover{color:#fff;background:rgba(255,255,255,.1);box-shadow:0 0 16px rgba(30,215,96,.3)}
+#pill .srow.qing .qadd{opacity:.5;transform:scale(.92)}
+#pill .srow.qd .qadd{color:#1ed760;background:none;box-shadow:none;filter:drop-shadow(0 0 6px rgba(30,215,96,.75))}
+#pill .srow.qd .qadd svg:first-child{opacity:0;transform:scale(.5)}
+#pill .srow.qd .qadd .qok{opacity:1;transform:none}
+#pill .schev{width:18px;height:18px;fill:#8b93a4;rotate:180deg;display:block}
+#pill .rh{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#99a0ae;margin:12px 10px 4px}
+#pill .rh:first-child{margin-top:4px}
+#pill .rn{font-size:12.5px;line-height:1.45;color:#a3aab8;padding:10px}
+#pill .rback{display:inline-flex;align-items:center;gap:2px;margin:2px 6px 0;padding:4px 6px 4px 0;border:0;background:none;color:#c4cad6;font:600 12.5px Bahnschrift,'Segoe UI',sans-serif;cursor:pointer}
+#pill .rback svg{width:18px;height:18px;fill:currentColor}
+#pill .srow.ghost{cursor:default;pointer-events:none}
+#pill .srow.ghost i{width:44px;height:44px;border-radius:4px}
+#pill .srow.ghost i,#pill .srow.ghost b,#pill .srow.ghost small{display:block;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.12),rgba(255,255,255,.06));background-size:200% 100%;animation:pghost 1.2s linear infinite}
+#pill .srow.ghost b{height:11px;width:62%;border-radius:4px}#pill .srow.ghost small{height:9px;width:38%;border-radius:4px}
+@keyframes pghost{to{background-position:-200% 0}}
+#pill .eqs{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+#pill .eqs i{width:3px;height:14px;border-radius:1px;background:#1ed760;transform-origin:50% 100%;transform:scaleY(.4)}
+#pill.s-large.playing .eqs i{animation:peqs .9s ease-in-out infinite}#pill .eqs i:nth-child(2){animation-delay:-.3s}#pill .eqs i:nth-child(3){animation-delay:-.6s}
+@keyframes peqs{50%{transform:scaleY(1)}}
+#pill .sconn{display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 12px 12px 14px;border-radius:14px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#pill .sconn .mark{width:26px;height:26px}
+#pill .sconn p{flex:1;margin:0;font-size:12.5px;line-height:1.35;color:#e0e3ea}
+#pill .sgo{flex:none;border:0;border-radius:999px;padding:9px 16px;background:var(--g);color:#000;font:700 13.5px Bahnschrift,'Segoe UI',sans-serif;cursor:pointer;transition:transform .16s,filter .2s}
+#pill .sgo:hover{transform:scale(1.04);filter:brightness(1.08)}
+#pill .sconn.nudge{animation:pnudge .8s ease-out}
+@keyframes pnudge{0%{box-shadow:inset 0 0 0 1px rgba(29,185,84,.9),0 0 0 0 rgba(29,185,84,.5)}100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 0 14px rgba(29,185,84,0)}}
+/* ---- the device list */
+#pill .devm{position:absolute;left:22px;top:560px;width:250px;max-height:300px;overflow-y:auto;padding:6px;border-radius:12px;background:rgba(14,16,21,.97);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 18px 50px rgba(0,0,0,.7);display:none;z-index:3}
+#pill .devm.on{display:block}
+#pill .dv{display:grid;grid-template-columns:24px 1fr;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+#pill .dv:hover{background:rgba(255,255,255,.08)}#pill .dv:disabled{opacity:.4;cursor:default}
+#pill .dv svg{width:20px;height:20px;fill:#aab1c0}
+#pill .dv span{display:flex;flex-direction:column;gap:2px;min-width:0}
+#pill .dv b{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pill .dv small{font-size:11.5px;color:#9aa1b2}
+#pill .dv.on b,#pill .dv.on svg{color:#1ed760;fill:#1ed760}
+#pill .pbig:focus{outline:none}
+body.still #pill .pa,body.still #pill .eqs i,body.still #pill .srow.ghost *{animation:none}

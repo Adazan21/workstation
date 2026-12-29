@@ -1,0 +1,45 @@
+/* The helpers in a chat's checklist (checklist.js): a quiet group under the plan. Light, not dots: a working helper breathes green, a finished one rests in mint,
+   a stopped one goes dim. No borders: a soft light from the left behind the line, as on the chat list. Its own list sits under it, smaller and dimmer. */
+.plan{--mint:#8af2cb}
+.plan .crew{margin:0 0 12px}
+.plan>ol+.crew{margin-top:-2px}
+.plan .crew h6{margin:6px 0 4px;font-size:calc(10.5px*var(--z,1));font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);opacity:.75}
+.plan .crew ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.plan .crew>ol{max-height:40vh;overflow:hidden auto;margin:-8px -20px;padding:10px 20px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent} /* room for the glow, so a list that fits never scrolls */
+.plan .crew ol li::before{content:none}
+.plan .hrow{--hc:var(--green);padding:4px 0}
+.plan .hrow.done{--hc:var(--mint)}.plan .hrow.bad{--hc:var(--red)}.plan .hrow.stopped{--hc:var(--dim)}
+.plan .hline{position:relative;isolation:isolate;display:flex;align-items:center;gap:7px;min-width:0;padding:2px 0}
+.plan .hline::after{content:'';position:absolute;z-index:-1;left:-18px;top:-8px;bottom:-8px;width:min(72%,560px);pointer-events:none;opacity:0;transition:opacity .8s ease;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px);mask-image:linear-gradient(90deg,transparent,#000 18px);
+  background:radial-gradient(farthest-side at 0% 50%,color-mix(in srgb,var(--hc) 30%,transparent),color-mix(in srgb,var(--hc) 9%,transparent) 48%,transparent)}
+.plan .hrow.on .hline::after{opacity:1;animation:crewbeat 2.8s ease-in-out var(--beat,0s) infinite}
+.plan .hrow.done .hline::after{opacity:.45}.plan .hrow.bad .hline::after{opacity:.4}
+.plan .hglow{flex:none;width:14px;height:2px;margin:0 6px 0 1px;border-radius:2px;background:color-mix(in srgb,var(--hc) 80%,#fff);box-shadow:0 0 9px var(--hc),0 0 2px var(--hc);transition:background .6s,box-shadow .6s,opacity .6s}
+.plan .hrow.on .hglow{animation:crewbeat 2.8s ease-in-out var(--beat,0s) infinite}
+.plan .hrow.stopped .hglow{background:var(--dim);box-shadow:none;opacity:.45}
+.plan .hwho{flex:none;font-weight:500;color:var(--text);transition:color .6s}
+.plan .hdot{flex:none;color:var(--dim);opacity:.7}
+.plan .hwhat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);transition:color .6s}
+.plan .hline em{flex:none;margin-left:auto;padding-left:12px;font-style:normal;font-size:calc(12px*var(--z,1));color:var(--dim)}
+.plan .hline em.bg{opacity:.7}
+.plan .hrow.done .hwho{color:color-mix(in srgb,var(--mint) 45%,var(--text))}.plan .hrow.done .hwhat{color:color-mix(in srgb,var(--mint) 22%,var(--soft))}
+.plan .hrow.stopped .hwho,.plan .hrow.stopped .hwhat{color:var(--dim)}.plan .hrow.stopped{opacity:.72}
+.plan .hrow.bad em{color:color-mix(in srgb,var(--red) 65%,var(--soft))}
+.plan .crew ol.hsub{margin:3px 0 1px 28px;gap:1px;font-size:calc(12.5px*var(--z,1));line-height:1.45}
+.plan .crew .hsub li{display:flex;align-items:center;gap:9px;min-width:0;color:var(--dim)}
+.plan .hsub li i{flex:none;width:7px;height:1.5px;border-radius:2px;background:currentColor;opacity:.4;transition:background .6s,box-shadow .6s,opacity .6s}
+.plan .crew .hsub li.on{color:var(--soft)}.plan .hsub li.on i{background:var(--green);box-shadow:0 0 6px var(--green);opacity:1;animation:crewbeat 2.8s ease-in-out var(--beat,0s) infinite}
+.plan .crew .hsub li.done{color:color-mix(in srgb,var(--dim) 72%,transparent)}.plan .hsub li.done i{background:var(--mint);box-shadow:0 0 5px var(--mint);opacity:.6}
+.plan .hrow.stopped .hsub li i{animation:none;box-shadow:none;background:currentColor;opacity:.35}
+.plan .bar.live i{background:linear-gradient(90deg,var(--green),var(--mint));box-shadow:0 0 10px color-mix(in srgb,var(--green) 60%,transparent)}
+.plan .bar i{transition:width .7s cubic-bezier(.2,.8,.2,1)}
+/* motion: a new row rises in, one that has just finished blooms once and settles */
+.plan .hrow.new{animation:crewin .5s cubic-bezier(.2,.8,.2,1) backwards}
+.plan .hrow.turned.done .hline::after{animation:crewbloom 1.6s ease-out both}
+@keyframes crewbeat{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes crewin{from{opacity:0;transform:translateY(-3px)}}
+@keyframes crewbloom{0%{opacity:1}100%{opacity:.45}}
+body.still .plan .hrow,body.still .plan .hline::after,body.still .plan .hglow,body.still .plan .hsub li i{animation:none!important}
+@media (prefers-reduced-motion:reduce){.plan .hrow,.plan .hline::after,.plan .hglow,.plan .hsub li i{animation:none!important}}
+/* helpers as items of the main list */
+.plan .hitem .hwho{color:var(--blue,#5b9bff);font-weight:600}.plan .hitem em{font-style:normal;color:var(--soft);font-size:.92em}.plan .hitem em.bg{opacity:.75}.plan .hitem.x{opacity:.6}.plan .hitem .hsub{margin:4px 0 2px 14px;padding:0;list-style:none;font-size:.94em}.plan .hitem .hsub li{color:var(--soft)}.plan .hitem .hsub li.done{opacity:.6;text-decoration:line-through}.plan .hitem .hsub li.on{color:var(--text)}

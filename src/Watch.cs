@@ -39,7 +39,7 @@ class Watch : IDisposable {
     }
     async void Send(string method, string json) { try { await view.CoreWebView2.CallDevToolsProtocolMethodAsync(method, json); } catch { } }
     public async Task<string> Test(string js, string png) { if (view == null) return "closed"; var c = view.CoreWebView2; var state = (on ? "shown " : "hidden ") + (c.IsSuspended ? "asleep " : "awake ") + box.Bounds + " " + c.Source + " "; if (c.IsSuspended) return state; var r = await c.ExecuteScriptAsync(js); if (on) using (var s = File.Create(png)) await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, s); return state + r; }
-    public void Dispose() { gone = true; if (view != null) view.Close(); view = null; box.Dispose(); }
+    public void Dispose() { gone = true; try { if (view != null) view.Close(); } catch { } view = null; box.Dispose(); } /* also after its browser has gone */
     // Stick: a pointer. Cross: jumps from thing to thing, or steers the player while something plays. The way out is at the top edge.
     const string Pad = @"(()=>{ if (top !== self) return; const wv = chrome.webview, post = m => wv.postMessage(m), real = navigator.getGamepads.bind(navigator), tv = /Leanback/.test(navigator.userAgent), held = {}; navigator.getGamepads = () => [];
       let x = innerWidth / 2, y = innerHeight / 2, dot = null, bar = null, fade = 0, out = 0, was = 0, sent = '';

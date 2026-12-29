@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Contact us</title><style>body{font:16px/1.5 system-ui;margin:24px} .h-captcha{width:300px;height:80px;border:1px solid #ccc}</style></head>
+<body>
+<h1>Contact us</h1>
+<form id="f"><label for="u">Message</label> <input id="u"><div class="h-captcha" data-sitekey="x"></div><button id="c">Continue</button></form>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id) }, true)
+</script>
+</body>
+</html>

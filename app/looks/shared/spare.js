@@ -1,0 +1,53 @@
+// The spare-time tasks in Conversations: waiting their turn, working in a staging copy, ready to push, and those just finished, which fade away.
+// Approve pushes a finished task into its real project. Remove takes a waiting one off the list, stops a working one, or throws a finished one's staging copy away.
+// Nothing reaches a project without Approve. Glows as elsewhere: working has the thin green edge, ready the warm one, waiting none.
+const ago = t => { const m = Math.max(0, (Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? Math.round(m) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd' }
+const HOW = { pushed: 'Pushed into its project', already: 'Already done, so it stopped at the check', discarded: 'Removed. Its project was not touched.', dropped: 'Dropped: the list was full' }, FADE = 12e3
+/// the buttons a task has in each state, with what each says on hover
+export function actionsFor(kind, x) {
+  const where = x.project ? ' ' + x.project : ' its project'
+  if (kind === 'queued') return [{ label: 'Remove', tip: 'Take it off the spare-time list', msg: { t: 'spare.discard', key: x.key } }]
+  if (kind === 'running') return [{ label: 'Stop', tip: 'Stop it and throw its staging copy away. Your project is not touched.', msg: { t: 'spare.discard', key: x.key } }]
+  if (kind === 'ready') return [{ label: 'Approve', main: true, tip: 'Push these changes into' + where, msg: { t: 'spare.push', key: x.key } }, { label: 'View changes', tip: 'Open what it changed, line by line', msg: { t: 'spare.view', key: x.key } }, { label: 'Remove', tip: 'Throw these changes away. Your project is not touched.', msg: { t: 'spare.discard', key: x.key } }]
+  return []
+}
+const fresh = (s, now = Date.now()) => (s?.gone ?? []).filter(g => now - g.at < FADE)
+/// the group's heading and how many rows it has
+export function groupOf(s, now = Date.now()) { const u = s?.running?.length ?? 0, q = s?.queued?.length ?? 0, rows = u + q + fresh(s, now).length + (s?.auditing ? 1 : 0) /* finished ones have their own section at the top (S.spareReady) */
+  return { rows, title: 'Spare time' + (u ? ` · ${u} running` : q ? ` · ${q} waiting` : '') } }
+/// S, el, row (the list's own row), engine, on, open(chat id), changed() repaints the list, show() opens Conversations at this group
+export function spareList({ S, el, row, engine, on, open, changed, show }) {
+  document.head.append(el('style', {}, '#spare-group .sp-fold{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;cursor:pointer;border-radius:7px}#spare-group .sp-fold:hover{color:var(--text)}#spare-group .sp-fold:focus-visible{outline:2px solid var(--blue);outline-offset:2px}#spare-group .sp-fold svg{width:14px;height:14px;margin-left:auto;stroke:currentColor;fill:none;stroke-width:2;transition:rotate .2s}#spare-group .sp-fold[aria-expanded=true] svg{rotate:90deg}body.still #spare-group .sp-fold svg{transition:none}.row.spare{cursor:default}.row.spare.click{cursor:pointer}.row.spare.click:hover b{color:var(--blue)}.row.spare small{white-space:nowrap}.row .sp-acts{display:inline-flex;gap:2px;margin-right:-6px}.row .sp-line{grid-column:2/4;display:flex;gap:2px;margin:3px 0 0 -7px}.row .sp-act{border:0;background:none;padding:1px 7px;border-radius:7px;color:var(--soft);font-size:calc(12px*var(--z,1));cursor:pointer}.row .sp-act:hover,.row .sp-act:focus-visible{background:rgba(255,255,255,.08);color:var(--text)}.row .sp-act.main{color:var(--amber)}.row .sp-act.main:hover{background:color-mix(in srgb,var(--amber) 16%,transparent)}.row .sp-tag{display:inline-block;margin-right:6px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--soft);font-size:calc(11px*var(--z,1))}.row.spare.fade{animation:spfade 12s ease-in forwards}@keyframes spfade{0%,55%{opacity:1}100%{opacity:0}}body.still .row.spare.fade{animation:none;opacity:.5}#spare-badge{position:fixed;z-index:16;top:14px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);background:color-mix(in srgb,var(--amber) 14%,rgba(0,0,0,.6));color:var(--text);font-size:calc(12.5px*var(--z,1));cursor:pointer;box-shadow:0 0 16px -4px color-mix(in srgb,var(--amber) 70%,transparent)}#spare-badge:hover{background:color-mix(in srgb,var(--amber) 24%,rgba(0,0,0,.6))}'))
+  const badge = el('button', { id: 'spare-badge', type: 'button', hidden: true, title: 'Spare-time work waits for you to approve or remove it, in Conversations', onclick: () => show() }); document.body.append(badge)
+  let fadeAt = null, unfolded = (() => { try { return localStorage.spareOpen === '1' } catch { return false } })()
+  const fold = () => { unfolded = !unfolded; try { localStorage.spareOpen = unfolded ? '1' : '0' } catch {} update(); changed() }
+  const keyOf = () => JSON.stringify(S.spare && [unfolded, S.spare.auditing, S.spare.queued.map(x => x.key + x.text), S.spare.running.map(x => x.key + x.busy), S.spare.ready.map(x => x.key + x.files.length + (x.why ?? '')), fresh(S.spare).map(x => x.key + x.how)])
+  const update = () => { S.spareKey = keyOf(); const n = S.spare?.ready?.length ?? 0; badge.hidden = !n; badge.textContent = n === 1 ? '1 finished · waiting for your OK' : n + ' finished · waiting for your OK'
+    clearTimeout(fadeAt); const g = fresh(S.spare); if (g.length) fadeAt = setTimeout(() => { update(); changed() }, Math.max(200, FADE - (Date.now() - Math.min(...g.map(x => x.at))) + 50)) }
+  on('spare.state', m => { S.spare = m; update(); changed() })
+  const acts = (kind, x) => el('span', { class: 'sp-acts' }, actionsFor(kind, x).map(a => el('button', { type: 'button', class: 'sp-act' + (a.main ? ' main' : ''), title: a.tip, 'aria-label': a.label + '. ' + a.tip, onclick: e => { e.stopPropagation(); engine(a.msg) } }, a.label)))
+  const item = (dot, title, sub, kind, x, go, cls = '', right) => { const many = actionsFor(kind, x).length > 1, n = row(dot, title, many ? right ?? '' : acts(kind, x), sub, null, 'spare ' + cls); if (many) n.append(el('div', { class: 'sp-line' }, acts(kind, x))) /* three buttons get a line of their own, so the title stays readable */; if (go) { n.classList.add('click'); n.tabIndex = 0; n.title = 'Open its chat'; n.onclick = go; n.onkeydown = e => { if (e.key === 'Enter' && e.target === n) go() } } return n }
+  const files = x => !x.files.length ? 'No files changed' : `${x.files.length} file${x.files.length === 1 ? '' : 's'} +${x.plus} −${x.minus}`
+  const tip = x => [x.text, x.by ? 'Added by Tiffany' : 'Added by you', x.from?.title ? 'from ' + x.from.title : '', 'waits its turn'].filter(Boolean).join(' · ')
+  const one = (n, t) => { n.classList.add('one'); n.title = t; return n }
+  const chev = () => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(v.namespaceURI, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M9 6l6 6-6 6'); v.append(p); return v }
+  S.spareRows = () => { const s = S.spare, g = groupOf(s); if (!g.rows) return null
+    const rest = s.running.length + s.queued.length + fresh(s).length
+    return [el('h3', { id: 'spare-group' }, rest ? el('button', { type: 'button', class: 'sp-fold', 'aria-expanded': String(unfolded), title: unfolded ? 'Fold the spare-time list' : 'Show the spare-time list', onclick: fold }, g.title, chev()) : g.title), s.auditing ? el('p', { class: 'muted', style: 'margin:2px 0 6px' }, 'Checking your spare-time list… Nothing starts until it is done.') : null,
+      /* finished ones are at the top of Conversations now (S.spareReady) */
+      unfolded ? [s.running.map(x => one(item('g', x.title, '', 'running', x, () => open(x.id)), 'Working in a staging copy of ' + x.project + '. Open its chat')),
+      s.queued.map(x => one(item('', x.text, '', 'queued', x), tip(x))),
+      fresh(s).map(x => one(item('', x.task, '', 'gone', x, null, 'fade'), HOW[x.how] ?? 'Done'))] : null]
+  }
+  /* finished, waiting for your OK: a section of its own at the very top of Conversations, plain about what has and has not happened */
+  const ok = x => el('div', { class: 'sp-ok', role: 'group', 'aria-label': 'Finished, waiting for your OK: ' + x.task },
+    el('div', { class: 'sp-ok-top' }, el('span', { class: 'sp-ok-pill' }, 'Waiting for your OK'), el('small', {}, x.at ? ago(x.at) : '')),
+    el('b', { class: 'sp-ok-t', role: 'button', tabIndex: 0, title: 'Open its chat', onclick: () => open(x.id), onkeydown: e => { if (e.key === 'Enter') open(x.id) } }, x.task),
+    el('p', {}, x.why ? x.why : 'Finished in a safe copy. Nothing has changed in ' + (x.project || 'your project') + ' yet. ' + files(x) + '.'),
+    el('div', { class: 'sp-ok-acts' }, actionsFor('ready', x).map(a => el('button', { type: 'button', class: 'btn' + (a.main ? ' main' : ''), title: a.tip, onclick: e => { e.stopPropagation(); engine(a.msg) } }, a.main ? 'Approve and apply' : a.label))))
+  S.spareReady = () => { const l = S.spare?.ready ?? []; if (!l.length) return null; return [el('h3', { id: 'spare-ready' }, l.length === 1 ? 'Finished · waiting for your OK' : 'Finished · waiting for your OK (' + l.length + ')'), l.map(ok)] }
+  S.spareReadyOf = id => (S.spare?.ready ?? []).find(x => x.id === id) ?? null
+  S.spareBanner = id => { const x = S.spareReadyOf(id); return x ? el('div', { class: 'sp-ok sp-ok-banner' }, el('span', { class: 'sp-ok-pill' }, 'Finished · waiting for your OK'), el('p', {}, 'Done in a safe copy. Nothing has changed in ' + (x.project || 'your project') + ' until you approve.'), el('div', { class: 'sp-ok-acts' }, actionsFor('ready', x).map(a => el('button', { type: 'button', class: 'btn' + (a.main ? ' main' : ''), title: a.tip, onclick: () => engine(a.msg) }, a.main ? 'Approve and apply' : a.label)))) : null }
+  document.head.append(el('style', {}, '.sp-ok{margin:6px 0 10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--amber,#f5b44a) 9%,rgba(10,12,18,.9));box-shadow:0 0 0 1px color-mix(in srgb,var(--amber,#f5b44a) 45%,transparent),0 0 22px -6px color-mix(in srgb,var(--amber,#f5b44a) 60%,transparent)}.sp-ok-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sp-ok-pill{display:inline-block;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--amber,#f5b44a) 22%,transparent);color:var(--text);font-size:calc(12px*var(--z,1));font-weight:600}.sp-ok-t{display:block;cursor:pointer;margin-bottom:2px}.sp-ok-t:hover{color:var(--amber,#f5b44a)}.sp-ok p{margin:0 0 10px;color:var(--soft);font-size:calc(13px*var(--z,1))}.sp-ok-acts{display:flex;gap:6px;flex-wrap:wrap}.sp-ok-banner{margin:10px 16px 0}'))
+  return { update }
+}

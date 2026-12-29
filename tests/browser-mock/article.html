@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Winter boots: a guide</title>
+<style>body{font:16px/1.5 system-ui;margin:24px} .STYLE-TEXT{color:red}</style></head>
+<body>
+<nav><p>NAV-ONLY-TEXT</p><a href="/search.html">Back to search</a></nav>
+<main>
+<h1>Winter boots: a guide</h1>
+<p>Good winter boots keep your feet warm and dry when the pavements turn to slush. This guide walks through what to look for, what to avoid, and how to look after a pair so that it lasts more than one season.</p>
+<h2>Choosing a pair</h2>
+<ul><li>Warm lining</li><li>Good grip<ul><li>Deep tread</li></ul></li></ul>
+<ol><li>Try them on in the afternoon</li><li>Wear thick socks</li></ol>
+<table><thead><tr><th>Boot</th><th>Price</th><th>Rating</th></tr></thead>
+<tbody><tr><td>Fell Walker</td><td>£89</td><td>4.5</td></tr><tr><td>City Dry</td><td>£64</td><td>4.1</td></tr></tbody></table>
+<h3>Care</h3>
+<p>Text with <a href="/care">a link to care tips</a> inline.</p>
+<p style="display:none">HIDDEN-DISPLAY-NONE</p>
+<p style="visibility:hidden">HIDDEN-VISIBILITY</p>
+<p hidden>HIDDEN-ATTR</p>
+<p aria-hidden="true">HIDDEN-ARIA</p>
+<div style="width:0;height:0;overflow:hidden">HIDDEN-ZERO</div>
+<script>var shown = 'SCRIPT-TEXT'</script><style>.x::after{content:'STYLE-TEXT'}</style><noscript>NOSCRIPT-TEXT</noscript><template>TEMPLATE-TEXT</template>
+<svg width="40" height="20"><text x="0" y="15">SVG-TEXT</text></svg>
+<p><label>Your note <input id="note" value="TYPED-VALUE-ATTR"></label> <textarea id="ta">TEXTAREA-VALUE</textarea>
+<select id="size" aria-label="Size"><option>SELECT-OPTION-A</option><option selected>Size 9</option></select></p>
+<div contenteditable="true" id="ce" aria-label="Your review">EDITABLE-CONTENT</div>
+<shop-card id="card"><span>Card words from the light side</span></shop-card>
+<p><input id="stubborn" aria-label="Stubborn box"> <input id="jumpy" aria-label="Jumpy box"> <input id="shifty" aria-label="Shifty box"> <input id="elsewhere" aria-label="Elsewhere"> <input id="fixed" aria-label="Fixed box" value="fixed"></p>
+<div id="more"></div>
+</main>
+<footer id="foot"></footer>
+<script>
+window.__did = []
+document.getElementById('note').value = 'TYPED-BY-PERSON'
+customElements.define('shop-card', class extends HTMLElement { constructor () { super(); const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<p>Shadow words: <slot></slot></p><button id="wish">Add to wishlist</button>'; r.getElementById('wish').addEventListener('click', () => window.__did.push('click wish')) } })
+const stub = document.getElementById('stubborn') /* throws away the browser's own typing (a stale controlled box), keeps a value set by script */
+stub.addEventListener('input', e => { if (e.inputType) stub.value = ''; window.__did.push('input stubborn ' + stub.value + ' ' + e.inputType) })
+const fixed = document.getElementById('fixed') /* throws away everything */
+fixed.addEventListener('input', () => { fixed.value = 'fixed' })
+document.getElementById('jumpy').addEventListener('focus', () => document.getElementById('elsewhere').focus()) /* moves the focus away the moment it gets it */
+document.getElementById('shifty').addEventListener('focus', e => { e.target.type = 'password' }) /* turns into a password box the moment it gets focus */
+const more = document.getElementById('more')
+for (let i = 1; i <= 40; i++) { const p = document.createElement('p'); p.textContent = 'Paragraph ' + i + '. ' + 'Boots need a little care: brush off the mud, let them dry away from the radiator, and feed the leather now and then. '.repeat(5); more.append(p) }
+const foot = document.getElementById('foot')
+for (let i = 1; i <= 250; i++) { const a = document.createElement('a'); a.href = '/shop/item-' + i; a.textContent = 'Item ' + i; foot.append(a, ' ') }
+</script>
+</body>
+</html>

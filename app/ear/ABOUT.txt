@@ -1,5 +1,10 @@
-ear.js turns the microphone into words. It is ours. The rest comes from others:
+ear.js turns the microphone into words, and better.js writes them out again more exactly once you stop. Both are ours. The rest comes from others:
   sherpa-onnx-asr.js, sherpa-onnx-wasm-nodejs.js and .wasm   sherpa-onnx 2.0.4 from npm (Apache-2.0), checksum compared with npm's
   model\                                                     Kroko streaming English model, from Hugging Face (csukuangfj); see its README for the licence
-Looked through before use: no install scripts, no program starting, no network use when run by Node, only the modules fs, path and crypto.
-It runs locked in all the same: it can read this folder only, and cannot write files or start programs.
+  <data>\ear-models\parakeet-110m\                           NVIDIA Parakeet TDT 110M, int8 (from nvidia/parakeet-tdt_ctc-110m, CC-BY-4.0), as sherpa-onnx packs it. Not shipped:
+                                                             app\ear-models.mjs fetches it on request and checks every file's sha256
+  node_modules\ (optional, get-ear.cmd)                      sherpa-onnx-node 2.0.4 and sherpa-onnx-win-x64 (Apache-2.0), pinned in package-lock.json
+Looked through before use: no install scripts, no program starting, no network use when run by Node, only the modules fs, path, os, crypto and worker_threads.
+It runs locked in all the same: it can read this folder and the downloaded models only, and cannot write files or start programs.
+One exception, on purpose and only once get-ear.cmd has put it there: sherpa-onnx's own Windows build is native code, which Node's lock cannot hold.
+Without it the WebAssembly build does the same work, inside the lock, about four times slower (some 150 ms more per phrase) and without hotwords.

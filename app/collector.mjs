@@ -130,11 +130,12 @@ async function readDue() { dueAt = null; if (reading || scanning) return void (d
   try { for (const f of l) { const p = f.split(/[\\/]/), id = p[1]?.replace(/\.jsonl$/, ''); if (id && (p.length === 2 || p[2] === 'subagents')) { if (await readFile(path.join(PROJECTS, f), id)) unsaved = true } } } catch {} reading = false; tellTokens() }
 const noticed = f => { if (!f || !f.endsWith('.jsonl') || due.size > 200) return; due.add(f); dueAt ??= setTimeout(readDue, awake ? 350 : 3000) }
 let toldAt = 0
-function tellTokens(force) { if (ONCE || scanning || !force && !counted) return; counted = false; toldAt = Date.now(); const rows = sessions().rows, n = new Set([...rows.map(r => r.key), ...slow.projects.slice(0, 16).map(p => p.key)]); process.stdout.write(JSON.stringify(tok.tell([...n], Date.now(), Object.fromEntries(rows.filter(r => r.status === 'busy').map(r => [r.key, r.since - 6e4])))) + '\n') }
+let mine = {} // the desktop's own chats that are answering now: session -> when this answer began (engine.mjs, tellMine)
+function tellTokens(force) { if (ONCE || scanning || !force && !counted) return; counted = false; toldAt = Date.now(); const rows = sessions().rows, n = new Set([...rows.map(r => r.key), ...slow.projects.slice(0, 16).map(p => p.key), ...Object.keys(mine)]); process.stdout.write(JSON.stringify(tok.tell([...n], Date.now(), { ...Object.fromEntries(rows.filter(r => r.status === 'busy').map(r => [r.key, r.since - 6e4])), ...mine })) + '\n') }
 
 // ---------- Claude Code state ----------
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
-const exe = (() => { const p = path.join(process.env.APPDATA || '', 'npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe'); return fs.existsSync(p) ? p : 'claude' })()
+const exe = (() => { const p = path.join(process.env.APPDATA || '', 'npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe'), q = path.join(os.homedir(), '.local', 'bin', 'claude.exe'); return fs.existsSync(p) ? p : fs.existsSync(q) ? q : 'claude' })() /* npm's copy, then the native installer's, then PATH */
 let background = [], signedIn = null
 // `claude auth status` exits non-zero when signed out, so its output is read either way.
 const pollAuth = () => new Promise(r => execFile(exe, ['auth', 'status'], { timeout: 15000, windowsHide: true }, (e, out) => { try { signedIn = JSON.parse(out).loggedIn === true } catch { signedIn = null } r() }))
@@ -249,4 +250,4 @@ loop(scanIf, 45e3, 90e3); loop(() => { keep(); if (Date.now() - toldAt > 60e3) t
 // These two start the whole Claude program each time, so they run rarely; the engine asks again right after a sign-in or a new agent.
 loop(pollBackground, 45e3, 300e3); loop(pollAuth, 60e3, 600e3); loop(pollDisks, 60e3); loop(pollCoreTemp, 10e3)
 loop(() => { process.stdout.write(JSON.stringify(snapshot()) + '\n') }, 2000, 6000)
-let heard = ''; process.stdin.on('data', d => { heard += d; let i; while ((i = heard.indexOf('\n')) >= 0) { const m = heard.slice(0, i).trim(); heard = heard.slice(i + 1); if (m === 'fast' || m === 'slow') { awake = m === 'fast'; pace(awake); if (awake) wake() } if (m === 'auth') pollAuth() } }); process.stdin.on('error', () => {}); process.stdin.on('end', () => { keep(true); process.exit(0) })
+let heard = ''; process.stdin.on('data', d => { heard += d; let i; while ((i = heard.indexOf('\n')) >= 0) { const m = heard.slice(0, i).trim(); heard = heard.slice(i + 1); if (m === 'fast' || m === 'slow') { awake = m === 'fast'; pace(awake); if (awake) wake() } if (m === 'auth') pollAuth(); if (m.startsWith('mine ')) { try { mine = JSON.parse(m.slice(5)) } catch {} tellTokens(true) } } }); process.stdin.on('error', () => {}); process.stdin.on('end', () => { keep(true); process.exit(0) })

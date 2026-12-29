@@ -14,6 +14,16 @@ OpenRGB 1.1 (tools\openrgb)
 Microsoft Edge WebView2 (Microsoft.Web.WebView2.Core.dll, WebView2Loader.dll)
   Licence: Microsoft WebView2 SDK licence (BSD-style redistribution terms). https://www.nuget.org/packages/Microsoft.Web.WebView2
 
+Tiffany's own voice (app\tts; the model downloads only when you choose it in the setup or Settings)
+  Kokoro-82M v1.0, ONNX build (onnx-community/Kokoro-82M-v1.0-ONNX): Apache License 2.0. https://huggingface.co/hexgrad/Kokoro-82M
+  kokoro-js 1.2.1: Apache License 2.0. https://github.com/hexgrad/kokoro
+  Transformers.js (@huggingface/transformers): Apache License 2.0. https://github.com/huggingface/transformers.js
+  ONNX Runtime (onnxruntime-node, with DirectML.dll): MIT. https://github.com/microsoft/onnxruntime
+  sharp and its libvips build (@img/sharp-win32-x64): Apache License 2.0 and GNU LGPL v3 or later. https://sharp.pixelplumbing.com
+  phonemizer 1.2.1: Apache License 2.0. It contains eSpeak NG compiled to WebAssembly, which is GNU GPL v3 or later:
+    source at https://github.com/espeak-ng/espeak-ng and https://github.com/xenova/phonemizer.js
+  The rest of app\tts\node_modules is under MIT, ISC or BSD licences, each in its own folder.
+
 Node.js (runs the engine; installed separately)
   Licence: MIT. https://nodejs.org
 

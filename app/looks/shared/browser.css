@@ -1,0 +1,165 @@
+/* The desktop's own browser (browser.js, on dock.js's glass panel): tabs in the header, the address bar's row under it, the start view and the
+   suggestions in the hole, the downloads strip under the page, Tiffany's confirm card and what she did. OLED black, soft glows, no hard lines.
+   Sizes match Browser.cs: the header 54px, the address row 42px, the strip 52px. Nothing loops while idle; what does move uses steps(). */
+.dockpane.browser .dhead{height:54px}
+.dockpane.browser .dhole{overflow:hidden}
+.dockpane.browser .dpic svg,.dockpane.browser .dveil i svg{fill:none;stroke:color-mix(in srgb,var(--dk) 55%,#fff);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--dk) 80%,transparent))}
+.dockpane.browser .dpic svg{width:18px;height:18px}.dockpane.browser .dveil i svg{width:30px;height:30px}
+.dockpane.browser.menu .dmenu{max-width:680px}.dockpane.browser.menu .dask{display:none}.dockpane.browser.menu .btab :is(.btt,.bx,.bsnd){opacity:0}.dockpane.browser .dmi[hidden]{display:none}
+.dockpane.browser .dchip{cursor:pointer}
+.dockpane.browser svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- tabs */
+.btitle{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:4px;height:100%}
+.btabs{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:4px;height:100%;padding:0 2px;overflow:hidden}
+.btab{position:relative;flex:0 1 210px;min-width:46px;height:34px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 6px 0 9px;border-radius:11px;color:var(--soft);background:rgba(255,255,255,.022);box-shadow:inset 0 0 0 1px rgba(255,255,255,.045);cursor:default;user-select:none;transition:background .2s,color .2s,box-shadow .3s,flex-basis var(--dms) var(--de),opacity .25s,transform var(--dms) var(--de)}
+.btab.fresh{opacity:0;transform:translateY(5px) scale(.96)}
+.btab:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.btab.on{color:var(--text);background:linear-gradient(180deg,color-mix(in srgb,var(--dk) 15%,rgba(255,255,255,.055)),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 40%,transparent),0 0 24px -8px color-mix(in srgb,var(--dk) 75%,transparent)}
+.btab.on::after{content:'';position:absolute;left:22%;right:22%;bottom:-4px;height:6px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--dk) 80%,#fff),transparent);opacity:.55;pointer-events:none}
+.bfav{position:relative;flex:none;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:hsl(var(--h,210) 55% 45% / .22);color:hsl(var(--h,210) 85% 84%)}
+.bfav img{width:16px;height:16px;object-fit:contain;border-radius:3px}.bfav b{font:600 10.5px Bahnschrift,sans-serif}.bfav svg{width:13px;height:13px;stroke-width:1.5}
+.btab.busy .bfav::before{content:'';position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,color-mix(in srgb,var(--dk) 85%,#fff) 100%);-webkit-mask:radial-gradient(closest-side,transparent 72%,#000 76%);mask:radial-gradient(closest-side,transparent 72%,#000 76%);animation:bspin .9s steps(14) infinite}
+@keyframes bspin{to{transform:rotate(1turn)}}
+.btab.asleep .btt,.btab.asleep .bfav{opacity:.6}
+.btt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;font:calc(12.5px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}
+.bx,.bsnd{flex:none;width:22px;height:22px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:none;color:var(--dim);cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+.bx{opacity:0}.btab:hover .bx,.btab.on .bx{opacity:1}.bx:hover{background:rgba(255,90,80,.22);color:#fff}.bx svg,.bsnd svg{width:12px;height:12px;stroke-width:1.6}
+.bsnd[hidden]{display:none}.bsnd:hover{background:rgba(255,255,255,.08);color:var(--text)}.btab.sound .bsnd{color:color-mix(in srgb,var(--dk) 55%,#fff)}
+.btabs.many .btab{flex-basis:150px}
+.btabs.lots .btab:not(.on){flex:0 1 40px;min-width:34px;padding:0;justify-content:center}.btabs.lots .btab:not(.on) :is(.btt,.bx){display:none}
+.bnew{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer;transition:background .2s,color .2s,box-shadow .25s}
+.bnew svg{width:15px;height:15px;stroke-width:1.5}.bnew:hover{background:rgba(255,255,255,.07);color:var(--text);box-shadow:0 0 18px -6px color-mix(in srgb,var(--dk) 70%,transparent)}
+
+/* ---- the address bar's row */
+.dockpane .bbar{position:absolute;display:flex;align-items:center;gap:3px;transition:left var(--dms) var(--de),top var(--dms) var(--de),width var(--dms) var(--de)}
+.bb{flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+.bb svg{width:16px;height:16px;stroke-width:1.5}.bb:hover:not(:disabled){background:rgba(255,255,255,.07);color:var(--text)}.bb:disabled{opacity:.28;cursor:default}
+.bb[hidden],.bzoom[hidden],.bdlb[hidden],.bshield[hidden]{display:none}
+.baddr{flex:1;min-width:140px;height:34px;box-sizing:border-box;display:flex;align-items:center;gap:7px;margin-left:4px;padding:0 4px 0 11px;border-radius:12px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.065);cursor:text;transition:background .25s,box-shadow .3s}
+.baddr:hover{background:rgba(255,255,255,.05)}
+.baddr:focus-within{background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 60%,transparent),0 0 28px -6px color-mix(in srgb,var(--dk) 55%,transparent)}
+.burl{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--text);font:calc(13.5px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif;padding:0}
+.burl::placeholder{color:var(--dim)}.burl::selection{background:color-mix(in srgb,var(--dk) 45%,transparent);color:#fff}
+.block{flex:none;display:flex;align-items:center;gap:6px;white-space:nowrap;font:calc(11.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em}
+.block svg{width:14px;height:14px;stroke-width:1.5}
+.block.https{color:#86f2c6;filter:drop-shadow(0 0 5px rgba(53,211,153,.55))}
+.block.http,.block.bad{height:22px;padding:0 9px 0 7px;border-radius:99px}
+.block.http{color:#ffd28a;background:rgba(255,176,60,.1);box-shadow:inset 0 0 0 1px rgba(255,190,90,.28),0 0 16px -6px rgba(255,170,60,.65)}
+.block.bad{color:#ffb4a8;background:rgba(255,90,80,.12);box-shadow:inset 0 0 0 1px rgba(255,120,110,.35),0 0 18px -6px rgba(255,90,80,.7)}
+.block.none,.block.local,.block.file{display:none}
+.bstar{width:28px;height:28px;border-radius:9px;color:var(--dim)}
+.bstar.on{color:#ffd27a;filter:drop-shadow(0 0 6px rgba(255,200,90,.65))}.bstar.on svg{fill:currentColor}
+.bshield{flex:none;height:26px;min-width:28px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;border:0;border-radius:9px;background:none;color:var(--dim);cursor:pointer;transition:background .2s,color .25s,box-shadow .3s}
+.bshield svg{width:15px;height:15px;stroke-width:1.5}.bshield:hover{background:rgba(255,255,255,.07)}
+.bshield.on{color:color-mix(in srgb,var(--dk) 60%,#fff)}.bshield.on svg{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--dk) 80%,transparent))}.bshield.on:has(.bcount:not(:empty)){padding:0 9px 0 7px;background:color-mix(in srgb,var(--dk) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 30%,transparent)}
+.bshield:not(.on) svg{opacity:.55}
+.bcount{font:600 calc(11.5px*var(--z,1)) Bahnschrift,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}.bcount:empty{display:none}
+.bzoom{flex:none;height:26px;margin-left:4px;padding:0 10px;border:0;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:var(--soft);font:calc(11.5px*var(--z,1)) Bahnschrift,sans-serif;cursor:pointer}.bzoom:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.bfind{flex:0 1 320px;min-width:200px;height:34px;box-sizing:border-box;display:flex;align-items:center;gap:4px;margin-left:4px;padding:0 3px 0 10px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 50%,transparent),0 0 24px -8px color-mix(in srgb,var(--dk) 60%,transparent);animation:bin .25s var(--de)}
+.bfind[hidden]{display:none}.bfind>svg{flex:none;width:14px;height:14px;stroke-width:1.5;color:var(--dim)}
+.bfin{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--text);font:calc(13px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}.bfin::placeholder{color:var(--dim)}
+.bfcount{flex:none;color:var(--dim);font:calc(11.5px*var(--z,1)) Bahnschrift,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.bfcount.none{color:#ffb08a}
+.bfind .bb{width:26px;height:26px;border-radius:8px}.bfind .bb svg{width:13px;height:13px}
+.bdlb{position:relative;flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer;transition:background .2s,color .2s}
+.bdlb svg{width:16px;height:16px;stroke-width:1.5}.bdlb:hover,.bdlb.on{background:rgba(255,255,255,.07);color:var(--text)}
+.bdlring{position:absolute;inset:2px;border-radius:50%;opacity:0;background:conic-gradient(color-mix(in srgb,var(--dk) 80%,#fff) calc(var(--p,0) * 360deg),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 88%);mask:radial-gradient(closest-side,transparent 84%,#000 88%);transition:opacity .3s}
+.bdlb.going .bdlring{opacity:1}.bdlb.going{color:color-mix(in srgb,var(--dk) 60%,#fff)}
+@keyframes bin{from{opacity:0;transform:translateY(-3px)}}
+
+/* ---- Tiffany's confirm card: amber, warm, unmissable, over the address row */
+.bcard{position:absolute;inset:0;z-index:2;display:flex;align-items:center;gap:12px;padding:0 4px 0 14px;border-radius:12px;background:linear-gradient(90deg,rgba(255,164,60,.2),rgba(255,164,60,.07) 70%,rgba(255,164,60,.12));box-shadow:inset 0 0 0 1px rgba(255,196,110,.45),0 0 36px -6px rgba(255,160,50,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:bin .3s var(--de)}
+.bcard[hidden]{display:none}
+.bbar.asking>:not(.bcard){opacity:0;pointer-events:none;transition:opacity .2s}
+.bcorb{flex:none;width:12px;height:3px;border-radius:2px;background:#ffc46e;box-shadow:0 0 10px #ffb347,0 0 22px rgba(255,170,60,.7);animation:bglow 1.8s steps(27) infinite}
+@keyframes bglow{50%{opacity:.5;box-shadow:0 0 4px #ffb347}}
+.bctext{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.bctext b{font:600 calc(13px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em;color:#fff2de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bctext span{font:calc(11.5px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif;color:#e9c89a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.byes,.bno{flex:none;height:28px;padding:0 14px;border:0;border-radius:9px;font:600 calc(12.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em;cursor:pointer;transition:filter .2s,box-shadow .25s,background .2s}
+.byes{color:#1d0f00;background:linear-gradient(180deg,#ffd08a,#ffa244);box-shadow:0 0 22px -4px rgba(255,170,60,.85)}.byes:hover{filter:brightness(1.08)}
+.bno{color:var(--text);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}.bno:hover{background:rgba(255,255,255,.11)}
+.byes:focus-visible,.bno:focus-visible{outline:0;box-shadow:0 0 0 2px rgba(255,214,150,.9),0 0 22px -2px rgba(255,170,60,.8)}
+
+/* ---- the start view: a new tab is no page at all, only this */
+.bstart{position:absolute;inset:0;overflow:auto;background:radial-gradient(90% 55% at 50% -8%,color-mix(in srgb,var(--dk) 16%,transparent),transparent 70%),#030405;animation:bfade .35s var(--de)}
+.bstart[hidden],.bsug[hidden]{display:none}
+@keyframes bfade{from{opacity:0}}
+.bsin{box-sizing:border-box;width:min(780px,92%);margin:0 auto;padding:clamp(28px,9vh,110px) 0 40px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.bsmark{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.12),rgba(255,255,255,.02) 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 0 48px -6px color-mix(in srgb,var(--dk) 75%,transparent)}
+.bsmark svg{width:30px;height:30px;stroke:color-mix(in srgb,var(--dk) 50%,#fff);stroke-width:1.3;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--dk) 80%,transparent))}
+.bstart h2{margin:6px 0 0;font:300 calc(27px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.05em;color:var(--text)}
+.bhint{margin:-6px 0 10px;color:var(--dim);font:calc(12.5px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}
+.btiles{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px}.btiles[hidden],.bmarks[hidden],.bbring[hidden]{display:none}
+.btile{height:98px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 8px;border:0;border-radius:16px;background:rgba(255,255,255,.028);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);color:var(--soft);cursor:pointer;transition:transform .3s var(--de),background .25s,box-shadow .3s,color .2s}
+.btile:hover,.btile:focus-visible{outline:0;transform:translateY(-2px);color:var(--text);background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px hsl(var(--h) 70% 70% / .28),0 14px 34px -16px hsl(var(--h) 80% 55% / .75)}
+.btile i,.bchip i{display:grid;place-items:center;font-style:normal;font-family:Bahnschrift,sans-serif;font-weight:600;color:hsl(var(--h) 90% 90%);background:radial-gradient(circle at 30% 25%,hsl(var(--h) 70% 62% / .55),hsl(var(--h) 70% 40% / .16) 75%)}
+.btile i{width:40px;height:40px;border-radius:13px;font-size:17px;box-shadow:0 0 22px -6px hsl(var(--h) 80% 60% / .85)}
+.btile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:calc(12px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}
+.bmarks{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.bchip{max-width:230px;height:32px;display:flex;align-items:center;gap:8px;padding:0 13px 0 6px;border:0;border-radius:99px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);color:var(--soft);cursor:pointer;transition:background .2s,color .2s,box-shadow .25s}
+.bchip:hover,.bchip:focus-visible{outline:0;color:var(--text);background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px hsl(var(--h) 70% 70% / .25),0 0 20px -8px hsl(var(--h) 80% 60% / .8)}
+.bchip i{flex:none;width:21px;height:21px;border-radius:50%;font-size:10.5px}.bchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:calc(12px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}
+.bbring{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:18px;margin-top:10px;padding:16px 16px 16px 20px;border-radius:16px;background:linear-gradient(110deg,color-mix(in srgb,var(--dk) 12%,transparent),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 28%,transparent),0 0 40px -18px color-mix(in srgb,var(--dk) 70%,transparent)}
+.bbring>div{flex:1;display:flex;flex-direction:column;gap:3px}.bbring b{font:600 calc(13.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.03em}.bbring span{color:var(--dim);font:calc(12px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}
+.bbtn{flex:none;height:30px;padding:0 14px;border:0;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--text);font:calc(12.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em;cursor:pointer;transition:background .2s,box-shadow .25s}
+.bbtn:hover{background:rgba(255,255,255,.1)}
+.bbtn.main{background:color-mix(in srgb,var(--dk) 26%,rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 55%,transparent),0 0 20px -6px color-mix(in srgb,var(--dk) 70%,transparent)}
+.bbtn.main:hover{background:color-mix(in srgb,var(--dk) 36%,rgba(255,255,255,.05))}
+
+/* ---- the suggestions, over a frosted picture of the page */
+.bsug{position:absolute;inset:0;overflow:hidden;background:#030405}
+.bshot{position:absolute;left:-40px;top:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(24px) saturate(1.25) brightness(.5)}.bshot:not([src]){display:none}
+.bsfrost{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,4,5,.45),rgba(3,4,5,.78) 60%)}
+.bsl{position:relative;box-sizing:border-box;width:min(740px,calc(100% - 28px));margin:14px auto 0;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:16px;background:rgba(14,17,24,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 30px 80px -30px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:bin .22s var(--de)}
+.bsr{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px 0 8px;border-radius:11px;color:var(--soft);cursor:pointer;transition:background .15s}
+.bsr:hover{background:rgba(255,255,255,.04)}
+.bsr.on{color:var(--text);background:color-mix(in srgb,var(--dk) 15%,rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dk) 38%,transparent)}
+.bsr i{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.04)}.bsr i svg{width:14px;height:14px;stroke-width:1.5}
+.bsr i.k-mark{color:#ffd27a}.bsr i.k-search,.bsr i.k-go{color:color-mix(in srgb,var(--dk) 55%,#fff)}
+.bst{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:calc(13.5px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}
+.bsu{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font:calc(12px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif}
+
+/* ---- downloads, under the page */
+.dockpane .bstrip{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 4px 0 6px;border-radius:var(--hr,10px);background:rgba(255,255,255,.022);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);animation:bin .3s var(--de);transition:left var(--dms) var(--de),top var(--dms) var(--de),width var(--dms) var(--de)}
+.dockpane .bstrip[hidden]{display:none}
+.bdls{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:6px;overflow:hidden}
+.bdlit{position:relative;flex:0 1 340px;min-width:210px;height:34px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 5px 0 8px;border-radius:10px;background:rgba(255,255,255,.035);overflow:hidden}
+.bdlic{flex:none;width:22px;height:22px;display:grid;place-items:center;color:var(--soft)}.bdlic svg{width:15px;height:15px;stroke-width:1.5}
+.bdlit.done .bdlic{color:#86f2c6;filter:drop-shadow(0 0 5px rgba(53,211,153,.5))}.bdlit.going .bdlic{color:color-mix(in srgb,var(--dk) 55%,#fff)}
+.bdlt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.bdlt b{font:calc(12.5px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdlt small{color:var(--dim);font:calc(11px*var(--z,1)) Bahnschrift,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bdlit.stopped small{color:#ffb08a}
+.bdlit .bbtn{height:24px;padding:0 9px;border-radius:8px;font-size:calc(11.5px*var(--z,1))}
+.bdlbar{position:absolute;left:0;bottom:0;height:2px;width:calc(var(--p,0) * 100%);border-radius:2px;background:color-mix(in srgb,var(--dk) 75%,#fff);box-shadow:0 0 10px var(--dk);transition:width .4s linear,opacity .4s}
+.bdlit:not(.going) .bdlbar{opacity:0}
+.bstrip .bstripx{width:28px;height:28px}
+
+/* ---- what Tiffany did, at the top of her column */
+.bdid{flex:none;display:flex;flex-direction:column;max-height:40%;margin:8px 8px 0;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.022);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055)}
+.bdid[hidden]{display:none}
+.bdidh{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 12px;border:0;background:none;color:var(--soft);font:calc(12.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.04em;cursor:pointer}
+.bdidh b{font-weight:600}.bdidh small{min-width:18px;height:17px;padding:0 6px;box-sizing:border-box;border-radius:9px;font:600 10px/17px Bahnschrift,sans-serif;text-align:center;color:var(--text);background:rgba(255,255,255,.07)}.bdidh small:empty{display:none}
+.bdidh svg{width:13px;height:13px;margin-left:auto;stroke-width:1.5;transition:transform var(--dms) var(--de)}.bdid.shut .bdidh svg{transform:rotate(-90deg)}
+.bdidl{list-style:none;margin:0;padding:0 8px 8px;overflow:auto;display:flex;flex-direction:column;gap:1px}.bdid.shut .bdidl{display:none}
+.bdidl li{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:8px;font:calc(12px*var(--z,1)) 'Segoe UI Variable Text','Segoe UI',sans-serif;color:var(--soft)}
+.bdidl li i{flex:none;width:3px;height:14px;border-radius:2px;background:#35d399;box-shadow:0 0 8px rgba(53,211,153,.8)}
+.bdidl li.no i,.bdidl li.k-wait i{background:#ffb347;box-shadow:0 0 8px rgba(255,170,60,.8)}
+.bdidl li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bdidl li em{font-style:normal;color:var(--dim)}
+.bdidl li time{flex:none;color:var(--dim);font:calc(11px*var(--z,1)) Bahnschrift,sans-serif;font-variant-numeric:tabular-nums}
+.dockpane.browser .dcol .saip{min-height:0}
+
+/* ---- Settings > Browser: the import cards */
+#settings .bcardset{margin:10px 0;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+#settings .bcardset b{display:block;font:600 calc(13.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.02em;margin-bottom:4px}
+#settings .bcardset p{margin:4px 0;color:var(--soft);font-size:calc(12.5px*var(--z,1))}#settings .bcardset small{display:block;margin-top:6px;color:var(--dim)}
+#settings .bcardset p.note{color:#ffcf8a}
+#settings .bcardset.done{background:linear-gradient(110deg,rgba(53,211,153,.09),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(53,211,153,.3),0 0 30px -16px rgba(53,211,153,.7)}
+#settings .bcardset.calm{background:linear-gradient(110deg,color-mix(in srgb,var(--ga,#609cff) 10%,transparent),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ga,#609cff) 28%,transparent)}
+#settings .bcardset.warn{background:rgba(255,170,60,.07);box-shadow:inset 0 0 0 1px rgba(255,190,90,.3)}
+#settings .bexts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+#settings .bexts li{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 10px;border-radius:9px;background:rgba(255,255,255,.025)}#settings .bexts li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings .bexts .btn{padding:4px 10px}
+@media (prefers-reduced-motion:reduce){.btab,.bstart,.bsl,.bcard,.bfind,.bstrip,.btab.busy .bfav::before,.bcorb{animation:none!important;transition:none!important}}
+body.still .btab.busy .bfav::before,body.still .bcorb{animation:none}

@@ -13,6 +13,14 @@ class Voice : IDisposable {
     [DllImport("winmm.dll")] static extern int waveInStart(IntPtr h);
     [DllImport("winmm.dll")] static extern int waveInReset(IntPtr h);
     [DllImport("winmm.dll")] static extern int waveInClose(IntPtr h);
+    [DllImport("winmm.dll")] static extern uint waveInGetNumDevs();
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct CAPS { public ushort mid, pid; public uint driver; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name; public uint formats; public ushort channels, reserved; }
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int waveInGetDevCapsW(UIntPtr id, ref CAPS c, uint size);
+    /// the microphones Windows has, by name (as the setup and Settings show them)
+    public static string[] Mics() { var n = waveInGetNumDevs(); var l = new System.Collections.Generic.List<string>(); for (uint i = 0; i < n; i++) { var c = new CAPS(); if (waveInGetDevCapsW((UIntPtr)i, ref c, (uint)Marshal.SizeOf(typeof(CAPS))) == 0 && !string.IsNullOrEmpty(c.name)) l.Add(c.name); } return l.ToArray(); }
+    /// the microphone chosen by name; none (or one no longer there) means Windows' default
+    public static string Chosen;
+    static uint MicId() { if (string.IsNullOrEmpty(Chosen)) return 0xFFFFFFFF; var l = Mics(); for (int i = 0; i < l.Length; i++) if (l[i] == Chosen) return (uint)i; for (int i = 0; i < l.Length; i++) if (l[i].StartsWith(Chosen) || Chosen.StartsWith(l[i])) return (uint)i; return 0xFFFFFFFF; }
 
     readonly Action<object> say; readonly Action<string> words; readonly string folder, sample;
     readonly SpeechSynthesizer mouth = new SpeechSynthesizer(); Process ear; Thread hear; volatile bool done, speaking, told; long quietUntil;
@@ -21,10 +29,13 @@ class Voice : IDisposable {
 
     public void Start() {
         if (!File.Exists(Path.Combine(folder, "model", "encoder.onnx"))) throw new FileNotFoundException("The speech model is missing from " + folder);
-        // The listener is locked in: it may read its own folder, and may not write files, start programs or use the network code it came with.
-        var i = new ProcessStartInfo("node", "--experimental-permission --no-warnings \"--allow-fs-read=" + folder + "\\*\" \"" + Path.Combine(folder, "ear.js") + "\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, StandardOutputEncoding = new UTF8Encoding(false) };
+        // The listener is locked in: it may read its own folder and the downloaded models (data\ear-models), and may not write files, start programs or use
+        // the network code it came with. Its careful half runs in a worker thread; sherpa-onnx's own Windows build is allowed only once get-ear.cmd put it there.
+        var models = Path.Combine(Directory.GetParent(Path.GetDirectoryName(folder.TrimEnd('\\'))).FullName, "data", "ear-models");
+        var native = File.Exists(Path.Combine(folder, "node_modules", "sherpa-onnx-node", "package.json")) ? "--allow-addons " : "";
+        var i = new ProcessStartInfo("node", "--experimental-permission --no-warnings --allow-worker " + native + "\"--allow-fs-read=" + folder + "\\*\" \"--allow-fs-read=" + models + "\\*\" \"" + Path.Combine(folder, "ear.js") + "\" \"" + models + "\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, StandardOutputEncoding = new UTF8Encoding(false) };
         ear = new Process { StartInfo = i, EnableRaisingEvents = true };
-        ear.OutputDataReceived += (s, a) => { if (string.IsNullOrEmpty(a.Data) || done) return; if (a.Data.Contains("\"ready\"")) { say(new { t = "ears", ready = true }); return; } if (a.Data.StartsWith("{\"t\":\"")) words("{\"t\":\"ear\",\"w\":\"" + a.Data.Substring(6)); };
+        ear.OutputDataReceived += (s, a) => { if (string.IsNullOrEmpty(a.Data) || done) return; if (a.Data.StartsWith("{\"t\":\"ready\"")) { /* only its own ready, not you saying "ready" */ say(new { t = "ears", ready = true }); return; } if (a.Data.StartsWith("{\"t\":\"")) words("{\"t\":\"ear\",\"w\":\"" + a.Data.Substring(6)); };
         ear.Exited += (s, a) => { if (!done) Fail("Listening stopped. Turn voice on again."); };
         ear.Start(); ear.BeginOutputReadLine(); hear = new Thread(sample == null ? (ThreadStart)Mic : Sample) { IsBackground = true, Priority = ThreadPriority.AboveNormal }; hear.Start();
     }
@@ -40,7 +51,7 @@ class Voice : IDisposable {
         IntPtr h = IntPtr.Zero; var bufs = new IntPtr[COUNT]; int head = Marshal.SizeOf(typeof(HEADER)); var got = new AutoResetEvent(false);
         try {
             var f = new FORMAT { tag = 1, channels = 1, rate = 16000, bytes = 32000, align = 2, bits = 16 };
-            var r = waveInOpen(out h, 0xFFFFFFFF, ref f, got.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, 0x50000); if (r != 0) { Fail(r == 2 || r == 6 ? "No microphone was found. Plug one in or choose it in Windows sound settings." : "The microphone could not be used (" + r + "). Check Settings, Privacy, Microphone."); return; }
+            var r = waveInOpen(out h, MicId(), ref f, got.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, 0x50000); if (r != 0) { Fail(r == 2 || r == 6 ? "No microphone was found. Plug one in or choose it in Windows sound settings." : "The microphone could not be used (" + r + "). Check Settings, Privacy, Microphone."); return; }
             for (int k = 0; k < COUNT; k++) { bufs[k] = Marshal.AllocHGlobal(head + SIZE); Marshal.StructureToPtr(new HEADER { data = bufs[k] + head, size = SIZE }, bufs[k], false); waveInPrepareHeader(h, bufs[k], head); waveInAddBuffer(h, bufs[k], head); }
             waveInStart(h); var b = new byte[SIZE]; int next = 0, idle = 0;
             while (!done) {
@@ -52,7 +63,17 @@ class Voice : IDisposable {
     }
     void Sample() { try { var a = File.ReadAllBytes(sample); var b = new byte[SIZE]; var w = Stopwatch.StartNew(); long n = 0; Thread.Sleep(2500); w.Restart(); while (!done) { int at = 44 + (int)Math.Min(int.MaxValue - 9999, n * SIZE), len = Math.Min(SIZE, a.Length - at); Array.Clear(b, 0, SIZE); if (len > 0) Array.Copy(a, at, b, 0, len); Give(b, SIZE); n++; var due = n * 40 - w.ElapsedMilliseconds; if (due > 0) Thread.Sleep((int)due); } } catch (Exception x) { Fail(x.Message); } }
 
-    public void Speak(string text) { if (string.IsNullOrWhiteSpace(text)) return; mouth.SpeakAsyncCancelAll(); speaking = true; mouth.SpeakAsync(text.Length > 300 ? text.Substring(0, 300) : text); }
+    /// name: one of Windows' voices (Settings, Her voice), or null for the usual one. rate: -10 to 10, from her speed.
+    public void Speak(string text, string name = null, int rate = 1) { if (string.IsNullOrWhiteSpace(text)) return; mouth.SpeakAsyncCancelAll(); Pick(mouth, name, rate); speaking = true; mouth.SpeakAsync(text.Length > 300 ? text.Substring(0, 300) : text); }
     public void Hush() { mouth.SpeakAsyncCancelAll(); speaking = false; }
+    /// her own voice (Kokoro) plays in the page: while it does, the microphone hears silence, as it does for Windows' voice
+    public void Quiet(bool on) { speaking = on; if (!on) quietUntil = DateTime.UtcNow.AddMilliseconds(300).Ticks; }
+    /// the voices Windows has, by name, for Settings
+    public static string[] Voices() { var l = new System.Collections.Generic.List<string>(); try { using (var s = new SpeechSynthesizer()) foreach (var v in s.GetInstalledVoices()) if (v.Enabled) l.Add(v.VoiceInfo.Name); } catch { } return l.ToArray(); }
+    static void Pick(SpeechSynthesizer s, string name, int rate) { s.Rate = Math.Max(-10, Math.Min(10, rate)); if (string.IsNullOrEmpty(name)) return; try { if (s.Voice == null || s.Voice.Name != name) s.SelectVoice(name); } catch { } }
+    /// with voice control off there is no listener, but Settings can still play a voice to hear it (Preview)
+    static SpeechSynthesizer lone;
+    public static void Alone(string text, string name, int rate) { if (string.IsNullOrWhiteSpace(text)) return; if (lone == null) lone = new SpeechSynthesizer(); lone.SpeakAsyncCancelAll(); Pick(lone, name, rate); lone.SpeakAsync(text.Length > 300 ? text.Substring(0, 300) : text); }
+    public static void HushAlone() { if (lone != null) lone.SpeakAsyncCancelAll(); }
     public void Dispose() { done = true; try { mouth.SpeakAsyncCancelAll(); mouth.Dispose(); } catch { } try { if (hear != null && hear != Thread.CurrentThread) hear.Join(1500); } catch { } try { if (ear != null) { ear.StandardInput.Close(); if (!ear.WaitForExit(1500)) ear.Kill(); ear.Dispose(); } } catch { } }
 }

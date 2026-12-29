@@ -11,7 +11,7 @@ readline.createInterface({ input: process.stdin }).on('line', async l => {
     if (m.method === 'initialize') return out({ id: m.id, result: { protocolVersion: m.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'team', version: '1.0.0' } } })
     if (m.method === 'ping') return out({ id: m.id, result: {} })
     if (m.method === 'tools/list') { const l = (await ask({ list: true })).tools ?? []; return out({ id: m.id, result: { tools: l.map(({ function: f }) => ({ name: f.name, description: f.description, inputSchema: f.parameters })) } }) }
-    if (m.method === 'tools/call') { const r = await ask({ ...m.params.arguments, call: m.params.name }); return out({ id: m.id, result: { content: [{ type: 'text', text: String(r.text ?? '') }], isError: !!r.bad } }) }
+    if (m.method === 'tools/call') { const r = await ask({ ...m.params.arguments, call: m.params.name }); return out({ id: m.id, result: { content: [{ type: 'text', text: String(r.text ?? '') }, ...(r.image ? [{ type: 'image', data: r.image.data ?? r.image, mimeType: r.image.type ?? 'image/png' }] : []) /* studio: a tool may answer with a picture */], isError: !!r.bad } }) }
     out({ id: m.id, error: { code: -32601, message: 'Unknown method' } })
   } catch (e) { out({ id: m.id, error: { code: -32603, message: e.message } }) }
 }).on('close', () => process.exit(0))

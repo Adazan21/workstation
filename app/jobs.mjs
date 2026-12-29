@@ -25,6 +25,8 @@ export async function read(f, s = { at: 0, pend: {}, jobs: {} }) {
 export const coming = (s, now = Date.now()) => Object.values(s.jobs).filter(x => x.every ? now - x.made < MONTH : x.at > now)
 export const overdue = (s, since, now = Date.now()) => Object.values(s.jobs).filter(x => !x.every && x.at >= since && x.at < now - 120e3)
 
+/// was the chat itself used after a moment? Its own record in Claude's files is the truth, with the desktop's last activity as a second sign
+export function activeSince(c, file, at) { let t = 0; try { t = fs.statSync(file).mtimeMs } catch {} return Math.max(t, c.at ?? 0) > at + 60e3 }
 /// o: chats(), record(session), inApp(chat), live(chat) -> its process or null, start(chat), end(chat), late(chat, job, ask), save()
 export function keeper(o, { every = 20e3, twice = 35e3 } = {}) {
   const seen = new Map(), doubt = new Map(), known = c => seen.get(c.session)
@@ -36,7 +38,8 @@ export function keeper(o, { every = 20e3, twice = 35e3 } = {}) {
     if (c.busy) continue; const s = await look(c); if (!s || c.busy) continue
     if (c.jobs && !o.live(c)) o.start(c)
     const now = Date.now(); for (const j of overdue(s, c.jobsFrom ?? now, now)) { if ((c.jobsLate ??= []).includes(j.id)) continue; const t = doubt.get(j.id); if (!t) { doubt.set(j.id, now); continue } if (now - t < twice) continue // after sleep the scheduler gets its chance first
-      doubt.delete(j.id); c.jobsLate = [...c.jobsLate, j.id].slice(-60); o.save(c); o.late(c, j, now - j.at > LATE); if (c.busy) break }
+      doubt.delete(j.id); c.jobsLate = [...c.jobsLate, j.id].slice(-60); o.save(c); if (activeSince(c, o.record(c.session), j.at)) continue /* the chat was used after the job was due: it is not sent again */
+      o.late(c, j, now - j.at > LATE); if (c.busy) break }
   } } finally { going = false } }
   const timer = setInterval(() => tick().catch(e => console.error('jobs', e)), every); timer.unref?.()
   return { look, tick, stop: () => clearInterval(timer), due: (c, now = Date.now()) => { const s = known(c)?.s; return s ? Object.values(s.jobs).filter(x => x.every || Math.abs(x.at - now) < 20 * 60e3).sort((a, b) => a.every - b.every || a.at - b.at)[0] : null } }

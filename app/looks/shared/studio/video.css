@@ -1,0 +1,94 @@
+/* The video studio: OLED black glass, thin light edges, glows instead of dots, Bahnschrift. Nothing animates forever except the AI chip, at 15 steps a second. */
+#vstudio{--vs-v:#5b9bff;--vs-t:#f5c46a;--vs-a:#b98cff;--vs-m:#35d399;position:fixed;left:30px;top:30px;bottom:104px;width:calc(64vw - 45px);z-index:8;display:grid;grid-template-rows:auto minmax(0,1fr) minmax(210px,38%);border-radius:22px;overflow:hidden;background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);border:1px solid rgba(255,255,255,.08);box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.05);outline:none;transition:width .5s cubic-bezier(.2,.85,.2,1),box-shadow .6s;animation:vsin .45s cubic-bezier(.2,.85,.2,1)}
+#vstudio{grid-template-columns:minmax(0,1fr) auto}#vstudio>header{grid-column:1/-1}#vstudio>.vsmid{grid-column:1;grid-row:2}#vstudio>.vstl{grid-column:1;grid-row:3}#vstudio>.saip{grid-column:2;grid-row:2/4;--sai-h:var(--vs-v)} /* Tiffany's column on the right, beside the bin, preview and timeline */
+#vstudio[hidden]{display:none}#vstudio.full{width:calc(100vw - 60px);z-index:20}
+#vstudio.ai{box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 0 1px rgba(91,155,255,.35),0 0 60px rgba(91,155,255,.18),inset 0 1px 0 rgba(255,255,255,.05)}
+#vstudio.dropping{box-shadow:0 0 0 1px rgba(53,211,153,.6),0 0 70px rgba(53,211,153,.2)}
+@keyframes vsin{from{opacity:0;transform:translateY(14px) scale(.985)}}
+#vstudio header{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 18px;border-bottom:1px solid rgba(255,255,255,.06)}
+.vscube{flex:none;width:13px;height:13px;border-radius:3px;transform:rotate(45deg);background:#ff6a6a;box-shadow:0 0 14px #ff6a6a}
+.vsname{font:600 calc(17px*var(--z,1)) Bahnschrift,'Segoe UI Variable Display',sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch;cursor:text}
+.vsgap{flex:1}
+.vsb{padding:6px 12px;border-radius:9px;color:var(--soft);background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:calc(12.5px*var(--z,1));white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+.vsb:hover{color:var(--text);background:rgba(255,255,255,.08)}.vsb.main{color:#06101f;background:var(--vs-v);border-color:transparent;box-shadow:0 0 18px rgba(91,155,255,.35)}.vsb.main:hover{background:#7db0ff}
+.vsb.bad:hover{color:#ffb0b0;box-shadow:0 0 14px rgba(255,100,100,.25)}.vsb.x{padding:6px 10px}
+.vssel{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:5px 8px;color:var(--soft);font-size:calc(12.5px*var(--z,1))}.vssel option{background:#0b0d12}
+/* the AI at work: a glowing chip, and the clips it touches light up as they glide into place */
+.vschip{display:flex;align-items:center;gap:9px;padding:5px 13px 5px 11px;border-radius:99px;background:rgba(91,155,255,.12);color:#cfe0ff;font:500 calc(12.5px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.03em;box-shadow:0 0 22px rgba(91,155,255,.35),inset 0 0 0 1px rgba(91,155,255,.4)}
+.vschip[hidden]{display:none}.vschip i{width:9px;height:9px;border-radius:50%;background:#9cc3ff;box-shadow:0 0 10px #5b9bff,0 0 22px #5b9bff;animation:vsbeat 1.6s steps(24) infinite}
+@keyframes vsbeat{50%{box-shadow:0 0 4px #5b9bff,0 0 8px #5b9bff;opacity:.6}}
+.vsprog{position:relative;width:180px;height:26px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;font:calc(12px*var(--z,1)) Bahnschrift,sans-serif;color:var(--text)}
+.vsprog[hidden]{display:none}.vsprog i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,0)*100%);background:linear-gradient(90deg,rgba(91,155,255,.25),rgba(91,155,255,.6));box-shadow:0 0 16px rgba(91,155,255,.5)}.vsprog span{position:relative}
+.vsprog.done i{background:rgba(53,211,153,.45);box-shadow:0 0 16px rgba(53,211,153,.5)}.vsprog.bad i{width:100%;background:rgba(255,100,100,.3)}
+/* the middle: bin, preview, the chosen clip */
+.vsmid{display:grid;grid-template-columns:minmax(170px,19%) minmax(0,1fr) minmax(220px,23%);min-height:0;border-bottom:1px solid rgba(255,255,255,.06)}
+.vsbinbox,.vsinsp{min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.vsbinbox{border-right:1px solid rgba(255,255,255,.05)}.vsinsp{border-left:1px solid rgba(255,255,255,.05)}
+#vstudio h3{margin:0;font:600 calc(11px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.vsinsp h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);letter-spacing:.06em}
+.vshint{margin:0;color:var(--dim);font-size:calc(12px*var(--z,1))}
+.vsbin{display:flex;flex-direction:column;gap:6px}
+.vsmedia{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:9px;align-items:center;padding:5px;border-radius:10px;cursor:grab;transition:background .2s}
+.vsmedia:hover{background:rgba(255,255,255,.05)}.vsmedia b{font-weight:500;font-size:calc(12.5px*var(--z,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vsmedia small{color:var(--dim);font-size:calc(11px*var(--z,1));grid-column:2}
+.vsthumb{grid-row:1/3;grid-column:1;width:64px;height:36px;border-radius:6px;background-color:#06080c;background-position:left center;background-size:auto 100%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.vsmedia.audio .vsthumb{background-size:100% 100%;background-color:rgba(185,140,255,.12)}
+.vsempty{display:flex;flex-direction:column;gap:4px;padding:16px 4px;color:var(--dim);font-size:calc(12px*var(--z,1))}.vsempty b{color:var(--soft);font-weight:500}
+.vsprev{display:flex;flex-direction:column;min-height:0;padding:12px;gap:8px}
+.vsscreen{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);container-type:size}
+.vsvid,.vsstill{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.vsstill[hidden]{display:none}
+.vswords{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,calc(100cqh * var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778);container-type:size;pointer-events:none} /* the picture's own box, so words sit where the export puts them, tall or wide */
+.vsw{position:absolute;left:0;right:0;text-align:center;color:#fff;font-family:Bahnschrift,sans-serif;font-weight:600;text-shadow:0 0 18px rgba(91,155,255,.55),0 2px 10px rgba(0,0,0,.7)}
+.vsw.centre{top:50%;transform:translateY(-50%)}.vsw.lower{top:78%;transform:translateY(-50%)}.vsw.top{top:14%}
+.vstrans{display:flex;align-items:center;gap:12px}.vsplay{min-width:72px;text-align:center}
+.vstime{font:calc(13px*var(--z,1)) Bahnschrift,sans-serif;color:var(--soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.vsrow{display:flex;flex-wrap:wrap;gap:6px}
+.vsnum{display:flex;flex-direction:column;gap:3px;font-size:calc(11px*var(--z,1));color:var(--dim)}.vsnum input{width:74px;padding:4px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04)}
+.vsvol{display:flex;flex-direction:column;gap:4px;font-size:calc(12px*var(--z,1));color:var(--soft)}.vsvol input{accent-color:var(--vs-v)}
+.vstext{padding:7px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-family:Bahnschrift,sans-serif}
+/* the timeline */
+.vstl{display:flex;flex-direction:column;min-height:0}
+.vstltop{display:flex;align-items:center;gap:12px;padding:8px 16px 6px;font:500 calc(12px*var(--z,1)) Bahnschrift,sans-serif;color:var(--soft);letter-spacing:.05em}.vstltop small{color:var(--dim);letter-spacing:0;font-family:'Segoe UI Variable Text',sans-serif}
+.vszl{color:var(--dim)}.vszoom{width:140px;accent-color:var(--vs-v)}
+.vstlbody{flex:1;min-height:0;display:grid;grid-template-columns:74px minmax(0,1fr)}
+.vslabels{display:grid;grid-template-rows:22px repeat(4,1fr);padding-bottom:10px}.vslabels::before{content:''}
+.vslab{display:flex;align-items:center;padding-left:16px;font:calc(11px*var(--z,1)) Bahnschrift,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.vsscroll{position:relative;overflow-x:auto;overflow-y:hidden;display:grid;grid-template-rows:22px 1fr;padding-bottom:10px}
+.vsruler{position:relative;height:22px;cursor:col-resize;border-bottom:1px solid rgba(255,255,255,.05)}
+.vsruler span{position:absolute;top:4px;font:calc(10.5px*var(--z,1)) Bahnschrift,sans-serif;color:var(--dim);padding-left:4px;border-left:1px solid rgba(255,255,255,.12);line-height:14px}
+.vslanes{position:relative;display:grid;grid-template-rows:repeat(4,1fr);min-height:0}
+.vslane{position:relative;border-bottom:1px solid rgba(255,255,255,.035)}
+.vshead{position:absolute;top:0;bottom:10px;left:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7),0 0 22px rgba(91,155,255,.6);pointer-events:none;will-change:transform}
+.vsclip{--c:var(--vs-v);position:absolute;top:4px;bottom:4px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--c) 16%,#05070b);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);cursor:grab;touch-action:none;transition:box-shadow .25s,opacity .3s}
+.vsclip.title{--c:var(--vs-t)}.vsclip.audio{--c:var(--vs-a)}.vsclip.music{--c:var(--vs-m)}
+.vsclip:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 80%,transparent)}
+.vsclip.on{box-shadow:inset 0 0 0 1.5px var(--c),0 0 18px color-mix(in srgb,var(--c) 45%,transparent);z-index:2}
+.vsclip.drag{cursor:grabbing;opacity:.92;z-index:3}
+.vsclip.lit{animation:vslit 1.3s ease-out}
+@keyframes vslit{0%{box-shadow:inset 0 0 0 2px #fff,0 0 34px var(--c),0 0 70px color-mix(in srgb,var(--c) 60%,transparent)}100%{}}
+.vsclip.born{animation:vsborn .5s cubic-bezier(.2,.85,.2,1),vslit 1.3s ease-out}
+@keyframes vsborn{from{opacity:0;transform:translateY(-18px) scale(.96)}}
+.vsclip.gone{opacity:0;transition:opacity .3s}
+.vspic{position:absolute;inset:0;opacity:.55;pointer-events:none}.vspic.strip{background-size:auto 100%;background-repeat:repeat-x}.vspic.wave{background-size:100% 100%;opacity:.5}
+.vsx{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.65) 0,transparent var(--fi,0%),transparent calc(100% - var(--fo,0%)),rgba(0,0,0,.65) 100%)}
+.vsclip.xf .vsx::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--fi);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent),transparent);box-shadow:inset 1px 0 0 var(--c)}
+.vsclip b{position:relative;display:block;padding:5px 9px 0;font-weight:500;font-size:calc(12px*var(--z,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px #000;pointer-events:none}
+.vsclip small{position:relative;display:block;padding:0 9px;font:calc(10.5px*var(--z,1)) Bahnschrift,sans-serif;color:rgba(255,255,255,.65);white-space:nowrap;text-shadow:0 1px 4px #000;pointer-events:none}
+.vsclip .vsl,.vsclip .vsr{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize}.vsclip .vsl{left:0}.vsclip .vsr{right:0}
+.vsclip:hover .vsl,.vsclip:hover .vsr{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 50%,transparent),transparent)}.vsclip:hover .vsr{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){#vstudio,.vsclip.born,.vsclip.lit,.vschip i{animation:none}}
+/* paper edit: the start box, the team's line, who made each clip (a coloured tag), the empty slots still being drawn, and titles over captions on the title track */
+.vsb.paper{color:#ffe7a3;border-color:rgba(255,209,102,.3);background:rgba(255,209,102,.08)}.vsb.paper:hover{background:rgba(255,209,102,.16);color:#fff3cc}
+.vspaper{position:absolute;top:60px;right:150px;z-index:9;width:min(440px,70%);display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:16px;background:rgba(10,14,24,.96);border:1px solid rgba(255,209,102,.25);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 40px rgba(255,209,102,.08);animation:vsin .25s ease-out}.vspaper[hidden]{display:none}.vspaper h3{color:#ffe7a3!important}.vspaper .vstext{font-size:calc(14px*var(--z,1))}
+.vscrew{display:flex;gap:6px;min-width:0;overflow:hidden;flex-wrap:nowrap}.vscrew[hidden]{display:none}
+.vscm{display:flex;align-items:center;gap:6px;min-width:0;max-width:240px;padding:3px 10px 3px 8px;border-radius:99px;background:color-mix(in srgb,var(--tag) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tag) 35%,transparent);letter-spacing:0}
+.vscm i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tag);opacity:.5}.vscm.on i{opacity:1;box-shadow:0 0 8px var(--tag);animation:vsbeat 1.6s steps(24) infinite}.vscm.bad i{background:#ff7a7a;opacity:1}
+.vscm b{flex:none;font-weight:600;color:var(--tag)}.vscm small{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:calc(11px*var(--z,1)) 'Segoe UI Variable Text',sans-serif}
+.vstag{display:none;position:absolute;right:5px;bottom:4px;padding:0 6px;border-radius:5px;background:var(--tag);color:#0b0f19;font:600 calc(9.5px*var(--z,1))/15px Bahnschrift,sans-serif;font-style:normal;letter-spacing:.03em;pointer-events:none;box-shadow:0 0 10px color-mix(in srgb,var(--tag) 40%,transparent)}.vsclip.by .vstag{display:block}
+.vsclip.by{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent),inset 0 -2px 0 var(--tag)}
+.vsclip.title.r0{bottom:calc(50% + 1px)}.vsclip.title.r1{top:calc(50% + 1px)}.vsclip.r0 b,.vsclip.r1 b{padding-top:2px;font-size:calc(11px*var(--z,1))}.vsclip.r0 small,.vsclip.r1 small{display:none}
+.vsslot{position:absolute;top:4px;bottom:4px;border-radius:8px;border:1.5px dashed color-mix(in srgb,var(--tag) 55%,transparent);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tag) 7%,transparent) 0 8px,transparent 8px 16px);pointer-events:none;overflow:hidden}
+.vsslot b{display:block;padding:5px 9px 0;font:500 calc(12px*var(--z,1)) Bahnschrift,sans-serif;color:var(--tag)}.vsslot small{display:block;padding:0 9px;font:calc(10.5px*var(--z,1)) Bahnschrift,sans-serif;color:var(--soft);white-space:nowrap}
+.vsslot.drawing{border-style:solid;animation:vsslot 1.4s steps(14) infinite}@keyframes vsslot{50%{background-color:color-mix(in srgb,var(--tag) 12%,transparent)}}
+.vsw.ptitle{left:5%;right:5%;font-family:'Bahnschrift Condensed',Bahnschrift,sans-serif;font-weight:700;font-stretch:condensed;line-height:1.02;color:#f7f2e7;text-shadow:0 .06em .05em rgba(2,6,16,.6)}.vsw .pk{display:inline-block;padding:0 .12em;background:#f7c948;color:#13213b;transform:rotate(-2deg);text-shadow:none;box-shadow:0 .06em .08em rgba(2,6,16,.5)}
+.vsw.pcap{left:7%;right:7%;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.8)}.vsw.pcap .on{color:#ffd23f}
+@media (prefers-reduced-motion:reduce){.vsslot.drawing,.vscm.on i,.vspaper{animation:none}}

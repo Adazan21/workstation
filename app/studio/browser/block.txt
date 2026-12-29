@@ -1,0 +1,155 @@
+# The desktop browser's blocker (src/Browser.cs, Blocker): the big ad and tracking networks, kept short and careful on purpose.
+# One rule a line:
+#   example.com            that host and everything under it (ads.example.com too)
+#   example.com/path       only paths that start so on that host (a * stands for one part of the path)
+#   example.com =name      script requests there get a tiny stand-in that does nothing (so a page waiting for it carries on)
+# Never blocked, whatever this says: the page you asked for, requests within that page's own site, and anything while its shield is off.
+# Left out on purpose, so sign-ins, payments and videos keep working: social sign-in kits (Google, Apple, Facebook Login, X),
+# reCAPTCHA, hCaptcha and Cloudflare checks, fraud and bot protection, video players and their ad kits (IMA), consent banners, chat and
+# support widgets, error reporting, and the sites' own content networks.
+
+# ---- ads
+doubleclick.net
+googlesyndication.com
+googleadservices.com
+adservice.google.com
+googletagservices.com
+amazon-adsystem.com
+adnxs.com
+adnxs-simple.com
+adsrvr.org
+criteo.com
+criteo.net
+taboola.com
+outbrain.com
+zemanta.com
+pubmatic.com
+rubiconproject.com
+openx.net
+casalemedia.com
+indexww.com
+smartadserver.com
+adform.net
+yieldmo.com
+sharethrough.com
+triplelift.com
+3lift.com
+media.net
+contextweb.com
+bidswitch.net
+adroll.com
+gumgum.com
+teads.tv
+lijit.com
+sovrn.com
+33across.com
+spotxchange.com
+spotx.tv
+springserve.com
+serving-sys.com
+flashtalking.com
+mathtag.com
+sonobi.com
+yieldlab.net
+adition.com
+smaato.net
+inmobi.com
+adcolony.com
+zedo.com
+revcontent.com
+mgid.com
+propellerads.com
+popads.net
+popcash.net
+adsterra.com
+exoclick.com
+trafficjunky.net
+juicyads.com
+advertising.com
+adzerk.net
+carbonads.com
+carbonads.net
+buysellads.com
+ads.yahoo.com
+an.yandex.ru
+ads.linkedin.com
+ads-twitter.com
+ads.pinterest.com
+ads.tiktok.com
+ads.reddit.com
+bat.bing.com
+moatads.com
+adsafeprotected.com
+doubleverify.com
+
+# ---- data brokers and ad matching
+rlcdn.com
+agkn.com
+krxd.net
+bluekai.com
+demdex.net
+everesttech.net
+tapad.com
+crwdcntrl.net
+exelator.com
+eyeota.net
+adsymptotic.com
+liadm.com
+id5-sync.com
+zeotap.com
+dotomi.com
+emxdgt.com
+
+# ---- analytics and tracking pixels
+google-analytics.com =ga
+analytics.google.com
+googletagmanager.com =gtm
+scorecardresearch.com
+quantserve.com
+quantcount.com
+chartbeat.com
+chartbeat.net
+hotjar.com
+hotjar.io
+mouseflow.com
+fullstory.com
+crazyegg.com
+luckyorange.com
+luckyorange.net
+inspectlet.com
+smartlook.com
+contentsquare.net
+quantummetric.com
+clarity.ms
+mixpanel.com
+mxpnl.com
+api.segment.io
+cdn.segment.com
+api.amplitude.com
+api2.amplitude.com
+cdn.amplitude.com
+heapanalytics.com
+nr-data.net
+js-agent.newrelic.com
+cloudflareinsights.com
+pixel.wp.com
+stats.wp.com
+mc.yandex.ru
+mc.yandex.com
+hm.baidu.com
+ct.pinterest.com
+tr.snapchat.com
+analytics.tiktok.com
+snap.licdn.com
+analytics.twitter.com
+static.ads-twitter.com
+alb.reddit.com
+q.quora.com
+hs-analytics.net
+munchkin.marketo.net
+logx.optimizely.com
+sp.analytics.yahoo.com
+analytics.yahoo.com
+connect.facebook.net/*/fbevents.js
+connect.facebook.net/signals/
+facebook.com/tr

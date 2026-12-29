@@ -4,7 +4,7 @@ Start it:      app\Workstation.exe  (or the Workstation shortcut on your desktop
 Quit or hide:  right-click its icon by the clock
 
 app\           the program
-  looks\jarvis      Jarvis mode: full-screen scenes that follow the cursor
+  looks\jarvis      Tiffany mode: full-screen scenes that follow the cursor
                     Every scene follows the PC: heat, fan, memory, drive space, processor threads, live jobs (readings in live.js)
   looks\workshop    Workshop mode: the miniature town
   looks\backdrop    Backdrop mode: any picture or video of yours
@@ -22,8 +22,8 @@ build*.cmd      rebuild the programs from src
 Earlier versions are kept in the git history: orbit-1, orbit-2, workshop-1, workshop-2, jarvis-1, jarvis-2, jarvis-3, jarvis-4, voice-2, voice-3, games-1, games-2, games-3, games-4, games-5, projects-1, projects-2, projects-3, projects-4, projects-5, projects-6, projects-7, glass-1, bar-1, takeover-1,
 monitors-1, backdrop-1, tuned-1, icebreaker (Columns), many-minds-1 (several AIs), black-diamond (Day), red-room (Room)
 
-Voice:         press "Voice off" in the command bar, then talk: "Jarvis, open Chrome, put it on the left and turn the
-               music down". Each part happens while you are still talking. For 9 seconds after, you need not say Jarvis.
+Voice:         press "Voice off" in the command bar, then talk: "Tiffany, open Chrome, put it on the left and turn the
+               music down". Each part happens while you are still talking. For 9 seconds after, you need not say Tiffany.
                Anything it has no command for goes to the leading AI (or a local one), which reads the screen, clicks and
                types for you. It asks out loud before sending, deleting or changing things; answer yes or no. "Stop" stops it.
                Listening stays on this PC.
@@ -34,12 +34,12 @@ Voice:         press "Voice off" in the command bar, then talk: "Jarvis, open Ch
 
 Styles:        Settings, in the command bar. ADHD mode is there too.
 
-Game mode:     press "Game mode" in the command bar, or say "Jarvis, game mode". The whole screen becomes your games: Steam, Epic,
+Game mode:     press "Game mode" in the command bar, or say "Tiffany, game mode". The whole screen becomes your games: Steam, Epic,
                Xbox, GOG and plain game folders. Point at a game and the screen turns into it. Arrow keys and controllers work too.
                All your Steam accounts are used through your one Steam. When several have a game, it asks who is playing, then
                Steam changes over by itself and starts the game. No password, as long as Steam remembers that account.
 
-In Jarvis:     game mode is the same room: the cube opens into a wall that shows the game, and closes again when you leave.
+In Tiffany:     game mode is the same room: the cube opens into a wall that shows the game, and closes again when you leave.
                From the Workshop look it still opens as a page of its own.
 Projects:      your 12 newest Claude Code sessions by name. Rename and Hide only affect this list.
                Replying to one that is open in the Claude app moves it here: its process in the app ends and the same conversation carries on
@@ -72,8 +72,8 @@ Approvals:     the menu above a desktop conversation says what Claude may do. "J
                Turn it off: Settings, "Answer Claude from here". Remove it for good: delete the "PermissionRequest" part under
                "hooks" in .claude\settings.json in your user folder. It runs app\ask-desktop.mjs.
 Tab:           fills in the grey text: an app, project, skill, command or something you asked before.
-Discord:       press "Discord" or say "Jarvis, open Discord". It opens beside the desktop, game mode or a show, with its own sign-in.
-               Closing it only hides it, so a call goes on. "Jarvis, quit Discord" closes the separate Discord app instead.
+Discord:       press "Discord" or say "Tiffany, open Discord". It opens beside the desktop, game mode or a show, with its own sign-in.
+               Closing it only hides it, so a call goes on. "Tiffany, quit Discord" closes the separate Discord app instead.
 Controller:    everything in game mode works from a controller: stick or cross to move, A play, B back, X choose who plays,
                Y search, LB and RB change list, Menu for accounts, View for the workstation. Buttons are named for PlayStation too.
 Watching:      the Watch list plays YouTube, Netflix, Disney+ and others inside the desktop, never in their own apps. Sign in to each

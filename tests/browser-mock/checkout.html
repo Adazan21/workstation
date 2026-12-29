@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkout</title><style>body{font:16px/1.5 system-ui;margin:24px} label{display:block;margin-top:8px}</style></head>
+<body>
+<h1>Your basket</h1>
+<p>Fell Walker boots, size 9: £89</p>
+<p><button id="add" type="button">Add to basket</button> <button id="proceed" type="button">Proceed to checkout</button></p>
+<form id="pay">
+<label for="em">Email</label><input id="em" type="email" name="email">
+<label for="nm">Name on card</label><input id="nm" name="ccname">
+<label for="cn">Card number</label><input id="cn" name="cardnumber" autocomplete="cc-number" inputmode="numeric">
+<label for="ex">Expiry</label><input id="ex" name="exp-date" placeholder="MM / YY">
+<label for="cvc">CVC</label><input id="cvc" name="cvc">
+<label for="pw">Create a password</label><input id="pw" type="password" name="new-password" autocomplete="new-password">
+<p><button id="po">Place order</button></p>
+</form>
+<script>
+window.__did = []
+document.addEventListener('click', e => { const b = e.target.closest('button, a, input'); if (b && b.id) window.__did.push('click ' + b.id) }, true)
+document.addEventListener('submit', e => { e.preventDefault(); window.__did.push('submit ' + e.target.id + (e.submitter ? ' by ' + e.submitter.id : '')) }, true)
+document.addEventListener('keydown', e => window.__did.push('keydown ' + (e.target.id || '?') + ' ' + e.key), true)
+</script>
+</body>
+</html>

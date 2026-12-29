@@ -1,0 +1,76 @@
+/* The first-run setup (setup.js): a slim band of glass at the bottom over the real desktop. Its frost comes from frost.js (the film at a sixth of its size), never the browser's full-size blur */
+.su{position:fixed;inset:0;z-index:2147483000;pointer-events:none;color:var(--text,#eef1f7);font:calc(15px*var(--z,1))/1.4 'Segoe UI Variable Text','Segoe UI',sans-serif;user-select:none;--su-blue:91,155,255;--su-edge:rgba(150,190,255,.24)}
+.su :where(button){font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+.su :focus-visible{outline:2px solid rgb(var(--su-blue));outline-offset:3px}
+.su-band{position:absolute;left:50%;bottom:calc(150px*var(--z,1));translate:-50% 0;width:min(900px,calc(100vw - 64px));padding:10px 22px 16px;border-radius:22px;pointer-events:auto;text-align:center;border:1px solid var(--su-edge);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),rgba(6,9,15,.84);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 40px rgba(0,0,0,.45),0 0 40px rgba(var(--su-blue),.1);transition:opacity .45s,translate .6s cubic-bezier(.2,.85,.2,1);animation:su-up .7s both cubic-bezier(.2,.85,.2,1)}
+body:not(.frost) .su-band{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),rgba(7,10,17,.92)}
+.su-band.su-bye{opacity:0;translate:-50% 18px}
+.su-top{display:flex;align-items:center;gap:12px;min-height:30px}
+.su-chip{display:flex;align-items:center;gap:8px;white-space:nowrap}.su-chip b{font:600 calc(15px*var(--z,1))/1 Bahnschrift,'Segoe UI Variable Display',sans-serif;font-stretch:87%;letter-spacing:.3px}.su-chip small{color:var(--dim,#8790a3);font-size:calc(12px*var(--z,1))}
+.su-prog{display:flex;gap:4px;margin-left:4px}.su-prog i{width:14px;height:3px;border-radius:3px;background:linear-gradient(90deg,rgb(var(--su-blue)) calc(var(--k,0)*100%),rgba(255,255,255,.16) 0)}.su-prog i.su-on{box-shadow:0 0 8px rgba(var(--su-blue),.6)}.su-prog i.su-done{background:rgba(var(--su-blue),.5)}
+.su-nav{display:flex;gap:2px;margin-left:auto}
+.su-ghost{padding:5px 11px;border-radius:9px;color:var(--soft,#b6bdcc);font-size:calc(13px*var(--z,1));transition:background .2s,color .2s}.su-ghost:hover{background:rgba(255,255,255,.08);color:var(--text,#eef1f7)}.su-ghost:disabled{opacity:.3;cursor:default;background:none}
+.su-out.sure{color:#f5b44a;background:rgba(245,180,74,.14)}.su-out.sure::after{content:' · Esc again';opacity:.8}
+.su-ear{display:flex;align-items:center;gap:7px;min-width:0;padding:3px 11px 3px 8px;border-radius:999px;border:1px solid rgba(53,211,153,.4);background:rgba(53,211,153,.08);font-size:calc(12.5px*var(--z,1))}
+.su-ear i{width:8px;height:8px;border-radius:50%;background:#35d399;box-shadow:0 0 8px #35d399,0 0 18px rgba(53,211,153,.8)}.su-ear span{color:#9ff0cf;font-weight:600}
+.su-ear q{quotes:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:0;opacity:0;transition:max-width .4s,opacity .3s}.su-ear.got q{max-width:260px;opacity:1}
+.su-say{margin:6px auto 0;max-width:780px;font:500 calc(23px*var(--z,1))/1.3 'Segoe UI Variable Display','Segoe UI',sans-serif;min-height:1.3em;text-wrap:balance;text-shadow:0 1px 18px rgba(0,0,0,.6)}
+.su-say span{opacity:.18;transition:opacity .25s,text-shadow .4s}.su-say span.on{opacity:1;text-shadow:0 0 18px rgba(var(--su-blue),.35)}
+.su-choices{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.su-pick{display:inline-flex;align-items:baseline;gap:7px;padding:9px 20px;border-radius:999px;border:1px solid rgba(150,190,255,.26);background:rgba(255,255,255,.04);font-size:calc(16.5px*var(--z,1));font-weight:600;transition:border-color .2s,background .2s,box-shadow .25s,scale .25s cubic-bezier(.2,.85,.2,1),opacity .3s}
+.su-pick small{font-size:calc(11.5px*var(--z,1));font-weight:500;color:var(--soft,#b6bdcc);opacity:.8}
+.su-pick.sel{border-color:rgb(var(--su-blue));background:rgba(var(--su-blue),.16);box-shadow:0 0 24px rgba(var(--su-blue),.38),inset 0 0 12px rgba(var(--su-blue),.15)}.su-pick:hover{background:rgba(var(--su-blue),.22)}
+.su-pick.picked{border-color:#35d399;background:rgba(53,211,153,.2);box-shadow:0 0 28px rgba(53,211,153,.45);scale:1.06}.su-choices:has(.picked) .su-pick:not(.picked){opacity:.35}
+.su-go{padding:10px 32px;font-size:calc(18px*var(--z,1))}
+.su-band.su-hello .su-nav .su-ghost:not(.su-out){visibility:hidden}
+.su [hidden]{display:none!important}
+@keyframes su-up{from{opacity:0;translate:-50% 22px}}
+/* Tiffany's cubes build a part (builder.js): it waits hidden while they fly, then solidifies under them, its glow settling. scale leaves the part's own transform alone */
+.su-build{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147482000}
+.su-wait{visibility:hidden!important;opacity:0!important}
+.su-solid{animation:su-solid .6s both cubic-bezier(.2,.85,.2,1)}@keyframes su-solid{0%{opacity:0;scale:.97;filter:brightness(2.2) drop-shadow(0 0 18px rgba(91,155,255,.9))}60%{opacity:1}100%{opacity:1;scale:1;filter:none}}
+.su-fade{animation:su-fade .25s both linear}@keyframes su-fade{from{opacity:0}}
+/* a key on the bar, or the answer you took, lights up while she talks about it */
+.su-hi{animation:su-hi 1s 3 ease-in-out}@keyframes su-hi{50%{filter:brightness(1.9) drop-shadow(0 0 14px rgba(91,155,255,.95));scale:1.08}}
+body.still .su *,body.still .su-hi{animation:none!important;transition:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+@media (prefers-reduced-motion:reduce){.su *,.su-hi{animation:none!important;transition:none!important;-webkit-mask-image:none!important;mask-image:none!important}}
+/* your PC, once: a small card of four readings she builds above the band */
+.su-spec{position:absolute;left:50%;translate:-50% 0;pointer-events:none;padding:12px 18px 14px;border-radius:18px;border:1px solid var(--su-edge);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),rgba(6,9,15,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 34px rgba(var(--su-blue),.14);text-align:left}
+.su-spec-h{display:block;font:600 calc(12px*var(--z,1))/1 Bahnschrift,'Segoe UI Variable Display',sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:rgba(170,200,255,.8);margin-bottom:9px}
+.su-specs{display:flex;flex-wrap:wrap;gap:8px;max-width:min(860px,calc(100vw - 80px))}
+.su-chipx{display:flex;flex-direction:column;gap:2px;padding:7px 13px;border-radius:12px;background:rgba(var(--su-blue),.08);border:1px solid rgba(150,190,255,.18)}.su-chipx small{font-size:calc(11px*var(--z,1));color:var(--dim,#8790a3)}.su-chipx b{font-size:calc(14.5px*var(--z,1));font-weight:600;white-space:nowrap}
+/* her suggestion: a small tag on the answer, nothing more */
+.su-pick .su-rec{color:#9ff0cf;opacity:1;font-weight:600}
+/* the apps she found (connect.js): real icons in a loose arc round her, each in a frame of small cubes; hover or focus lifts one and shows Connect */
+.su-found{position:absolute;inset:0;pointer-events:none}
+.su-app{position:absolute;left:0;top:0;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;scale:calc(var(--z,1));transition:scale .3s cubic-bezier(.2,.85,.2,1),filter .3s;filter:brightness(.86)}
+.su-tile{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:18px;background:radial-gradient(circle at 50% 35%,rgba(91,155,255,.22),rgba(6,10,18,.8) 70%);box-shadow:0 0 24px rgba(91,155,255,.25),inset 0 1px 0 rgba(255,255,255,.15)}
+.su-tile::before{content:'';position:absolute;inset:-5px;border-radius:21px;padding:3px;background:repeating-linear-gradient(90deg,rgba(130,185,255,.85) 0 6px,transparent 6px 9px),repeating-linear-gradient(0deg,rgba(130,185,255,.85) 0 6px,transparent 6px 9px);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55}
+.su-tile img{border-radius:12px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+.su-mono{display:grid;place-items:center;border-radius:14px;background:linear-gradient(160deg,#3d6fd1,#1d3577);font-weight:700;color:#e8f0ff}
+.su-name{font-size:calc(13px*var(--z,1));font-weight:600;text-shadow:0 1px 10px #000;opacity:0;translate:0 -4px;transition:opacity .25s,translate .25s;white-space:nowrap}
+.su-note{font-size:calc(11px*var(--z,1));color:var(--soft,#b6bdcc);margin-top:-4px;opacity:0;transition:opacity .25s;white-space:nowrap}
+.su-go2{padding:5px 14px;border-radius:999px;background:rgba(91,155,255,.25);border:1px solid rgba(130,185,255,.7);box-shadow:0 0 18px rgba(91,155,255,.5);font-size:calc(12.5px*var(--z,1));font-weight:600;white-space:nowrap;opacity:0;translate:0 -6px;transition:opacity .25s,translate .25s}
+.su-app:is(:hover,:focus-visible){scale:calc(var(--z,1)*1.16);filter:brightness(1.15);z-index:5}.su-app:is(:hover,:focus-visible) :is(.su-name,.su-note,.su-go2){opacity:1;translate:0 0}
+.su-app.won{filter:none}.su-app.won .su-tile{box-shadow:0 0 30px rgba(53,211,153,.45),inset 0 1px 0 rgba(255,255,255,.2)}.su-app.won .su-tile::before{background:repeating-linear-gradient(90deg,rgba(80,230,170,.9) 0 6px,transparent 6px 9px),repeating-linear-gradient(0deg,rgba(80,230,170,.9) 0 6px,transparent 6px 9px);opacity:.8}.su-app.won .su-go2{background:rgba(53,211,153,.22);border-color:rgba(80,230,170,.8);box-shadow:0 0 18px rgba(53,211,153,.45)}
+.su-tick{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;border-radius:50%;background:#35d399;box-shadow:0 0 12px #35d399}.su-tick::after{content:'';position:absolute;left:7px;top:4px;width:5px;height:10px;border:solid #04110b;border-width:0 2.5px 2.5px 0;rotate:45deg}
+.su-app.wait .su-go2{opacity:1;translate:0 0;animation:su-hi 1.4s infinite ease-in-out}
+.su-orb{position:absolute;left:0;top:0;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:rgba(6,10,18,.75);box-shadow:0 0 16px rgba(53,211,153,.5),inset 0 0 0 1px rgba(80,230,170,.6);pointer-events:none}.su-orb img{width:26px;height:26px;border-radius:6px}.su-orb .su-mono{width:26px!important;height:26px!important;font-size:13px!important;border-radius:6px}
+.su-meter{position:absolute;overflow:visible;pointer-events:none}.su-meter path{fill:none;stroke:rgba(150,190,255,.16);stroke-width:4;stroke-linecap:round;transition:stroke .5s}.su-meter path.on{stroke:#35d399;filter:drop-shadow(0 0 6px rgba(53,211,153,.9))}
+.su-meter-l{position:absolute;font:600 calc(13px*var(--z,1))/1 Bahnschrift,'Segoe UI Variable Display',sans-serif;letter-spacing:.4px;color:#9ff0cf;text-shadow:0 0 12px rgba(53,211,153,.6);white-space:nowrap}
+body.still .su-app,body.still .su-app *{transition:none!important;animation:none!important}
+/* her voice downloading: a slim glowing line along the bottom of the band, the setup carries on */
+.su-vbar{position:absolute;left:22px;right:22px;bottom:6px;height:2px;border-radius:2px;background:rgba(150,190,255,.14);overflow:hidden}.su-vbar::after{content:'';position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#5b9bff,#9ff0cf);box-shadow:0 0 10px rgba(91,155,255,.9);transition:transform .4s}
+/* a local model setting up: a slim line with what it is doing while the setup carries on, and Try again if it stopped */
+.su-lbar{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px auto 0;max-width:640px;font:500 calc(13px*var(--z,1))/1.2 'Segoe UI Variable Text','Segoe UI',sans-serif;color:#a9c4ee}.su-lbar[hidden]{display:none}
+.su-lbar>i{position:relative;flex:0 0 150px;height:2px;border-radius:2px;background:rgba(150,190,255,.14);overflow:hidden}.su-lbar>i::after{content:'';position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#5b9bff,#9ff0cf);box-shadow:0 0 10px rgba(91,155,255,.9);transition:transform .4s}
+.su-lbar small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.su-lbar.bad small{color:#ffb4a8}.su-lbar.bad>i::after{background:#ff8f7a;box-shadow:none}.su-lbar.ok small{color:#9ff0cf}.su-lbar .su-ghost{padding:3px 10px;border:1px solid rgba(150,190,255,.26)}
+/* what she understood from your reply, and her question when two answers were close (setup.js told, showMaybe) */
+.su-ear.told q{max-width:440px}.su-ear q b{color:#fff;font-weight:700}.su-ear q strong{color:#9ff0cf;font-weight:700}
+.su-pick.su-heard{animation:su-heard 1.6s ease-out}@keyframes su-heard{0%{box-shadow:0 0 0 0 rgba(53,211,153,.85)}100%{box-shadow:0 0 0 18px rgba(53,211,153,0)}}
+.su-maybe{margin:2px 0 8px;font-size:calc(14.5px*var(--z,1));color:var(--soft,#b6bdcc)}.su-maybe button{margin:0 2px;padding:3px 12px;border-radius:999px;border:1px solid rgba(255,210,122,.5);color:#ffe3a6;font-weight:600}
+.su-pick.su-maybe-on{border-color:rgba(255,210,122,.75);box-shadow:0 0 20px rgba(255,210,122,.3)}
+@media (prefers-reduced-motion: reduce){.su-pick.su-heard{animation:none;outline:2px solid #35d399}}
+/* something the setup opened for a sign-in (openfor.js): its Close, plain to see; and beside a docked panel (Discord), the band keeps to the desktop's own part, never under the panel */
+.su-shut{display:flex;width:fit-content;margin:10px auto 0;border-color:rgba(255,120,120,.5);background:rgba(255,90,90,.12)}.su-shut[hidden]{display:none}.su-shut::before{content:"\00d7";font-size:1.25em;line-height:1;margin-right:2px}.su-shut:hover{background:rgba(255,90,90,.24)}
+body.docked .su-band{left:calc(var(--dfree,100vw) / 2);width:min(900px,calc(var(--dfree,100vw) - 64px))}
