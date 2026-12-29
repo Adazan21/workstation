@@ -30,7 +30,7 @@ export function updater(o) {
       const exe = ['Workstation.exe', 'Hands.exe', 'Sensors.exe', 'Share.exe'].filter(f => fs.existsSync(path.join(src, f)) && fs.existsSync(path.join(o.here, f)) && !fs.readFileSync(path.join(src, f)).equals(fs.readFileSync(path.join(o.here, f))))
       fs.cpSync(src, o.here, { recursive: true, force: true, filter: f => !exe.some(e => f.endsWith(path.sep + e)) }) /* running programs can't be replaced; the new ones wait beside them */
       for (const e of exe) fs.copyFileSync(path.join(src, e), path.join(o.here, e.replace(/\.exe$/, '.new.exe')))
-      tell({ text: 'Updated to ' + mine() + '.' + (exe.length ? ' Restart Workstation to finish.' : ' The screen refreshes by itself.') }); o.toast('Workstation updated')
+      tell({ text: 'Updated to ' + mine() + '.' + (exe.some(e => e !== 'Sensors.exe') ? ' Restart Workstation to finish.' : ' The screen refreshes by itself.') /* a new Sensors.exe goes in by itself when the engine starts again (collector.mjs) */ }); o.toast('Workstation updated')
     } catch (e) { tell({ ...state, text: 'The update did not work: ' + e.message + '. Nothing was changed.', ready: true }) } finally { busy = false } }
   const timers = [setTimeout(() => { if (auto()) check() }, 20e3), setInterval(() => { if (auto()) check() }, 6 * 3600e3)]; timers.forEach(t => t.unref?.()) /* by hand (update.check) it always looks */
   return { check, apply, view: () => state, close: () => timers.forEach(clearTimeout), act: { 'update.check': check, 'update.apply': apply } }

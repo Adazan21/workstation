@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { viewer } from '../viewer.mjs'
 import { renderer } from './edge.mjs'
+import { encoderPicker, LABEL, LOOKS } from './encoders.mjs' /* which card encodes the MP4: NVIDIA, Intel or AMD, or the processor */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const nap = ms => new Promise(r => setTimeout(r, ms))
@@ -35,7 +36,7 @@ export const TOOLS = [
   T('motion_keys', "Sets keyframes: they drop onto the timeline one by one while the person watches, then the playhead runs that stretch. keys: a list of {id, prop, list: [{t, v, ease}]}; replace: true clears that property's keys first. Animatable: x, y, scale, sx, sy, rotation, opacity, fill, stroke, strokeW, w, h, r, radius, trim (0 to 1: the outline draws itself), trimStart, reveal (0 to 1: text appears by letter or word), blur, glow, glowColour, value (0 to 1: a counter counts), size, spacing. ease is how it arrives at that key: linear, in, out, inOut (default), spring, overshoot, bounce or hold.", { keys: { type: 'array', items: { type: 'object' } }, replace: { type: 'boolean' }, about: { type: 'string' } }, ['keys']),
   T('motion_preset', "Ready-made moves, built on the stage step by step. preset: typewriter (id or text: types on with a cursor), slide-up (ids or lines: each rises and fades in, staggered), pop-in (id or text: springs up from nothing), draw-on (id: its outline draws itself, then its fill), counter (to, from, prefix, suffix, decimals: a number counts up), lower-third (title, subtitle: a name strap slides in, and out at the end), logo-reveal (text: a ring draws on and the name pops in with a glow), word-pop (text: kinetic words one after another), wipe (a colour sweeps across, for a transition). Shared: at (start, seconds), dur, colour, x, y, size, font. Answers with the ids it made.", { preset: { type: 'string', enum: PRESETS }, id: { type: 'string' }, ids: { type: 'array', items: { type: 'string' } }, text: { type: 'string' }, lines: { type: 'array', items: { type: 'string' } }, title: { type: 'string' }, subtitle: { type: 'string' }, at: { type: 'number' }, dur: { type: 'number' }, colour: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, size: { type: 'number' }, font: { type: 'string' }, from: { type: 'number' }, to: { type: 'number' }, prefix: { type: 'string' }, suffix: { type: 'string' }, decimals: { type: 'number' } }, ['preset']),
   T('motion_preview_frame', 'Draws the scene at time t (seconds) as a PNG with the same renderer as the stage and the export, moves their playhead there, and gives its path so you can look at it with your Read tool.', { t: { type: 'number' } }, ['t']),
-  T('motion_export', "Renders the scene on the graphics card, with a progress bar on their screen, and waits until it is done. kind: mp4 (default, H.264 on the AMD card), webm (VP9 with a see-through background, for overlays), mov (ProRes 4444 with see-through background) or png (a numbered see-through PNG per frame, in a folder). path: where (default: their Videos folder). fps: 30 or 60.", { kind: { type: 'string', enum: ['mp4', 'webm', 'mov', 'png'] }, path: { type: 'string' }, fps: { type: 'number' } }),
+  T('motion_export', "Renders the scene on the graphics card, with a progress bar on their screen, and waits until it is done. kind: mp4 (default, H.264 on the graphics card: NVIDIA, Intel or AMD), webm (VP9 with a see-through background, for overlays), mov (ProRes 4444 with see-through background) or png (a numbered see-through PNG per frame, in a folder). path: where (default: their Videos folder). fps: 30 or 60.", { kind: { type: 'string', enum: ['mp4', 'webm', 'mov', 'png'] }, path: { type: 'string' }, fps: { type: 'number' } }),
   T('motion_to_video', "Exports the scene as an MP4 and puts it on the video studio's timeline (opening it), so it can be cut into an edit. at: where on the video timeline, in seconds (default: the end).", { at: { type: 'number' } }),
 ].map(x => (x.function.parameters.properties.about ??= { type: 'string', description: 'A few words for the caption on their screen' }, x))
 
@@ -47,7 +48,7 @@ const TYPES = ['text', 'rect', 'circle', 'line', 'path', 'image', 'video', 'grou
 export function motionStudio(o) {
   const say = o.say, toast = o.toast ?? (() => {}), track = o.track ?? (p => p), FF = o.ffmpeg ?? findFfmpeg(), PROBE = FF.replace(/ffmpeg(\.exe)?$/i, m => m.replace('ffmpeg', 'ffprobe')), PACE = o.pace ?? 520
   const DIR = path.join(o.data, 'studio', 'motion'), WORK = path.join(DIR, 'work'); fs.mkdirSync(WORK, { recursive: true })
-  const R = renderer({ dir: WORK, track, most: 2, what: 'motion renderer' })
+  const R = renderer({ dir: WORK, track, most: 2, what: 'motion renderer' }), ENC = o.encoders ?? encoderPicker({ ff: FF, data: o.data })
   let own = null, got = null
   const link = o.link ?? (async p => { own ??= viewer({ say: m => { got = m.url } }); for (let i = 0; i < 60; i++) { got = null; if (!own.show(p)) return null; if (got && !/:0\//.test(got)) return got; await nap(50) } return null })
   const urls = new Map(), url = async p => { if (!p) return null; if (!urls.has(p)) { const u = await link(p); if (u) urls.set(p, u) } return urls.get(p) ?? null }
@@ -219,7 +220,7 @@ window.frameAt = async (t, kind, alpha, scale = 1) => { await seek(t); g.setTran
   const videos = () => path.join(os.homedir(), 'Videos')
   const EXT = { mp4: '.mp4', webm: '.webm', mov: '.mov', png: '' }
   const outPath = (p, kind) => { p = String(p ?? '').trim(); if (!p) p = path.join(videos(), (P.name.replace(/[^\w\- ]+/g, '').trim() || 'motion') + (kind === 'png' ? '-frames' : EXT[kind])); if (kind !== 'png' && !p.toLowerCase().endsWith(EXT[kind])) p += EXT[kind]; return path.resolve(p) }
-  /** every frame drawn in the hidden Edge, then made a film by ffmpeg (the AMD card for MP4) */
+  /** every frame drawn in the hidden Edge, then made a film by ffmpeg (the graphics card's encoder for MP4, encoders.mjs) */
   async function render(kind = 'mp4', to, fps) {
     if (job) throw Error('An export is already running. It has to finish first.'); kind = EXT[kind] !== undefined ? kind : 'mp4'; to = outPath(to, kind); fps = num(fps, P.fps) >= 45 ? 60 : 30
     const S = JSON.parse(JSON.stringify(P)), n = Math.max(1, Math.round(S.dur * fps)), alpha = kind !== 'mp4', ext = alpha ? 'png' : 'jpg', tmp = path.join(WORK, 'frames-' + crypto.randomUUID().slice(0, 8)), t0 = Date.now(); fs.mkdirSync(tmp, { recursive: true })
@@ -227,14 +228,15 @@ window.frameAt = async (t, kind, alpha, scale = 1) => { await seek(t); g.setTran
     try {
       prog(0); let drawn = 0
       await R.turn(async () => { const tb = await R.tab(S.w, S.h, page(S)); try { for (let i = 0; i < n; i++) { fs.writeFileSync(path.join(tmp, `f${String(i).padStart(5, '0')}.${ext}`), Buffer.from(await R.evalv(tb.s, `frameAt(${r3(i / fps)}, '${alpha ? 'png' : 'jpeg'}', ${alpha})`), 'base64')); drawn++; prog(drawn / n * (kind === 'png' ? 1 : .8)) } } finally { tb.close() } })
-      const frameSecs = r3((Date.now() - t0) / 1000), inp = ['-framerate', String(fps), '-i', path.join(tmp, `f%05d.${ext}`)]; let how = ''
+      const frameSecs = r3((Date.now() - t0) / 1000), inp = ['-framerate', String(fps), '-i', path.join(tmp, `f%05d.${ext}`)]; let how = '', by = ''
       fs.mkdirSync(path.dirname(to), { recursive: true })
       if (kind === 'png') { fs.rmSync(to, { recursive: true, force: true }); fs.renameSync(tmp, to); how = 'png' }
       else { const go = v => run(FF, ['-y', ...inp, ...v, '-frames:v', String(n), to], { T: n / fps, progress: p => prog(.8 + p * .2) })
-        if (kind === 'mp4') { try { await go(['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'vbr_peak', '-b:v', S.h * S.w > 2.1e6 ? '20M' : '14M', '-maxrate', '30M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']); how = 'h264_amf' } catch (e) { await go(['-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']); how = 'libx264' } }
+        if (kind === 'mp4') { const e = await ENC.plan('h264', { ...LOOKS.motion, b: S.h * S.w > 2.1e6 ? '20M' : '14M' }), tail = ['-pix_fmt', 'yuv420p', '-movflags', '+faststart'], soft = async () => { await go([...e.sw, ...tail]); how = e.swEnc; by = LABEL.sw }
+          if (!e.hw) await soft(); else try { await go([...e.hw, ...tail]); how = e.enc; by = e.label } catch { await soft() } /* the card's encoder gave up: the processor does it */ }
         if (kind === 'webm') { await go(['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '6M', '-auto-alt-ref', '0', '-deadline', 'good', '-cpu-used', '4', '-row-mt', '1']); how = 'vp9 with alpha' }
         if (kind === 'mov') { await go(['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-vendor', 'apl0']); how = 'prores 4444' } }
-      const secs = r3((Date.now() - t0) / 1000); say({ t: 'studio.motion.progress', p: 1, done: true, to, kind, secs }); return { to, how, secs, frameSecs, frames: n, fps }
+      const secs = r3((Date.now() - t0) / 1000); say({ t: 'studio.motion.progress', p: 1, done: true, to, kind, secs }); return { to, how, by: by || LABEL.sw, secs, frameSecs, frames: n, fps }
     } catch (e) { say({ t: 'studio.motion.progress', p: 0, done: true, err: e.message, kind }); throw e } finally { job = null; fs.rm(tmp, { recursive: true, force: true }, () => {}) }
   }
 
@@ -251,7 +253,7 @@ window.frameAt = async (t, kind, alpha, scale = 1) => { await seek(t); g.setTran
         return await visible(say1(q, 'Setting keyframes…'), async () => { const r = await steps([{ keys: ks.map(x => ({ id: String(x.id), prop: String(x.prop), list: x.list ?? x.keys ?? [], replace: !!(x.replace ?? q.replace) })) }], say1(q, 'Setting keyframes…')); return { bad: !r.done.length, text: JSON.stringify({ done: r.done, failed: r.bad }) } }) }
       if (name === 'motion_preset') return await visible(say1(q, `A ${q.preset} move…`), async () => { const r = await runPreset(String(q.preset), q); return { bad: !r.done.length && !!r.bad.length, text: JSON.stringify({ made: r.ids, done: r.done.length, failed: r.bad }) } })
       if (name === 'motion_preview_frame') { open(); aiOn(true, 'Tiffany is looking at a frame…'); try { const t = clamp(num(q.t, 0), 0, P.dur), f = await frame(t); say({ t: 'studio.motion.frame', at: r3(t), path: f }); return { text: `The frame at ${t}s is ${f} (a PNG; read it to see it).` } } finally { aiOn(false) } }
-      if (name === 'motion_export') { open(); aiOn(true, 'Tiffany is exporting…'); try { const r = await render(q.kind, q.path, q.fps); toast('Exported ' + path.basename(r.to)); return { text: `Saved ${r.to} (${r.frames} frames at ${r.fps} fps, ${r.how}, took ${r.secs}s).` } } finally { aiOn(false) } }
+      if (name === 'motion_export') { open(); aiOn(true, 'Tiffany is exporting…'); try { const r = await render(q.kind, q.path, q.fps); toast('Exported ' + path.basename(r.to) + (r.how === 'png' ? '' : ' with ' + r.by)); return { text: `Saved ${r.to} (${r.frames} frames at ${r.fps} fps, ${r.how}, exported with ${r.by}, took ${r.secs}s).` } } finally { aiOn(false) } }
       if (name === 'motion_to_video') return { text: await toVideo(q.at) }
       return { bad: true, text: 'There is no such motion tool.' }
     } catch (e) { return { bad: true, text: e.message } }
@@ -268,7 +270,7 @@ window.frameAt = async (t, kind, alpha, scale = 1) => { await seek(t); g.setTran
     'studio.motion.redo': () => serial(async () => { if (!redo.length) return; undo.push(JSON.stringify(P)); P = JSON.parse(redo.pop()); yours.push('redid a change'); save(); tell({ now: true }) }),
     'studio.motion.new': ({ shape }) => serial(async () => { saveNow(); P = blank(shape !== 'tall'); undo = []; redo = []; yours = []; saveNow(); tell({ now: true }) }),
     'studio.motion.template': ({ k: k0 }) => visible('Building the ' + (TEMPLATES[k0] ?? 'template').toLowerCase() + '…', () => template(k0)).catch(e => toast(e.message)),
-    'studio.motion.export': ({ kind, fps }) => render(kind, null, fps).then(r => toast('Exported ' + path.basename(r.to))).catch(e => toast(e.message)),
+    'studio.motion.export': ({ kind, fps }) => render(kind, null, fps).then(r => toast('Exported ' + path.basename(r.to) + (r.how === 'png' ? '' : ' with ' + r.by))).catch(e => toast(e.message)),
     'studio.motion.to-video': () => toVideo().catch(e => toast(e.message)),
     'studio.motion.stop': () => { if (job?.p) try { job.p.kill() } catch {} },
   }

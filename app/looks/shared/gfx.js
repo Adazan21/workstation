@@ -8,8 +8,8 @@ export function graphics({ S, on, changed = () => {} }) {
   /* which graphics chip draws the page: a throwaway context, closed again at once */
   try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) st.renderer = 'none'; else { const x = g.getExtension('WEBGL_debug_renderer_info'); st.renderer = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); g.getExtension('WEBGL_lose_context')?.loseContext() } } catch {}
   const basic = () => st.renderer === 'none' || /SwiftShader|llvmpipe|softpipe|software|Basic Render|Microsoft Basic/i.test(st.renderer) || /Intel/i.test(st.renderer) && /\bU?HD Graphics\b/i.test(st.renderer)
-  /* a separate graphics card (GeForce, Radeon RX, Arc...) is trusted with Full and never timed, so a busy moment at start cannot turn it Light */
-  const strong = () => /RTX|GTX|Quadro|Radeon(\(TM\))? (RX|Pro|VII)|\bRX \d{3,4}|Arc\(TM\)|\bArc [AB]\d/i.test(st.renderer)
+  /* a separate graphics card (GeForce, Radeon RX, Arc A/B...) is trusted with Full and never timed, so a busy moment at start cannot turn it Light; Intel's built-in Arc graphics is timed like any other */
+  const strong = () => /RTX|GTX|Quadro|Radeon(\(TM\))? (RX|Pro|VII)|\bRX \d{3,4}|\bArc(\(TM\))? [AB]\d{3}/i.test(st.renderer)
   let probe = null; try { probe = JSON.parse(localStorage[KEY] || 'null') } catch {} if (probe && (probe.r !== st.renderer || Date.now() - probe.at > 30 * 864e5)) probe = null
   const mode = () => GFX[S.forceGfx] ? S.forceGfx /* a mode for one self-test run only */ : GFX[S.prefs?.gfx] ? S.prefs.gfx : 'auto'
   const battery = () => st.host ? !!st.host.battery : st.apiBattery

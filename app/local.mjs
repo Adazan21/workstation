@@ -30,7 +30,7 @@ export function localSetup({ data, say, team, look, lead, snap }) {
   let last = null, job = null, fake = null, regGpu = null
   // ---- this PC: the collector's readings (bytes), with Windows' own record of the graphics card when they are not in yet
   async function gpuFromWindows() {
-    if (regGpu) return regGpu; const r = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-ItemProperty 'HKLM:\\SYSTEM\\ControlSet001\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}\\0*' -ErrorAction SilentlyContinue | ForEach-Object { [string]$_.'HardwareInformation.qwMemorySize' + '|' + $_.DriverDesc }"])
+    if (regGpu) return regGpu; const r = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-ItemProperty 'HKLM:\\SYSTEM\\ControlSet001\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}\\0*' -ErrorAction SilentlyContinue | ForEach-Object { $m = $_.'HardwareInformation.qwMemorySize'; if (-not $m) { $m = $_.'HardwareInformation.MemorySize'; if ($m -is [byte[]]) { $m = [BitConverter]::ToUInt32($m, 0) } }; [string]$m + '|' + $_.DriverDesc }"])
     const best = r.out.split(/\r?\n/).map(l => l.split('|')).map(([b, n]) => ({ vram: +b || 0, name: (n ?? '').trim() })).sort((a, b) => b.vram - a.vram)[0]; return regGpu = best ?? { vram: 0, name: '' }
   }
   async function specs() {

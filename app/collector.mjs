@@ -6,6 +6,7 @@ import path from 'node:path'
 import { spawn, execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { tokens, fresh, dayKey } from './tokens.mjs'
+import { gpuFrom } from './gpus.mjs' /* the card to show, whoever made it (AMD, NVIDIA, Intel) */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ONCE = process.argv.includes('--once')
@@ -25,9 +26,12 @@ const run = (cmd, args, opts = {}) => new Promise(r => execFile(cmd, args, { tim
 // ---------- hardware ----------
 let pace = () => {}, awake = true
 let gpuRaw = null, coreTemp = null, prev = os.cpus()
-function startSensors() {
+/* an update leaves a new Sensors.new.exe beside the running one (update.mjs); it goes in here, once no Sensors.exe is running (the old one may take a moment to close). Workstation.exe does the same at its own start */
+async function swapSensors(quick, tries = 6) { const next = quick.replace(/\.exe$/i, '.new.exe'); for (let i = 0; i < tries && fs.existsSync(next); i++) { try { fs.renameSync(next, quick); return true } catch { await new Promise(r => setTimeout(r, 500)) } } return false }
+async function startSensors() {
+  const rec = process.env.WORKSTATION_SENSORS_LINES; if (rec) { for (const l of fs.readFileSync(rec, 'utf8').split(/\r?\n/)) try { gpuRaw = JSON.parse(l) } catch {} return } /* tests: a recorded line (the last one) instead of the program */
   if (process.platform !== 'win32') return
-  const quick = path.join(HERE, 'Sensors.exe'), has = fs.existsSync(quick) // the script is only a stand-in for when the program is missing
+  const quick = path.join(HERE, 'Sensors.exe'); await swapSensors(quick); const has = fs.existsSync(quick) /* the script is only a stand-in for when the program is missing */
   const p = has ? spawn(quick, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }) : spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'sensors.ps1'), '-ParentPid', String(process.pid)],
     { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
   if (has) { p.stdin.on('error', () => {}); pace = on => { try { p.stdin.write(on ? 'fast\n' : 'slow\n') } catch {} } }
@@ -50,14 +54,11 @@ function hardware() {
   const now = os.cpus()
   const cores = now.map((c, i) => { const a = prev[i]?.times ?? c.times, b = c.times; const sum = t => t.user + t.nice + t.sys + t.idle + t.irq; const total = sum(b) - sum(a); return total > 0 ? Math.round(100 * (1 - (b.idle - a.idle) / total)) : 0 })
   prev = now
-  const cards = gpuRaw?.cards ?? []
-  const main = cards.find(c => c.s[73] != null || c.s[14] != null) ?? cards[0]
-  const chip = cards.find(c => c !== main && c.s[29] != null)
-  const s = main?.s ?? {}
+  const { gpu, chip } = gpuFrom(gpuRaw, tidy) /* AMD from its driver's sensors, NVIDIA from NVML, Intel and the rest from Windows' counters */
   return {
     cpu: { name: tidy(now[0]?.model.replace(/\d+-Core Processor/, ''), 40), pct: Math.round(cores.reduce((a, b) => a + b, 0) / (cores.length || 1)), cores, coreTemp, watts: gpuRaw?.cpuWatts ?? null, socTemp: chip?.s[29] ?? null },
     mem: { used: os.totalmem() - os.freemem(), total: os.totalmem() },
-    gpu: main ? { name: tidy(main.name.replace(/^AMD /, ''), 40), pct: s[19] ?? null, edge: s[8] ?? null, hot: s[27] ?? null, vramTemp: s[9] ?? null, watts: s[73] ?? null, fanRpm: s[14] ?? null, mhz: s[1] ?? null, vramUsed: gpuRaw.vramUsed, vramTotal: gpuRaw.vramTotal } : null,
+    gpu,
     top: (gpuRaw?.top ?? []).filter(x => x?.name),
   }
 }
@@ -241,9 +242,9 @@ var slowTouched = true
 const scanIf = async () => { if (watched && !touched && Date.now() - fullAt < 120e3) return; touched = false; fullAt = Date.now(); const first = scanning; await scanAll(); if (first) slowTouched = true }
 const slowIf = async () => { if (watched && !slowTouched && Date.now() - slowAt < 30e3) return; slowTouched = false; slowAt = Date.now(); await pollSlow() }
 process.stdout.on('error', () => process.exit(0))
-startSensors()
+const sensing = startSensors().catch(() => {})
 if (ONCE) {
-  await Promise.all([scanAll(), pollBackground(), pollAuth(), pollDisks(), pollCoreTemp(), new Promise(r => setTimeout(r, 4000))]); await pollSlow()
+  await Promise.all([sensing, scanAll(), pollBackground(), pollAuth(), pollDisks(), pollCoreTemp(), new Promise(r => setTimeout(r, 4000))]); await pollSlow()
   console.log(JSON.stringify(snapshot())); if (process.argv.includes('--tokens')) console.log(JSON.stringify(tok.tell(sessions().rows.map(r => r.key)))); process.exit(0)
 }
 loop(scanIf, 45e3, 90e3); loop(() => { keep(); if (Date.now() - toldAt > 60e3) tellTokens(true) }, 15e3, 60e3); loop(slowIf, 6e3, 30e3)

@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { viewer, findFile, kindOf } from '../viewer.mjs'
 import { paperMaker, TOOLS as PAPER, who } from './paper.mjs' /* paper edit: the cut-paper look, its renders and its voice (studio/paper.mjs) */
+import { encoderPicker, LABEL } from './encoders.mjs' /* which card encodes: NVIDIA, Intel or AMD, or the processor */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const nap = ms => new Promise(r => setTimeout(r, ms))
@@ -25,7 +26,7 @@ export const TOOLS = [
   { name: 'video_add', description: 'Adds a video, picture or sound file from this PC to the timeline, gliding into place on the screen as they watch. track is video, audio or music (pictures and videos go on video; sounds on audio or music). at is the time in seconds on the timeline; leave it out to put it at the end of that track. Returns the new clip id.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Full path of the file' }, track: { type: 'string', enum: ['video', 'audio', 'music'] }, at: { type: 'number', description: 'Seconds from the start of the timeline' }, len: { type: 'number', description: 'Optional: how many seconds of it to use' }, in: { type: 'number', description: 'Optional: where in the file to start, in seconds' } }, required: ['path'] } },
   { name: 'video_edit', description: 'Edits the timeline live on their screen, one operation after another, each animated so they can watch. ops is an array, each one of:\n{op:"move",id,at,track?}\n{op:"trim",id,in?,len?,head?,tail?} (in/len set the source start and length; head/tail cut that many seconds off the start/end)\n{op:"split",id,t} (t = timeline time; returns the new clip id)\n{op:"delete",id,ripple?} (ripple closes the gap)\n{op:"title",text,at,len,pos?:"centre"|"lower"|"top",size?:0.04-0.2 of the height,id?} (adds a title, or changes one when id is given)\n{op:"fade",id,in?,out?,cross?} (fade from/to black in seconds; cross = crossfade from the clip before it on the same track, which slides this clip and the ones after it to overlap)\n{op:"volume",id,vol} (0 silent, 1 as is, up to 2)\n{op:"add",path,track,at?}\n{op:"name",name} (names the project).', parameters: { type: 'object', properties: { ops: { type: 'array', items: { type: 'object' } } }, required: ['ops'] } },
   { name: 'video_preview_frame', description: 'Renders the edit at time t (seconds) as a PNG still, exactly as it will export (titles, fades and crossfades included), shows it in the studio preview, and returns its path so you can look at it with your Read tool.', parameters: { type: 'object', properties: { t: { type: 'number' } }, required: ['t'] } },
-  { name: 'video_export', description: 'Renders the whole edit to an MP4 on the graphics card (AMD), with a progress bar on their screen, and waits until it is done. preset: "1080p" (H.264, default), "hevc" (smaller), "av1" (smallest), "720p" or "proxy" (quick, small). path is where to save it (default: their Videos folder).', parameters: { type: 'object', properties: { path: { type: 'string' }, preset: { type: 'string', enum: ['1080p', 'hevc', 'av1', '720p', 'proxy'] } } } },
+  { name: 'video_export', description: 'Renders the whole edit to an MP4 on the graphics card (NVIDIA, Intel or AMD, whichever this PC has; the processor otherwise), with a progress bar on their screen, and waits until it is done. preset: "1080p" (H.264, default), "hevc" (smaller), "av1" (smallest), "720p" or "proxy" (quick, small). path is where to save it (default: their Videos folder).', parameters: { type: 'object', properties: { path: { type: 'string' }, preset: { type: 'string', enum: ['1080p', 'hevc', 'av1', '720p', 'proxy'] } } } },
 ].map(f => ({ type: 'function', function: f })).concat(PAPER)
 
 /// o: { data, say, toast?, ffmpeg?, track?, link?(path) -> Promise<url>, roots?() -> folders to look in for dropped files, pace? ms between the AI's steps, synth?(text) -> { pcm, rate } (Tiffany's voice, for paper edits),
@@ -199,13 +200,10 @@ export function videoStudio(o) {
       p.on('error', no); p.on('close', code => code === 0 ? ok({ out, err, p }) : no(Object.assign(Error((err.trim().split('\n').filter(l => !/^\s*(frame|size)=/.test(l)).slice(-3).join(' ') || 'ffmpeg stopped') + ` (exit ${code})`), { err })))
       if (job && T) job.p = p })
   }
-  const PRESETS = { /* H: the short side; a tall edit is turned round */
-    '1080p': { W: 1920, H: 1080, v: ['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'vbr_peak', '-b:v', '12M', '-maxrate', '20M'], sw: ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19'] },
-    '720p': { W: 1280, H: 720, v: ['-c:v', 'h264_amf', '-quality', 'balanced', '-rc', 'vbr_peak', '-b:v', '6M', '-maxrate', '10M'], sw: ['-c:v', 'libx264', '-preset', 'fast', '-crf', '21'] },
-    hevc: { W: 1920, H: 1080, v: ['-c:v', 'hevc_amf', '-quality', 'quality', '-rc', 'vbr_peak', '-b:v', '8M', '-maxrate', '14M', '-tag:v', 'hvc1'], sw: ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20'] },
-    av1: { W: 1920, H: 1080, v: ['-c:v', 'av1_amf', '-quality', 'quality', '-rc', 'vbr_peak', '-b:v', '6M', '-maxrate', '12M'], sw: ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20'] },
-    proxy: { W: 640, H: 360, v: ['-c:v', 'h264_amf', '-quality', 'speed', '-b:v', '1.5M'], sw: ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28'] },
+  const PRESETS = { /* H: the short side; a tall edit is turned round. codec and look: encoders.mjs turns them into the settings of whichever card encodes */
+    '1080p': { W: 1920, H: 1080, codec: 'h264', look: '1080p' }, '720p': { W: 1280, H: 720, codec: 'h264', look: '720p' }, hevc: { W: 1920, H: 1080, codec: 'hevc', look: 'hevc' }, av1: { W: 1920, H: 1080, codec: 'av1', look: 'av1' }, proxy: { W: 640, H: 360, codec: 'h264', look: 'proxy' },
   }
+  const ENC = o.encoders ?? encoderPicker({ ff: FF, data: o.data })
   async function render(to, preset = '1080p', kind = 'export') {
     if (!P.clips.some(c => c.track !== 'title') && !P.clips.length) throw Error('The timeline is empty.')
     if (job?.kind === 'proxy' && kind !== 'proxy') await job.done
@@ -214,8 +212,9 @@ export function videoStudio(o) {
     let fin; job = { kind, to, p: null, done: new Promise(r => { fin = r }) }; let last = 0; const prog = p => { if (Date.now() - last > 120 || p >= 1) { last = Date.now(); say({ t: 'studio.video.progress', kind, p: r3(p), to }) } }
     prog(0); fs.mkdirSync(path.dirname(to), { recursive: true })
     const go = v => run(FF, ['-y', ...g.args, ...v, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', kind === 'proxy' ? '128k' : '192k', '-movflags', '+faststart', to], { T: g.T, progress: prog })
-    try { let how = pr.v[1]; try { await go(pr.v) } catch (e) { if (job?.stopped) throw Error('Stopped.'); if (!/amf|encoder|AMF/i.test(e.message)) throw e; how = pr.sw[1]; await go(pr.sw) }
-      const u = await url(to); say({ t: 'studio.video.progress', kind, p: 1, done: true, to, url: u, secs: r3((Date.now() - t0) / 1000) }); return { to, how, secs: r3((Date.now() - t0) / 1000), T: g.T, url: u } }
+    try { const e = await ENC.plan(pr.codec, pr.look); let how = e.hw ? e.enc : e.swEnc, by = e.hw ? e.label : LABEL.sw
+      if (!e.hw) await go(e.sw); else try { await go(e.hw) } catch (x) { if (job?.stopped) throw Error('Stopped.'); how = e.swEnc; by = LABEL.sw; await go(e.sw) } /* the card's encoder gave up part-way: the processor does it */
+      const u = await url(to); say({ t: 'studio.video.progress', kind, p: 1, done: true, to, url: u, secs: r3((Date.now() - t0) / 1000), by }); return { to, how, by, secs: r3((Date.now() - t0) / 1000), T: g.T, url: u } }
     catch (e) { say({ t: 'studio.video.progress', kind, p: 0, done: true, err: e.message }); throw e } finally { job = null; fin() }
   }
   async function frame(t) {
@@ -247,7 +246,7 @@ export function videoStudio(o) {
       if (name === 'video_preview_frame') { open(); aiOn(true, 'Tiffany is looking at the frame…'); point({ op: 'frame', at: num(q.t, 0), say: 'Looking at ' + secs(q.t) }, 0); try { const f = await serial(() => frame(q.t)); return { text: `The frame at ${num(q.t, 0)}s is ${f} (a PNG; read it to see it).` } } finally { aiOn(false) } }
       if (name === 'video_paper_plan') return await serial(() => paperPlan(q))
       if (name === 'video_paper_scene') return await paperScene(q)
-      if (name === 'video_export') { open(); aiOn(true, 'Tiffany is exporting…'); point({ op: 'export', say: 'Exporting the edit' }, 0); try { const r = await render(exportPath(q.path), q.preset); toast('Exported ' + path.basename(r.to)); return { text: `Saved ${r.to} (${r.T}s long, ${r.how}, took ${r.secs}s).` } } finally { aiOn(false) } }
+      if (name === 'video_export') { open(); aiOn(true, 'Tiffany is exporting…'); point({ op: 'export', say: 'Exporting the edit' }, 0); try { const r = await render(exportPath(q.path), q.preset); toast(`Exported ${path.basename(r.to)} with ${r.by}`); return { text: `Saved ${r.to} (${r.T}s long, ${r.how}, exported with ${r.by}, took ${r.secs}s).` } } finally { aiOn(false) } }
       return { bad: true, text: 'There is no such video tool.' }
     } catch (e) { return { bad: true, text: e.message } }
   }
@@ -313,7 +312,7 @@ export function videoStudio(o) {
     'studio.video.drop': async ({ files, track: t, at }) => { const l = await dropped(files); if (!l.length) return; await serial(async () => { for (const p of l) try { if (t) await add({ path: p, track: t, at }); else await bring(p) } catch (e) { toast(e.message) } save(); tell() }) },
     'studio.video.frame': ({ at }) => serial(() => frame(at)).catch(e => toast(e.message)),
     'studio.video.proxy': () => proxy(),
-    'studio.video.export': ({ path: p, preset }) => render(exportPath(p), preset).then(r => toast('Exported ' + path.basename(r.to))).catch(e => toast(e.message)),
+    'studio.video.export': ({ path: p, preset }) => render(exportPath(p), preset).then(r => toast(`Exported ${path.basename(r.to)} with ${r.by}`)).catch(e => toast(e.message)),
     'studio.video.stop': () => { if (job?.p) { job.stopped = true; try { job.p.kill() } catch {} } },
     'studio.video.new': () => { saveNow(); P = blank(); saveNow(); tell() },
     'studio.video.name': ({ name }) => { P.name = String(name ?? '').slice(0, 80) || P.name; save(); tell() },

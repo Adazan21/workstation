@@ -8,7 +8,7 @@ export const feel = v => v < .34 ? 'cool' : v < .62 ? 'warm' : v < .84 ? 'hot' :
 export const tight = v => v < .7 ? v * .2 : .14 + (v - .7) / .3 * .86
 export function read(s, where = '') {
   const g = s.gpu ?? {}, c = s.cpu, d = (s.disks ?? []).find(x => where.toUpperCase().startsWith(x.name.toUpperCase())) ?? s.disks?.[0]
-  const r = { hot: g.hot ?? g.edge ?? null, vramTemp: g.vramTemp ?? null, cpuTemp: c.coreTemp ?? c.socTemp ?? null, core: c.coreTemp != null, rpm: g.fanRpm ?? 0, watts: g.watts ?? 0, mem: s.mem.used / s.mem.total, vram: g.vramTotal ? g.vramUsed / g.vramTotal : 0, disk: d ? d.used / d.total : 0, drive: d?.name ?? '' }
+  const r = { hot: g.hot ?? g.edge ?? null, vramTemp: g.vramTemp ?? null, cpuTemp: c.coreTemp ?? c.socTemp ?? null, core: c.coreTemp != null, rpm: g.fanRpm ?? (g.fanPct != null ? g.fanPct * 30 : 0) /* NVIDIA gives its fan as a share: full speed read as 3000 rpm */, watts: g.watts ?? 0, mem: s.mem.used / s.mem.total, vram: g.vramTotal ? g.vramUsed / g.vramTotal : 0, disk: d ? d.used / d.total : 0, drive: d?.name ?? '' }
   // the graphics chip slows itself down near 110 degrees, its memory near 105, the processor near 95
   r.level = () => { r.hG = span(r.hot, 40, 100); r.hV = span(r.vramTemp, 50, 102); r.hC = r.core ? span(r.cpuTemp, 45, 92) : span(r.cpuTemp, 38, 80); r.heat = Math.max(r.hG, r.hV * .9, r.hC); r.fan = span(r.rpm, 0, 3000); r.power = span(r.watts, 20, 190); return r }
   return r.level()

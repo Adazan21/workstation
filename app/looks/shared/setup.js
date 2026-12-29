@@ -76,7 +76,7 @@ export function setup({ S, el, engine, on, done, apply, host }) {
     const hz = await new Promise(res => { const t = [], f = x => { t.push(x); if (t.length < 24) requestAnimationFrame(f); else { const d = t.slice(1).map((v, i) => v - t[i]).sort((a, b) => a - b), m = d[d.length >> 1]; res(m > 0 ? snapHz(1000 / m) : 0) } }; requestAnimationFrame(f); setTimeout(() => res(0), 1500) }) /* the screen's refresh, from a short run of frames */
     lastMics = undefined; try { host?.({ t: 'mics' }) } catch {} await nap(1200)
     return { gpu, vram: n.gpu?.vramTotal > 0 ? Math.round(n.gpu.vramTotal / 2 ** 30) : 0, cpu: String(n.cpu?.name || '').trim(), cores: n.cpu?.cores?.length || 0, ram: n.mem?.total > 0 ? Math.round(n.mem.total / 2 ** 30) : 0, w: Math.round(screen.width * devicePixelRatio), h: Math.round(screen.height * devicePixelRatio), hz,
-      strong: /RTX|GTX|Quadro|Radeon(\(TM\))? (RX|Pro|VII)|\bRX \d{3,4}|Arc\(TM\)|\bArc [AB]\d/i.test(name) /* as gfx.js judges */, software: R === 'none' || /SwiftShader|llvmpipe|softpipe|software|Basic Render/i.test(R), basic: /Intel/i.test(name) && /\bU?HD Graphics\b/i.test(name), mics: lastMics ?? null }
+      strong: /RTX|GTX|Quadro|Radeon(\(TM\))? (RX|Pro|VII)|\bRX \d{3,4}|\bArc(\(TM\))? [AB]\d{3}/i.test(fromR ? R : name) /* as gfx.js judges, by the chip that draws the page when it is known (a laptop may draw on its built-in one) */, software: R === 'none' || /SwiftShader|llvmpipe|softpipe|software|Basic Render/i.test(R), basic: /\bU?HD Graphics\b/i.test(name) && (/Intel/i.test(name) || /^U?HD Graphics/i.test(gpu)), mics: lastMics ?? null }
   }
   const dropSpec = () => { ui.spec?.remove(); if (ui) ui.spec = null }
   function specCard() {
