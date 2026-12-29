@@ -54,8 +54,8 @@
 /* the conversations standing round the voice */
 .tower.wait{color:var(--amber);text-shadow:0 0 12px color-mix(in srgb,var(--amber) 60%,transparent)}
 .tower.fav::before{content:'★ ';color:var(--amber)}
-/* ---- any screen size: the words over the film follow the screen's height (--k, app.css), so on a laptop they keep clear of the shape and the bar, and on a 4K screen they are not specks. At 1440p every size here is what it was. */
-.sky .d{font-size:calc(16*var(--k)*var(--z,1))}.sky h1{font-size:calc(72*var(--k)*var(--z,1))}.sky p{font-size:calc(19*var(--k)*var(--z,1))}.sky.waiting p{font-size:calc(22*var(--k)*var(--z,1))}.sky.waiting .btns .btn.main{font-size:calc(18*var(--k)*var(--z,1));padding:calc(11*var(--k)) calc(28*var(--k))}.sky .qr small{font-size:calc(14*var(--k)*var(--z,1))}
-.spot h2{font-size:calc(19*var(--k)*var(--z,1))}.spot>button>b{font-size:calc(30*var(--k)*var(--z,1))}.spot.on>button>b{font-size:calc(76*var(--k)*var(--z,1))}.spot .sub{font-size:calc(17*var(--k)*var(--z,1))}
-.fact b{font-size:calc(23*var(--k)*var(--z,1))}.fact span{font-size:calc(17*var(--k)*var(--z,1))}.fact.l b{font-size:calc(18*var(--k)*var(--z,1))}.fact.big b{font-size:calc(62*var(--k)*var(--z,1))}.fact.big span{font-size:calc(21*var(--k)*var(--z,1))}
-.tower{font-size:calc(14*var(--k)*var(--z,1))}#labels .job{font-size:calc(17*var(--k)*var(--z,1))}.tally small{font-size:calc(12*var(--k)*var(--z,1))}
+/* ---- any screen size: the words over the film follow the screen's height (--dpx, app.css), so on a laptop they keep clear of the shape and the bar, and on a 4K screen they are not specks. At 1440p every size here is what it was. */
+.sky .d{font-size:calc(16*var(--dpx)*var(--z,1))}.sky h1{font-size:calc(72*var(--dpx)*var(--z,1))}.sky p{font-size:calc(19*var(--dpx)*var(--z,1))}.sky.waiting p{font-size:calc(22*var(--dpx)*var(--z,1))}.sky.waiting .btns .btn.main{font-size:calc(18*var(--dpx)*var(--z,1));padding:calc(11*var(--dpx)) calc(28*var(--dpx))}.sky .qr small{font-size:calc(14*var(--dpx)*var(--z,1))}
+.spot h2{font-size:calc(19*var(--dpx)*var(--z,1))}.spot>button>b{font-size:calc(30*var(--dpx)*var(--z,1))}.spot.on>button>b{font-size:calc(76*var(--dpx)*var(--z,1))}.spot .sub{font-size:calc(17*var(--dpx)*var(--z,1))}
+.fact b{font-size:calc(23*var(--dpx)*var(--z,1))}.fact span{font-size:calc(17*var(--dpx)*var(--z,1))}.fact.l b{font-size:calc(18*var(--dpx)*var(--z,1))}.fact.big b{font-size:calc(62*var(--dpx)*var(--z,1))}.fact.big span{font-size:calc(21*var(--dpx)*var(--z,1))}
+.tower{font-size:calc(14*var(--dpx)*var(--z,1))}#labels .job{font-size:calc(17*var(--dpx)*var(--z,1))}.tally small{font-size:calc(12*var(--dpx)*var(--z,1))}

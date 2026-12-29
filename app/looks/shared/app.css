@@ -641,9 +641,9 @@ body.still :is(.askcard .saywhy,.askcard .keepplan){animation:none}
 #bar{height:auto!important;margin-top:calc(var(--grow,0px)*-1)}#bar.gdown{margin-top:0}
 #bar>#hints,#bar>#pics{translate:0 calc(var(--grow,0px)*-1)}#bar.gdown>#hints{translate:0 var(--grow,0px)}
 #say{max-height:min(38vh,calc(8lh + 24px))}#ask.multi #ghost{display:none}
-/* ---- any screen size. --k is one "design pixel" for the words over the film: exactly 1px on screens 1350 to 1500 high, so a 1440p screen looks as before; down to .75px on laptops, up to 1.3px on a 4K screen at 100% */
-@property --k{syntax:'<length>';inherits:true;initial-value:1px}
-:root{--k:clamp(.75px,calc(1px - max(0px,1350px - 100vh)/1800 + max(0px,100vh - 1500px)/2640),1.3px)}
+/* ---- any screen size. --dpx is one "design pixel" for the words over the film: exactly 1px on screens 1350 to 1500 high, so a 1440p screen looks as before; down to .75px on laptops, up to 1.3px on a 4K screen at 100% */
+@property --dpx{syntax:'<length>';inherits:true;initial-value:1px}
+:root{--dpx:clamp(.75px,calc(1px - max(0px,1350px - 100vh)/1800 + max(0px,100vh - 1500px)/2640),1.3px)}
 /* This PC on a narrow screen: the program list's sort buttons wrap under the search instead of running into the readings, and a long processor name stops short of its temperatures */
 .panel[data-id=pc]>.body{container-type:inline-size}.tmtop{flex-wrap:wrap;row-gap:8px}.tmfind{flex:0 1 260px;min-width:150px}.chart>.muted:first-child{max-width:calc(100% - 140px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @container (max-width:1000px){.panel[data-id=pc] .pcx{grid-template-columns:minmax(0,1.35fr) minmax(290px,1fr)}.tm{padding-left:14px}.tmr{grid-template-columns:minmax(0,1fr) 62px 84px 60px 70px 52px;gap:0 4px;padding:0 6px}}
