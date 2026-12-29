@@ -48,7 +48,11 @@ class Settings
     {
         Settings s = new Settings();
         if (!File.Exists(path)) return s;
-        foreach (string line in File.ReadAllLines(path))
+        string all;
+        // Shared in every way, so Workstation can replace the file while it is being read.
+        using (FileStream f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (StreamReader r = new StreamReader(f)) all = r.ReadToEnd();
+        foreach (string line in all.Split('\n'))
         {
             int i = line.IndexOf('=');
             if (i < 1 || line.TrimStart().StartsWith("#")) continue;

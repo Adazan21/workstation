@@ -18,11 +18,13 @@ export function gameask({ here, data, env, say, prefs, off = false }) {
   const pick = () => { const p = prefs() ?? {}, k = p.gameaskKey ?? was.hotkey, m = p.gameaskModel ?? was.model, d = +(p.gameaskDim ?? was.dim ?? 60)
     return { on: p.gameask !== false, key: goodKey(k) ? k : 'F7', model: MODELS.includes(m) ? m : 'sonnet', search: p.gameaskSearch ?? was.search !== 'off', dim: d >= 0 && d <= 90 ? Math.round(d) : 60 } }
   const tell = () => say({ t: 'gameask.state', has, ...pick(), running: !!proc, state: proc ? key : null })
-  const write = () => { const o = pick(); try { fs.writeFileSync(ini + '.tmp', `# Written by Workstation. Change these in Settings, GameAsk.\nhotkey=${o.key}\nmodel=${o.model}\nsearch=${o.search ? 'on' : 'off'}\ndim=${o.dim}\n`); fs.renameSync(ini + '.tmp', ini) } catch (e) { console.error('gameask', e.message) } }
+  const write = () => { const o = pick(); try { fs.writeFileSync(ini + '.tmp', `# Written by Workstation. Change these in Settings, GameAsk.\nhotkey=${o.key}\nmodel=${o.model}\nsearch=${o.search ? 'on' : 'off'}\ndim=${o.dim}\n`); fs.renameSync(ini + '.tmp', ini); return true } catch { return false } }
+  /* the file can be busy for a moment (GameAsk reading the last change, a virus scanner), so it is tried again rather than lost */
+  let late = null; const apply = (n = 0) => { clearTimeout(late); if (write()) proc?.stdin.write('reload\n'); else if (n < 20) { late = setTimeout(() => apply(n + 1), 100); late.unref?.() } else console.error('gameask', 'its settings could not be saved') }
   function start() {
     clearTimeout(again); if (off || !has || closed || proc || !pick().on) return tell()
     try { fs.rmSync(path.join(here, 'GameAsk.old.exe'), { force: true }) } catch {} /* left by an update while it was running */
-    write(); key = null
+    const saved = write(); key = null
     const p = proc = spawn(exe, ['--hosted', ini], { env: env(), stdio: ['pipe', 'pipe', 'ignore'] })
     p.stdin.on('error', () => {})
     readline.createInterface({ input: p.stdout }).on('line', l => { try { key = JSON.parse(l).key; tell() } catch {} })
@@ -32,6 +34,7 @@ export function gameask({ here, data, env, say, prefs, off = false }) {
       else if (++crashes <= 3) again = setTimeout(start, 5e3)
       again?.unref?.() }
     p.on('error', e => { console.error('gameask', e.message); gone(1) }); p.on('exit', gone)
+    if (!saved) apply()
     tell()
   }
   const stop = () => { clearTimeout(again); const p = proc; proc = null; p?.stdin.end(); tell() }
@@ -39,5 +42,5 @@ export function gameask({ here, data, env, say, prefs, off = false }) {
   const wait = on => { clearTimeout(held); proc?.stdin.write(on ? 'pause\n' : 'resume\n'); if (on) { held = setTimeout(() => wait(false), 25e3); held.unref?.() } }
   return { start, tell, wait, close: () => { closed = true; stop() },
     changed(p) { if (!Object.keys(p).some(k => k.startsWith('gameask'))) return
-      if (!pick().on) return stop(); if (!proc) { crashes = 0; return start() } write(); proc.stdin.write('reload\n'); tell() } }
+      if (!pick().on) return stop(); if (!proc) { crashes = 0; return start() } apply(); tell() } }
 }

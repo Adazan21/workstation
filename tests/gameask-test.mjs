@@ -24,6 +24,7 @@ try {
   b.set({ gameaskKey: 'Ctrl+Alt+F8' }); await until(() => b.last()?.state === 'ok'); b.set({ gameaskKey: 'Ctrl+Alt+F9' }); await nap(400); check('a changed key lets go of the old one, with no restart', b.last()?.state === 'ok', JSON.stringify(b.last()))
   b.g.wait(true); await nap(300); a.set({ gameaskKey: 'Ctrl+Alt+F9' }); check('while Settings waits, it lets go of its key', !!(await until(() => a.last()?.key === 'Ctrl+Alt+F9' && a.last().state === 'ok', 1500)), JSON.stringify(a.last())); a.set({ gameaskKey: 'Ctrl+Alt+F11' }); await nap(400); b.seen.length = 0; b.g.wait(false); check('and takes it back after', !!(await until(() => b.last()?.state === 'ok')), JSON.stringify(b.last()))
   a.set({ gameaskModel: 'haiku', gameaskSearch: false, gameaskDim: 30 }); check('the rest is written for it', /model=haiku\nsearch=off\ndim=30\n/.test(a.ini()), a.ini())
+  for (let i = 0; i < 40; i++) a.set({ gameaskDim: i }); await nap(400); check('many changes at once: the last one is kept', /dim=39\n/.test(a.ini()), a.ini())
   a.set({ gameask: false }); check('off: it closes', a.last().running === false && a.last().on === false); a.set({ gameask: true }); a.seen.length = 0; check('and back on', await until(() => a.last()?.state === 'ok'), JSON.stringify(a.last()))
 } finally { a.g.close(); b.g.close() }
 
