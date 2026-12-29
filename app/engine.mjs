@@ -20,6 +20,7 @@ import * as bg from './background.mjs'
 import { registry } from './models.mjs'
 import { voice as makeVoice } from './voice.mjs'
 import { arcade } from './arcade.mjs'
+import { gameask } from './gameask.mjs' /* the in-game question overlay */
 import { TOOLS as DESK, HOW as JARVIS, allowBuying } from './desk.mjs'
 import { limits, flowing } from './limits.mjs'
 import { extras } from './extras.mjs'
@@ -712,9 +713,9 @@ const act = {
   'team.signin': ({ id }) => { const x = team.codex(); if (id === 'codex' && x) window2('Sign in to Codex', x.exe, x.pre.map(p => `"${p}"`).join(' ') + ' login'); else act.signin(); for (const s of [20, 45, 90]) setTimeout(showTeam, s * 1000) },
   hello() {
     say({ t: 'engine', on: true, version: upd.view().version, can, skills: skills(), hist: past, home: os.homedir(), prefs, chats: [...chats.values()].map(metaOf), desktop: desktopItems(), term: term.cwd }); if (snapLine) process.stdout.write(`{"t":"snap","s":${snapLine}}\n`); if (tokLine) process.stdout.write(`{"t":"tok","s":${tokLine}}\n`); plan.tell(); pacer.tell(); spares.tell(); say(upd.view())
-    teamKey = workKey = ''; say(pcs.view()); say(pcs.space.view()); spot.hello(); showTeam(); working(); tellAsks(); more.tell(); mem.tell(true); if (apps) say({ t: 'apps', apps }); else listApps(() => say({ t: 'apps', apps }))
+    teamKey = workKey = ''; say(pcs.view()); say(pcs.space.view()); spot.hello(); gask.tell(); showTeam(); working(); tellAsks(); more.tell(); mem.tell(true); if (apps) say({ t: 'apps', apps }); else listApps(() => say({ t: 'apps', apps }))
   },
-  prefs: ({ prefs: p }) => { const checking = prefs.updateCheck !== false, before = prefs; prefs = { ...prefs, ...p }; store('prefs.json', prefs); if (!checking && prefs.updateCheck !== false) upd.check() /* switched back on: look now */; if (p.answers === false) asks.drop(); if ('brain' in p) mem.tell(); spares.switched(before, prefs)?.catch?.(e => console.error('spare', e.message)) /* the pace keeper switched on: one audit of the list first, begun before the pace keeper looks again */; if (['paceKeeper', 'paceMax', 'spare'].some(k => k in p)) pacer.tick(); if ('spare' in p || 'spareAuto' in p) spares.tell(); if ('screensMap' in p) say({ t: 'reload' }) /* every screen starts over with its new parts; chats keep running */ },
+  prefs: ({ prefs: p }) => { const checking = prefs.updateCheck !== false, before = prefs; prefs = { ...prefs, ...p }; store('prefs.json', prefs); if (!checking && prefs.updateCheck !== false) upd.check() /* switched back on: look now */; if (p.answers === false) asks.drop(); gask.changed(p); if ('brain' in p) mem.tell(); spares.switched(before, prefs)?.catch?.(e => console.error('spare', e.message)) /* the pace keeper switched on: one audit of the list first, begun before the pace keeper looks again */; if (['paceKeeper', 'paceMax', 'spare'].some(k => k in p)) pacer.tick(); if ('spare' in p || 'spareAuto' in p) spares.tell(); if ('screensMap' in p) say({ t: 'reload' }) /* every screen starts over with its new parts; chats keep running */ },
   /* Claude's sign-in in a console window of its own. It closes by itself once the sign-in worked (on a failure it waits for a key, so the reason can be read);
      its process is known, so signin.close (the setup moved on, or you pressed Close) shuts it, and signin.state says when it has gone. Asked often while it is open */
   signin: () => { act['signin.close'](); const me = signinWin = { pid: 0, at: Date.now() }, auth = () => collector?.stdin.write('auth\n'), args = `/d /s /c "title Sign in to Claude& "${CLAUDE}" auth login|| pause"`
@@ -778,6 +779,7 @@ function music() {
   if (!want && beat.p) { killTree(beat.p); beat.p = null }
 }
 setTimeout(music, 1500); setInterval(music, 2000).unref?.()
+const gask = gameask({ here: HERE, data: DATA, env: clean, say, prefs: () => prefs, off: !!FAKE }); act['gameask.start'] = () => gask.start(); setTimeout(() => { if (!bye) gask.start() }, 3000).unref?.()
 process.on('uncaughtException', e => console.error('engine', e))
 // if the window that runs the engine goes away, the chats it started go with it, so none is left working where nobody can see or reach it
 const gone = () => { if (bye) return; bye = true; for (const p of kids) killTree(p); setTimeout(() => process.exit(0), 400) }
