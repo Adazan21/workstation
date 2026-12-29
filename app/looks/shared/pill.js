@@ -71,7 +71,7 @@ export function pill(S) {
   const swaps = [], swapB = () => { const b = btn('swap', 'Switch to Apple Music', NOTE, swapApp); swaps.push(b); return b }
   function swapApp() {
     const to = apple() ? 'spotify' : 'apple'; send({ t: 'music.app', to }); keep({ musicApp: to })
-    Object.assign(st, { app: to, on: false, playing: false, waking: false, title: '', artist: '', pos: 0, dur: 0, liked: null, vol: null, hidden: false, device: null }); for (const i of covers) i.removeAttribute('src'); box.style.removeProperty('--pa'); box.classList.add('noart'); dress(); paint(); tick()
+    Object.assign(st, { app: to, on: false, playing: false, waking: false, title: '', artist: '', pos: 0, dur: 0, liked: null, vol: null, hidden: false, window: false, device: null }); for (const i of covers) i.removeAttribute('src'); box.style.removeProperty('--pa'); box.classList.add('noart'); dress(); paint(); tick()
   }
 
   /* ---- medium: the pill with its buttons, volume and Jiggle */
@@ -144,7 +144,7 @@ export function pill(S) {
     box.classList.toggle('playing', st.playing); box.classList.toggle('paused', !st.playing); box.classList.toggle('waking', st.waking); box.classList.toggle('idle', !st.on)
     for (const b of [mLike, bLike]) { b.classList.toggle('on', st.liked === true); setIcon(b, st.liked ? ICON.heart : ICON.heartO); b.setAttribute('aria-pressed', String(st.liked === true)); b.title = st.liked ? 'In your Liked Songs' : 'Like' }
     for (const b of [mPrev, mNext, bPrev, bNext, mLike, bLike]) b.disabled = !st.on
-    bShuf.disabled = apple() && !(st.on && st.canShuffle); bRep.disabled = apple() && !(st.on && st.canRepeat); box.classList.toggle('noseek', apple() && !st.canSeek); box.classList.toggle('away', st.hidden || !st.on)
+    bShuf.disabled = apple() && !(st.on && st.canShuffle); bRep.disabled = apple() && !(st.on && st.canRepeat); box.classList.toggle('noseek', apple() && !st.canSeek); box.classList.toggle('away', st.on ? st.hidden : !st.window) /* no Hide when its window is not on screen */
     bShuf.classList.toggle('on', !!st.shuffle); bShuf.setAttribute('aria-pressed', String(!!st.shuffle))
     setIcon(bRep, st.repeat === 'track' ? ICON.repeat1 : ICON.repeat); bRep.classList.toggle('on', st.repeat !== 'off'); bRep.title = { off: 'Repeat', context: 'Repeat: on', track: 'Repeat: this song' }[st.repeat] ?? 'Repeat'
     for (const [m, v] of [[mute, vol], [bMute, bVol]]) { setIcon(m, st.mute || st.vol === 0 ? ICON.mute : ICON.vol); m.disabled = v.disabled = st.vol == null; if (document.activeElement !== v && st.vol != null) v.value = Math.round(st.vol * 100); v.style.setProperty('--f', v.value + '%') }
@@ -169,7 +169,7 @@ export function pill(S) {
   covers[0].onload = tint
   on('media', m => {
     if (m.art) for (const i of covers) i.src = m.art
-    const wasOn = st.on, wasFull = st.full, wasApp = st.app; if (m.has) { st.has = m.has; box.classList.toggle('one', !!m.has.spotify !== !!m.has.apple) } /* only one of the two on this PC: nothing of the other shows */ st.app = m.app === 'apple' ? 'apple' : 'spotify'; st.canShuffle = m.canShuffle !== false; st.canRepeat = m.canRepeat !== false; st.canSeek = m.canSeek !== false; st.hidden = !!m.hidden
+    const wasOn = st.on, wasFull = st.full, wasApp = st.app; if (m.has) { st.has = m.has; box.classList.toggle('one', !!m.has.spotify !== !!m.has.apple) } /* only one of the two on this PC: nothing of the other shows */ st.app = m.app === 'apple' ? 'apple' : 'spotify'; st.canShuffle = m.canShuffle !== false; st.canRepeat = m.canRepeat !== false; st.canSeek = m.canSeek !== false; st.hidden = !!m.hidden; st.window = !!m.window
     Object.assign(st, { on: !!m.on, title: m.title ?? '', artist: m.artist ?? '', playing: !!m.playing, pos: +m.pos || 0, dur: +m.dur || 0, at: performance.now(), vol: m.vol ?? null, mute: !!m.mute, linked: !!m.linked, full: !!m.full, liked: m.liked ?? null })
     if (m.on && m.shuffle != null) st.shuffle = !!m.shuffle
     if (m.on && m.repeat != null) st.repeat = m.repeat === 'list' ? 'context' : m.repeat === 'track' ? 'track' : 'off'
