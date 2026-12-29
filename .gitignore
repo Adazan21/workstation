@@ -20,6 +20,6 @@ app/ear/model/
 /app/ear/node_modules/
 app/*.old.exe
 app/*.new.exe
-/engine/upstream/
-/engine/download/
-/engine/build.log
+__pycache__/
+# Workstation Engine has its own repository (engine\.git)
+/engine/

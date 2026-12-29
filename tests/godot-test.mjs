@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import net from 'node:net'
 import assert from 'node:assert/strict'
-import { godot, patchProject, folderName, TOOLS } from '../app/studio/godot.mjs'
+import { godot, patchProject, unpatchProject, folderName, TOOLS } from '../app/studio/godot.mjs'
 
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'godot-test-')), seen = [], toasts = [], got = [], spawned = []
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4c40000000049454e44ae426082', 'hex').toString('base64')
@@ -31,6 +31,13 @@ await ok('project.godot gets the plugin and the game helper once', async () => {
   assert.equal(patchProject(a), a)
   const b = patchProject('[autoload]\n\nFoo="*res://foo.gd"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/other/plugin.cfg")\n')
   assert.match(b, /PackedStringArray\("res:\/\/addons\/other\/plugin.cfg", "res:\/\/addons\/tiffany_link\/plugin.cfg"\)/); assert.match(b, /\[autoload\]\n\nTiffanyGame=.*\nFoo=/)
+})
+await ok('with the link built in (Workstation Engine), project.godot loses only what was ours', async () => {
+  const tpl = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', 'app', 'studio', 'godot', 'template', 'project.godot'), 'utf8'), clean = unpatchProject(tpl)
+  assert.ok(!/tiffany/i.test(clean) && !/\[autoload\]|\[editor_plugins\]/.test(clean) && clean.includes('run/main_scene'), clean)
+  const mine = 'config_version=5\n\n[autoload]\n\nScore="*res://score.gd"\n\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/other/plugin.cfg")\n', back = unpatchProject(patchProject(mine))
+  assert.ok(back.includes('Score="*res://score.gd"') && back.includes('PackedStringArray("res://addons/other/plugin.cfg")') && !/tiffany/i.test(back), back)
+  assert.equal(unpatchProject(mine), mine)
 })
 await ok('folder names are safe', async () => { assert.equal(folderName('My: Game?/x'), 'My Gamex'); assert.equal(folderName('  '), 'My Game'); assert.equal(folderName('a.. '), 'a') })
 await ok('no project open: a clear error, nothing started', async () => { const r = await g.call('godot_scene'); assert.ok(r.bad); assert.match(r.text, /godot_new or godot_open/); assert.equal(spawned.length, 0) })
