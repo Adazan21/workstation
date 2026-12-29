@@ -38,6 +38,7 @@ export function findApple(env = process.env, list = d => { try { return fs.readd
 /* what the installed app says it is: its real app id, and the kinds of link it opens itself */
 const ABOUT = `$p = Get-AppxPackage AppleInc.AppleMusicWin | Select-Object -First 1; if ($p) { $m = Get-AppxPackageManifest $p; $a = @($m.Package.Applications.Application)[0]; @{ id = $p.PackageFamilyName + '!' + $a.Id; links = @($a.Extensions.Extension | ForEach-Object { $_.Protocol.Name } | Where-Object { $_ }) } | ConvertTo-Json -Compress }`
 const aboutApple = () => new Promise(r => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ABOUT], { windowsHide: true, timeout: 15e3 }, (e, out) => { try { r(JSON.parse(out)) } catch { r(null) } }))
+let tapped = null /* the song being started in Apple Music */
 const APPLE_URL = /^https:\/\/music\.apple\.com\/[^\s"'<>|^`\\]+$/
 /* minimises any Spotify window that shows up in the next 20 seconds, without bringing it forward (SW_SHOWMINNOACTIVE), each window once */
 const HIDE = `Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);'
@@ -57,6 +58,7 @@ export function videoHold({ act, pauseFor = () => true, current, wait = 1500, mi
   }
 }
 export function spotify({ here, data, say, toast, track, killTree, want, open, pauseFor = () => false, fetch: get = globalThis.fetch, nap = sleep, host = os.hostname(),
+  tap = (exe, args) => new Promise(r => { tapped?.kill(); const c = tapped = execFile(exe, args, { windowsHide: true, timeout: 45e3 }, e => r(c !== tapped ? null : e ? (typeof e.code === 'number' ? e.code : 1) : 0)) }) /* a newer tap takes over: null */,
   find = findSpotify, findA = findApple, about = aboutApple, which = () => 'auto', region = () => { try { return /-([A-Z]{2})\b/.exec(Intl.DateTimeFormat().resolvedOptions().locale)?.[1] ?? 'US' } catch { return 'US' } },
   running = () => new Promise(r => execFile('tasklist.exe', ['/FI', 'IMAGENAME eq Spotify.exe', '/NH', '/FO', 'CSV'], { windowsHide: true, timeout: 5000 }, (e, out) => r(!e && /"Spotify\.exe"/i.test(out ?? '')))),
   launch = app => { const c = spawn(app.exe, app.args, { detached: true, stdio: 'ignore', windowsHide: true }); c.on('error', () => { }); c.unref() } /* not tracked: Spotify keeps playing if the desktop closes */,
@@ -95,7 +97,7 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
     if (m.on && m.app && pref() !== 'auto' && m.app !== pref()) return /* a last word from the app you switched away from */
     if (m.app === 'apple' && m.proc) beatOf = m.proc
     if (m.art) { art = m.art }
-    const { art: a, ...rest } = m; now = rest.on ? { ...rest } : { on: false }
+    const { art: a, ...rest } = m; now = rest.on ? { ...rest } : { on: false, ...(rest.window ? { window: true } : {}) /* Apple Music's window is open, with nothing loaded */ }
     if (now.on) { last = now.app = now.app === 'apple' ? 'apple' : 'spotify'; if (last === 'apple') { const i = String(now.artist ?? '').indexOf(' \u2014 '); if (i > 0) { now.album ||= now.artist.slice(i + 3); now.artist = now.artist.slice(0, i) } } } /* Apple Music can put "artist \u2014 album" in the artist */ try { forVideo(now) } catch (e) { console.error('spotify hold', e) }
     const key = rest.on ? now.app + '\u0001' + rest.title + '\u0001' + rest.artist : ''
     if (key !== song) { song = key; liked = null; songId = null; if (key && now.app === 'spotify' && linked()) look() }
@@ -115,14 +117,20 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
     out.items = songs.map(x => ({ uri: x.trackViewUrl, name: x.trackName ?? '', sub: x.artistName ?? '', img: x.artworkUrl100 ?? null, dur: Math.round((x.trackTimeMillis ?? 0) / 1000) })).filter(ok)
     out.artists = songs.filter(x => x.artistViewUrl && !seen.has(x.artistId) && seen.add(x.artistId)).map(x => ({ uri: x.artistViewUrl, name: x.artistName ?? '', sub: 'Artist', img: null, ctx: true, round: true })).filter(ok).slice(0, 3)
     out.albums = (Array.isArray(a) ? a : []).map(x => ({ uri: x.collectionViewUrl, name: x.collectionName ?? '', sub: 'Album · ' + (x.artistName ?? ''), img: x.artworkUrl100 ?? null, ctx: true })).filter(ok)
+    for (const x of out.items) { found.delete(x.uri); found.set(x.uri, x) } while (found.size > 200) found.delete(found.keys().next().value)
     say(out); covers([out.items, out.albums].flat())
   }
+  const found = new Map() /* the songs found, by link: their title and length find them on the app's page */
   async function openApple({ uri } = {}) {
-    const a = findA(); act('show') /* if its window was hidden from the player */
-    if (uri == null) { if (a) { info ??= await about(); launch(info?.id ? { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + info.id] } : a) } else open?.('ms-windows-store://search/?query=Apple%20Music'); return }
+    const a = findA(), show = () => act('show') /* if its window was hidden from the player */
+    if (uri == null) { show(); if (a) { info ??= await about(); launch(info?.id ? { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + info.id] } : a) } else open?.('ms-windows-store://search/?query=Apple%20Music'); return }
     if (!APPLE_URL.test(String(uri))) return
     if (a) info ??= await about(); const kind = a && ['musics', 'music', 'itmss', 'itms'].find(k => [info?.links ?? []].flat().some(l => String(l).toLowerCase() === k))
-    open?.(kind ? kind + '://' + uri.slice(8) : uri); toast(kind ? 'Opened in Apple Music. Press play there to start it.' : 'Opened on the Apple Music website.')
+    const link = kind ? kind + '://' + uri.slice(8) : uri, it = found.get(uri), exe = path.join(here, 'Tunes.exe')
+    if (kind && it?.name && fs.existsSync(exe)) { /* a song: it starts with Apple Music out of sight (Tunes.cs Song) */
+      const r = await tap(exe, ['song', link, it.name, String(it.dur || 0)]); if (r === 2) toast('Opened in Apple Music, but it did not start by itself. Press play there.'); if (r !== 1) return }
+    if (kind && fs.existsSync(exe)) { const c = tapped; tapped = null; c?.kill(); launch({ exe, args: ['page', link] }); toast('Opened in Apple Music.'); return } /* an album or artist (Tunes.cs Page) */
+    show(); open?.(link); toast(kind ? 'Opened in Apple Music. Press play there to start it.' : 'Opened on the Apple Music website.')
   }
   /// its window goes out of sight and it plays on; a small guard brings the window back if Workstation closes
   function hideApple() { const exe = path.join(here, 'Tunes.exe'); if (!p || !fs.existsSync(exe)) return; launch({ exe, args: ['guard'] }); act('hide') }

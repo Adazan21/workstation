@@ -47,6 +47,9 @@ try {
   await js('__pill.sheet(true)'); await nap(1500); await shot('pill-apple-player'); p = await pill()
   check('Apple Music player: only the Search tab', p.tabs.join() === 'search', JSON.stringify(p.tabs))
   check('Apple Music player: shuffle and repeat greyed out', p.shuffle.length > 0 && p.shuffle.every(Boolean), JSON.stringify(p.shuffle))
+  /* Hide shows whenever the Apple Music window is on screen, also with nothing loaded */
+  const hide = () => js("document.querySelector('#pill .opn.hid').offsetParent !== null"), quiet = { ...base, on: false, app: 'apple' }
+  await toPage({ ...quiet, window: true }); await nap(300); check('nothing loaded, window open: Hide shows', await hide()); await toPage(quiet); await nap(300); check('nothing loaded, no window: no Hide', !await hide())
   /* one tap to Spotify */
   await js(`document.querySelector('#pill .swap').click()`); await nap(500)
   check('the switch asks for Spotify and keeps the choice', sent.some(o => o.t === 'music.app' && o.to === 'spotify') && sent.some(o => o.t === 'prefs' && o.prefs?.musicApp === 'spotify'), JSON.stringify(sent.filter(o => /music|prefs/.test(o.t))))
