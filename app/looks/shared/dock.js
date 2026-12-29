@@ -50,7 +50,19 @@ export function docks(S) {
     const head = el('header', { class: 'dhead', ondblclick: e => { if (!e.target.closest('button,input,.dask,.dmenu,[role=tab]')) o.ask(st.mode === 'full' ? 'side' : 'full') } }, pic, o.title ?? el('div', { class: 'dtitle' }, nm, sub), chip, o.title ? null : el('div', { class: 'dgap' }), box, list, el('div', { class: 'dbtns' }, dots, side, full, shut))
     const veil = el('div', { class: 'dveil' }, el('i'), el('span'))
     const hole = el('div', { class: 'dhole', onclick: e => { if (e.target === hole || e.target === veil) o.focus() } }, o.hole, veil), col = el('div', { class: 'dcol' }, o.side)
-    const pane = el('section', { id: o.id, class: 'dockpane' + (o.kind ? ' ' + o.kind : ''), 'aria-label': o.label, hidden: true }, el('div', { class: 'dedge' }), head, o.bar, hole, o.foot, col); document.body.append(pane)
+    /* the panel's left edge: drag it to make the panel wider or narrower (double-click: its usual width; arrow keys too). The window lays it out and
+       says it can (resize in what it tells); the width is kept here, in CSS pixels, without Tiffany's column */
+    const WIDE = 'panelWide.' + o.wide, wide = (w, live) => host({ t: 'dock.wide', id: o.wide, w: Math.round(w), live: !!live }), keepWide = w => { try { if (w) localStorage.setItem(WIDE, Math.round(w)); else localStorage.removeItem(WIDE) } catch {} }
+    const now = () => st.area ? st.area.w / (devicePixelRatio || 1) - (st.room ? st.room + 10 : 0) : 0, set = w => { w = Math.max(360, w); keepWide(w); wide(w) }
+    let drag = null, tick = 0
+    const moveDrag = e => { if (!drag) return; if (e.buttons === 0) { endDrag(); return } if (!drag.moved && Math.abs(e.clientX - drag.x) < 3) return; drag.moved = true; drag.w = Math.max(360, drag.from + drag.x - e.clientX); if (!tick) tick = setTimeout(() => { tick = 0; if (drag) wide(drag.w, true) }, 30) }
+    const ends = ['pointerup', 'pointercancel', 'blur'], endDrag = () => { if (!drag) return; const d = drag; drag = null; removeEventListener('pointermove', moveDrag, true); for (const t of ends) removeEventListener(t, endDrag, true); clearTimeout(tick); tick = 0; grip.classList.remove('on'); if (d.moved) set(d.w); else wide(d.kept) }
+    const grip = el('div', { class: 'dgrip', role: 'separator', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': 'Resize ' + (o.label || 'panel'), title: 'Drag to resize. Double-click for the usual width.',
+      onpointerdown: e => { if (e.button || !st.area) return; e.preventDefault(); let kept = 0; try { kept = +localStorage.getItem(WIDE) || 0 } catch {} drag = { x: e.clientX, from: now(), w: now(), moved: false, kept }; try { grip.setPointerCapture(e.pointerId) } catch {} addEventListener('pointermove', moveDrag, true); for (const t of ends) addEventListener(t, endDrag, true); grip.classList.add('on') }, /* followed over the whole page, and the capture keeps it coming over the windows on top */
+      ondblclick: () => { keepWide(0); wide(0) },
+      onkeydown: e => { const by = e.key === 'ArrowLeft' ? 40 : e.key === 'ArrowRight' ? -40 : 0; if (by && now()) { e.preventDefault(); set(now() + by) } } }, el('i'))
+    try { const w = +localStorage.getItem(WIDE); if (w > 0) wide(w) } catch {}
+    const pane = el('section', { id: o.id, class: 'dockpane' + (o.kind ? ' ' + o.kind : ''), 'aria-label': o.label, hidden: true }, el('div', { class: 'dedge' }), head, o.bar, hole, o.foot, col, grip); document.body.append(pane)
     function menu(v) { if (!list) return; clearTimeout(shutMenu); pane.classList.toggle('menu', v); dots.setAttribute('aria-expanded', v); items.forEach(b => { b.tabIndex = v ? 0 : -1 }); if (v) { shutMenu = setTimeout(() => menu(false), 6000); requestAnimationFrame(() => items[0].focus({ preventScroll: true })) } }
     if (list) { pane.addEventListener('keydown', e => { if (e.key === 'Escape' && pane.classList.contains('menu')) { e.stopPropagation(); menu(false); dots.focus() } }); addEventListener('pointerdown', e => { if (pane.classList.contains('menu') && !list.contains(e.target) && !dots.contains(e.target)) menu(false) }, true) }
     const put = (n, x, y, w, h) => { const s = n.style; s.left = x + 'px'; s.top = y + 'px'; s.width = Math.max(0, w) + 'px'; s.height = Math.max(0, h) + 'px' }
@@ -77,7 +89,7 @@ export function docks(S) {
       const was = st.on; Object.assign(st, m); if (was && !m.on && app) engine({ t: 'studio.stop', app, closed: true }) /* you closed the app: its Tiffany stops, finished or not */; const f = !!m.on && m.mode === 'full'
       if (m.on && m.rect) {
         clearTimeout(out); studio(m.name); nm.textContent = m.name || ''; sub.textContent = m.title && m.title !== m.name ? m.title : ''; sub.title = m.title || ''; face()
-        veil.lastChild.textContent = 'Opening ' + (m.name || 'the app'); pane.classList.toggle('veil', !!m.veil); pane.classList.toggle('full', f)
+        veil.lastChild.textContent = 'Opening ' + (m.name || 'the app'); pane.classList.toggle('veil', !!m.veil); pane.classList.toggle('full', f); pane.classList.toggle('sizes', !!m.resize && !f)
         if (!shown) { pane.classList.add('still'); pane.classList.remove('show'); pane.hidden = false; lay(m); void pane.offsetWidth; pane.classList.remove('still'); requestAnimationFrame(() => pane.classList.add('show')); shown = true } else lay(m)
         if (!m.room && open) { open = false; pane.classList.remove('asking'); more.setAttribute('aria-expanded', 'false') }
       } else if (shown) { shown = false; menu(false); pane.classList.remove('show', 'asking', 'news'); open = false; more.setAttribute('aria-expanded', 'false'); if (document.activeElement && pane.contains(document.activeElement)) document.activeElement.blur(); out = setTimeout(() => { pane.hidden = true }, (m.ms ?? 300) + 40); note = ''; busy('') }
@@ -88,7 +100,7 @@ export function docks(S) {
   }
 
   /* a program's own window (Dock.cs). Close means close: the app quits the way it would if you closed its window (it still asks to save unsaved work) */
-  const appPane = panel({ id: 'dockpane', label: 'Docked app', what: STUDIO,
+  const appPane = panel({ id: 'dockpane', wide: 'dock', label: 'Docked app', what: STUDIO,
     ask: mode => host({ t: 'dock', pid: appPane.st.pid, mode, name: appPane.st.name }), focus: () => host({ t: 'dock.focus' }), room: w => host({ t: 'dock.room', w }),
     shut: () => { const n = (appPane.st.name || '').toLowerCase(); if (/blender/.test(n)) engine({ t: 'blender.stop' }); else if (/godot/.test(n)) engine({ t: 'godot.stop' }); else host({ t: 'dock', pid: appPane.st.pid, mode: 'off', name: appPane.st.name }) } })
   S.dock = appPane.st
@@ -100,7 +112,7 @@ export function docks(S) {
   })
 
   /* Discord (Discord.cs): × only puts it away, so a call carries on and the count still comes; Quit Discord in the menu closes it fully */
-  const discordPane = panel({ id: 'discordpane', kind: 'discord', label: 'Discord', what: () => 'discord', mark: () => ico(CLYDE, 24),
+  const discordPane = panel({ id: 'discordpane', wide: 'discord', kind: 'discord', label: 'Discord', what: () => 'discord', mark: () => ico(CLYDE, 24),
     ask: mode => host({ t: 'discord', mode }), focus: () => host({ t: 'discord', focus: true }), room: w => host({ t: 'discord', room: w }), shut: () => host({ t: 'discord', on: false }),
     menu: [['Quit Discord', () => host({ t: 'discord', quit: true }), 'dquit']], words: { shut: 'Put away (a call carries on)', dquit: 'Closes Discord fully. A call ends.', ask: 'Ask Tiffany about this channel…' } })
   S.discordPane = discordPane.st

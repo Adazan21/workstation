@@ -275,6 +275,10 @@ body.sited #exit{display:none}
 .dockpane[hidden]{display:none}.dockpane.show{opacity:1;transform:none}.dockpane.full{transform-origin:50% 35%}.dockpane.full:not(.show){transform:scale(.97)}
 .dockpane.still,.dockpane.still *{transition:none!important}
 body.rgbon .dockpane{--dk:rgb(var(--rgb))}
+/* the edge you drag to resize it (dock.js): in the margin left of the window, which draws over anything further in */
+.dockpane .dgrip{display:none;position:absolute;left:-10px;top:20px;bottom:20px;width:19px;z-index:3;cursor:ew-resize;touch-action:none;outline:0}.dockpane.sizes .dgrip{display:block}
+.dockpane .dgrip i{position:absolute;left:12px;top:50%;width:4px;height:64px;margin-top:-32px;border-radius:4px;background:color-mix(in srgb,var(--dk) 60%,#fff);opacity:.4;transition:opacity .2s,height .2s,margin .2s,box-shadow .2s}
+.dockpane .dgrip:is(:hover,:focus-visible,.on) i{height:120px;margin-top:-60px;opacity:1;box-shadow:0 0 14px var(--dk)}
 .dockpane .dedge{position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(165deg,color-mix(in srgb,var(--dk) 75%,#fff) 0%,color-mix(in srgb,var(--dk) 32%,transparent) 22%,rgba(255,255,255,.05) 52%,color-mix(in srgb,var(--dk) 38%,transparent) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.8;transition:opacity .4s}
 .dockpane.busy .dedge{opacity:1}
 .dockpane .dhead{position:absolute;left:0;right:0;top:0;height:var(--hh,54px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;user-select:none}
