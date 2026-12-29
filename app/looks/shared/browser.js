@@ -84,7 +84,7 @@ export function browserPane({ S, panel, ico, el, on, emit, host, engine }) {
     const p = (n, x, y, w, h) => { const s = n.style; s.left = x + 'px'; s.top = y + 'px'; s.width = Math.max(0, w) + 'px'; s.height = Math.max(0, h) + 'px' }
     p(bar, g.x, 53, g.w, Math.max(30, g.y - 53 - 5)); foot.hidden = !(g.foot > 0); if (g.foot > 0) p(foot, g.x, g.y + g.h + 8, g.w, g.foot - 8)
   }
-  const me = panel({ id: 'browserpane', kind: 'browser', label: 'Browser', what: () => 'browser', mark: () => ico(I.compass),
+  const me = panel({ id: 'browserpane', wide: 'browser', kind: 'browser', label: 'Browser', what: () => 'browser', mark: () => ico(I.compass),
     ask: mode => ask({ mode }), focus: () => ask({ focus: true }), room: w => ask({ room: w }), shut: () => ask({ on: false }),
     menu: [['Open in Brave', () => ask({ brave: true }), 'dout'], ['Import from Brave or Chrome', () => importNow(), 'dimp'], ['What Tiffany did', () => me.open(), 'ddid'], ['Quit browser', () => ask({ quit: true }), 'dquit']],
     words: { shut: 'Put away (your tabs stay open)', dquit: "Closes every tab's page to free memory. Your tabs come back next time.", ask: 'Ask Tiffany about this page…' },

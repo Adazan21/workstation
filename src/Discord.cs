@@ -35,10 +35,10 @@ class Discord : GlassPane {
     readonly Action<string> web; CoreWebView2Controller view; bool making, dressing, redress; string told, skin, skinId; FileSystemWatcher watcher;
     /// owner: the desktop window. say: a line for the page. web: a link for the desktop's browser. relay: lay the desktop out again. framed: the page draws its panel.
     public Discord(Form owner, Action<string> say, Action<string> web, Action relay, bool framed) : base(owner, say, relay, framed) { this.web = web; }
-    public static int Width(int room) { return Math.Min(room * 6 / 10, Math.Max(480, Math.Min(1040, room * 2 / 5))); }
+    public static int Width(int room, int dpi = 96) { return Math.Min(room * 6 / 10, Math.Max(480 * dpi / 96, Math.Min(1040 * dpi / 96, room * 2 / 5))); } // the limits are in 96-dpi pixels: a screen at 225% needs that many more
     protected override string Kind { get { return "discord"; } }
     protected override string Name { get { return "Discord"; } }
-    protected override void Fit() { if (view == null || box.Width < 50) return; view.Bounds = box.ClientRectangle; if (!Gliding) view.ZoomFactor = Math.Max(.6, Math.Min(1, box.Width / 980.0)); } // Discord needs about this much width for its three columns; the zoom settles once a glide ends
+    protected override void Fit() { if (view == null || box.Width < 50) return; view.Bounds = box.ClientRectangle; if (!Gliding && !DockHost.Live) view.ZoomFactor = Math.Max(.6, Math.Min(1, box.Width * 96.0 / owner.DeviceDpi / 980)); } // Discord needs about this much width for its three columns; the zoom settles once a glide ends
     public override void Focus() { if (on && !veiled && view != null) view.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); }
     protected override void Shown() { box.Visible = true; box.BringToFront(); if (view != null) { view.IsVisible = true; Fit(); if (keys) Focus(); } }
     protected override void Hidden() { }

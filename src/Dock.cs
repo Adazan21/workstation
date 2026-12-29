@@ -17,6 +17,14 @@ class DockHost : IDisposable {
     public static bool Steps = true; // false: the window hides while the panel moves and comes back in its new place (for an app that flickers when resized often)
     public static bool Corners = true; // false: no window region (an app that draws wrongly with one): the page's frame alone
     public static int Width(int room) { return Math.Min(room - 360, Math.Max(560, room * 48 / 100)); } // as wide as a docked web page
+    /// While you drag a panel's edge every panel follows at once, with no glide; the last message of the drag turns it off again.
+    public static bool Live;
+    public const int Least = 360, Spare = 420; // in 96-dpi pixels: the narrowest a dragged panel goes, and what the desktop always keeps beside it
+    /// How wide a panel's place is in what is left (room). css: the width you dragged it to, in 96-dpi pixels (0: usual, its own width); extra: Tiffany's column.
+    public static int Wide(int css, int usual, int extra, int room, int dpi, int least = 0) {
+        if (css <= 0) return Math.Min(room - 360, usual + extra);
+        return Math.Min(Math.Max(Px(css, dpi), Math.Max(Px(Least, dpi), least)) + extra, Math.Max(room / 2, room - Px(Spare, dpi)));
+    }
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
     [StructLayout(LayoutKind.Sequential)] struct PLACE { public int length, flags, show; public Point min, max; public RECT normal; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct PROC { public uint size, usage, pid; public IntPtr heap; public uint module, threads, parent; public int pri; public uint flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string exe; }
@@ -57,7 +65,7 @@ class DockHost : IDisposable {
     const uint Quiet = 0x10 | 0x200; // no activation; the desktop (its owner, if it had one) is not moved with it
 
     readonly Form owner; readonly Action<string> say; readonly Action relay; readonly Timer keep = new Timer { Interval = 250 }, step = new Timer { Interval = 15 };
-    IntPtr h; int pid, wpid, seeking, style, ex, hunt, room, turn, free, grow; string mode = "off", name = "", why, told, exe, title; PLACE was; bool topmost, hidden, gone, veiled, held;
+    IntPtr h; int pid, wpid, seeking, style, ex, hunt, room, turn, free, grow, least; string mode = "off", name = "", why, told, exe, title; PLACE was; bool topmost, hidden, gone, veiled, held;
     Rectangle area, view, from, to; Size cut; DateTime t0; // area: the docked place, in the owner's client pixels; view: the page's place; free: the width the desktop keeps
     /// owner: the desktop window. say: a line for the page. relay: lay the desktop out again (the docked place came or went).
     public DockHost(Form owner, Action<string> say, Action relay) {
@@ -69,7 +77,10 @@ class DockHost : IDisposable {
     public IntPtr Window { get { return h; } }
     /// Beside the desktop, how much wider than usual its place should be: Tiffany's column (the panel grows into the desktop rather than squeezing the app),
     /// and whatever the app will not shrink below (Godot's editor keeps at least 1024 pixels). Desk.Lay adds it.
-    public int Extra { get { return On && mode == "side" ? (room > 0 ? Px(room) + Px(Edge) : 0) + grow : 0; } }
+    public int Extra { get { return On && mode == "side" ? Column + grow : 0; } }
+    /// The same without what the app insists on: a width you dragged counts from Floor instead, the narrowest place the app fits in.
+    public int Column { get { return On && mode == "side" && room > 0 ? Px(room) + Px(Edge) : 0; } }
+    public int Floor { get { return least > 0 ? least + 2 * Px(Edge) + 2 * Px(Gap) : 0; } }
 
     // ---- where things go (owner client pixels)
     int Px(int css) { return (int)Math.Round(css * owner.DeviceDpi / 96.0); }
@@ -83,7 +94,7 @@ class DockHost : IDisposable {
     static int Px(int css, int dpi) { return (int)Math.Round(css * dpi / 96.0); }
     /// The desktop laid itself out: a is the docked place, v the page's own place (it covers the docked place too, so it can draw round the app), f the width left to the desktop.
     public void Place(Rectangle a, Rectangle v, int f) {
-        var moved = On && !veiled && a != area && area.Width > 0; area = a; view = v; free = f; Tell(); if (moved) Glide(); else Keep();
+        var moved = On && !veiled && a != area && area.Width > 0; area = a; view = v; free = f; Tell(); if (moved && !Live) Glide(); else { if (Live) step.Stop(); Keep(); }
     }
     /// The page opened or closed the Ask column (css: its width in 96-dpi pixels, 0 for none): the app makes room beside it.
     public void Room(int css) { css = Math.Max(0, Math.Min(520, css)); if (css == room) return; room = css; if (On && !veiled && mode == "side") relay(); else { Tell(); if (On && !veiled) Glide(); } } // beside the desktop the panel widens (Place glides it); filled, the app narrows
@@ -92,7 +103,7 @@ class DockHost : IDisposable {
 
     void Tell() {
         Func<Rectangle, object> rel = r => new { x = r.X - view.X, y = r.Y - view.Y, w = r.Width, h = r.Height };
-        var line = new JavaScriptSerializer().Serialize(new { t = "dock", pid, mode = On ? mode : "off", name, on = On, why, exe, title, veil = veiled, ms = Ms, room,
+        var line = new JavaScriptSerializer().Serialize(new { t = "dock", pid, mode = On ? mode : "off", name, on = On, why, exe, title, veil = veiled, ms = Live ? 0 : Ms, resize = true, room,
             rect = On ? rel(Panel) : null, inner = On ? rel(Inner) : null, area = On ? rel(area) : null, free = On ? free : 0, round = Corners ? Round : 0 });
         if (line != told) say(told = line);
     }
@@ -115,7 +126,7 @@ class DockHost : IDisposable {
 
     async void Take(IntPtr w, int p, string m, string n) {
         if (pending != null) { var b = pending; pending = null; b(); } // docked again while it was being given back: it is given back first, so its own styles are the ones kept
-        h = w; pid = p; wpid = Owner(w); mode = m; name = n; why = null; style = GetLong(w, -16); ex = GetLong(w, -20); topmost = false; hidden = false; room = 0; grow = 0; cut = Size.Empty; exe = Path(wpid); title = Text(w);
+        h = w; pid = p; wpid = Owner(w); mode = m; name = n; why = null; style = GetLong(w, -16); ex = GetLong(w, -20); topmost = false; hidden = false; room = 0; grow = 0; least = 0; cut = Size.Empty; exe = Path(wpid); title = Text(w);
         was = new PLACE { length = Marshal.SizeOf(typeof(PLACE)) }; GetWindowPlacement(w, ref was); var me = ++turn;
         if (IsIconic(w)) ShowWindow(w, 4); // back from the taskbar first (a minimised window cannot be placed)
         veiled = true; ShowWindow(w, 0); // hidden while its frame comes off and it moves: nothing bare or maximised flashes
@@ -163,7 +174,7 @@ class DockHost : IDisposable {
         var show = !veiled && (GetLong(h, -16) & 0x10000000) == 0;
         if ((f & 0x7) != 0x7 || framed || show) SetWindowPos(h, after, r.X, r.Y, Math.Max(1, r.Width), Math.Max(1, r.Height), f | (show ? 0x40u : 0) | (framed ? 0x20u : 0)); // shown (unless veiled); frame changed when the styles just did
         Cut(r.Size);
-        if (mode == "side") { RECT got; GetWindowRect(h, out got); var over = got.R - got.L - r.Width; if (over > 1 && grow == 0) { grow = Math.Min(over, Px(900)); owner.BeginInvoke(relay); } } // it will not be that narrow: its place widens to fit it, rather than cutting it off
+        if (mode == "side" && !Live) { RECT got; GetWindowRect(h, out got); int wide = got.R - got.L, over = wide - r.Width; if (over > 1 && (grow == 0 || wide > least)) { least = wide; if (grow == 0) grow = Math.Min(over, Px(900)); owner.BeginInvoke(relay); } } // it will not be that narrow: its place widens to fit it, rather than cutting it off
         if (!veiled) { var t = Text(h); if (t != title) { title = t; Tell(); } }
     }
     /// Rounded corners on the app itself: a window region the size of the window, set again whenever its size changes.
@@ -269,7 +280,7 @@ abstract class GlassPane : IDisposable {
     /// The desktop laid itself out: a is its place (empty when it is away), v the page's own place (it covers this place too, to draw round it),
     /// f the width left to the desktop, fr whether the page draws the glass panel (dock.js) or it is a plain strip.
     public void Place(Rectangle a, Rectangle v, int f, bool fr) {
-        var glide = on && framed && fr && !veiled && !theatre && box.Visible && area.Width > 0 && a.Width > 0 && a != area;
+        var glide = !DockHost.Live && on && framed && fr && !veiled && !theatre && box.Visible && area.Width > 0 && a.Width > 0 && a != area;
         area = a; page = v; free = f; framed = fr; TellDock(); if (a.Width <= 0) return;
         if (glide) Glide(); else { step.Stop(); Put(Hole); Fit(); }
     }
@@ -310,7 +321,7 @@ abstract class GlassPane : IDisposable {
     // ---- what the page is told
     protected void TellDock() {
         var show = on && framed && area.Width > 0 && !gone; Func<Rectangle, object> rel = r => new { x = r.X - page.X, y = r.Y - page.Y, w = r.Width, h = r.Height };
-        var line = new JavaScriptSerializer().Serialize(new { t = Kind + ".dock", on = show, mode = show ? mode : "off", name = Name, title = show ? Heading() : "", veil = show && veiled, ms = DockHost.Ms, room, foot = show ? Bottom : 0,
+        var line = new JavaScriptSerializer().Serialize(new { t = Kind + ".dock", on = show, mode = show ? mode : "off", name = Name, title = show ? Heading() : "", veil = show && veiled, ms = DockHost.Live ? 0 : DockHost.Ms, resize = true, room, foot = show ? Bottom : 0,
             rect = show ? rel(DockHost.PanelIn(area, owner.DeviceDpi)) : null, inner = show ? rel(Hole) : null, area = show ? rel(area) : null, free = show ? free : 0, round = DockHost.Corners ? DockHost.Round : 0 });
         if (line != toldDock) say(toldDock = line);
     }
