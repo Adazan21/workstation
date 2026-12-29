@@ -4,6 +4,7 @@
 // The engine asks with {t:'studio.photo.*', id} and gets {t:'studio.photo.done', id, ...} back (app/studio/photo.mjs).
 import { on, engine, el } from '../shared/link.js'
 import { aiPanel } from '../shared/studio/ai.js' /* Tiffany inside the studio: its own conversation */
+import { hand } from '../shared/studio/hand.js' /* Tiffany's hand: it goes to the spot she works on before each step (shared/studio/hand.js) */
 /* Photopea's own start-up settings (photopea.com/api/environment): theme 3 is its darkest, English, no intro, and only the Layers, History and Properties panels */
 const PP = 'https://www.photopea.com', CFG = { environment: { theme: 3, lang: 'en', vmode: 0, intro: false, panels: [2, 0, 5] } }
 const KIND = /\.(png|jpe?g|jfif|gif|webp|bmp|ico|avif|heic|psd|psb|tiff?|svg|xcf|pdf|tga|dds|raw|cr2|cr3|nef|arw|dng|orf|rw2|sketch|xd|ai|eps|emf|wmf)$/i
@@ -50,7 +51,7 @@ export function photo(S) {
   const script = async s => { const j = await post(wrap(s), true); let ret; const said = j.said.filter(x => x.startsWith(RET) ? (ret = x.slice(RET.length), false) : true)
     const err = j.late ? null : !j.ran ? 'it stopped partway with an error (Photopea does not say which: check names and the order of steps)' : ret === undefined ? 'it has a syntax error, so nothing ran' : null
     return { said, ret: ret || undefined, err, late: j.late, files: j.files } }
-  const layers = async () => { const r = await script(LAYERS); try { return JSON.parse(r.ret || '{}') } catch { return {} } }
+  const layers = async () => { const r = await script(LAYERS); try { const i = JSON.parse(r.ret || '{}'); learn(i); return i } catch { return {} } }
   const exported = async fmt => { const r = await script(`if(app.documents.length==0)return "none";app.activeDocument.saveToOE(${JSON.stringify(fmt)})`); if (r.ret === 'none') throw Error('No picture is open in the Photo studio.'); if (r.err || !r.files[0]) throw Error('Photopea could not export it as ' + fmt + (r.err ? ': ' + r.err : '.')); return r.files.at(-1) }
   async function small(buf, max) {
     const b = await createImageBitmap(new Blob([buf], { type: 'image/png' })), k = Math.min(1, max / Math.max(b.width, b.height)), v = document.createElement('canvas'); v.width = Math.max(1, Math.round(b.width * k)); v.height = Math.max(1, Math.round(b.height * k))
@@ -58,10 +59,30 @@ export function photo(S) {
     const r = { w: b.width, h: b.height, sw: v.width, sh: v.height, type, data: d.slice(d.indexOf(',') + 1) }; b.close(); return r
   }
 
+  /* Tiffany's hand over Photopea. Photopea is another site's page, so where things are inside it is worked out from its layout (measured: a 38 px
+     tool column, 95 px of menus, options and tabs, and on the right its panels, open when wide, folded to icons beside its ad column when not) and the
+     picture, which it fits into the space and centres, never above 100 %. What is known of the picture comes from the layer readings it already makes. */
+  const doc = { w: 0, h: 0, active: '', layers: [] }, flat = ls => (ls ?? []).flatMap(l => [l, ...flat(l.layers)])
+  const learn = i => { if (!i?.width) return; doc.w = i.width; doc.h = i.height; doc.active = i.active ?? ''; doc.layers = flat(i.layers) }
+  const zone = () => { const r = (frame?.isConnected ? frame : box).getBoundingClientRect(), wide = r.width >= 1200, R = wide ? 311 : 219; return { r, wide, left: r.left + 38, top: r.top + 95, width: Math.max(40, r.width - 38 - R), height: Math.max(40, r.height - 95) } }
+  const onDoc = (x, y) => { const z = zone(), k = doc.w ? Math.min(1, z.width * .933 / doc.w, z.height * .933 / doc.h) : 0; return { x: z.left + z.width / 2 + (doc.w ? (x - doc.w / 2) * k : 0), y: z.top + z.height / 2 + (doc.h ? (y - doc.h / 2) * k : 0) } }
+  const mid = l => l?.bounds && l.bounds.every(v => v != null) ? onDoc((l.bounds[0] + l.bounds[2]) / 2, (l.bounds[1] + l.bounds[3]) / 2) : null
+  function aim(m) {
+    const z = zone(), n = '(-?[\\d.]+)', s = String(m.script ?? ''); let g
+    if (m.t === 'studio.photo.layers') { const i = Math.max(0, doc.layers.findIndex(l => l.name === doc.active)); return z.wide ? { x: z.r.right - 139, y: z.r.top + 372 + Math.min(i, 12) * 34 } : { x: z.r.right - 198, y: z.r.top + 131 } } /* the Layers panel, at the chosen layer's row when it is open */
+    if (m.t === 'studio.photo.save') return name
+    if (m.t === 'studio.photo.open') { doc.w = doc.h = 0; doc.layers = [] }
+    if (m.t !== 'studio.photo.run') return onDoc(doc.w / 2, doc.h / 2)
+    if ((g = new RegExp(`documents\\.add\\(\\s*${n}\\s*,\\s*${n}`).exec(s))) { doc.w = +g[1]; doc.h = +g[2]; doc.layers = []; doc.active = '' } /* a new blank picture: its size, from the script */
+    if ((g = new RegExp(`position\\s*=\\s*\\[\\s*${n}\\s*,\\s*${n}`).exec(s))) return onDoc(+g[1], +g[2])
+    if ((g = new RegExp(`crop\\(\\s*\\[\\s*${n}\\s*,\\s*${n}\\s*,\\s*${n}\\s*,\\s*${n}`).exec(s))) return onDoc((+g[1] + +g[3]) / 2, (+g[2] + +g[4]) / 2)
+    if ((g = new RegExp(`select\\(\\s*\\[\\s*\\[\\s*${n}\\s*,\\s*${n}`).exec(s))) return onDoc(+g[1], +g[2])
+    const named = /getByName\(\s*["']([^"']+)["']/.exec(s)?.[1]; return mid(doc.layers.find(l => l.name === named)) ?? mid(doc.layers.find(l => l.name === doc.active)) ?? onDoc(doc.w / 2, doc.h / 2) /* the layer it names, else the chosen layer, else the middle of the picture */
+  }
   /* on screen while Tiffany works: the chip over the canvas and a soft glow round the editor */
   const busy = m => { if (!m.by) return; live++; clearTimeout(calm); step.textContent = m.say || ''; pane.classList.add('ai') }
   const idle = m => { if (!m.by) return; live = Math.max(0, live - 1); if (!live) calm = setTimeout(() => pane.classList.remove('ai'), 1600) }
-  const work = (m, fn) => { show(true); busy(m); return Promise.resolve().then(fn).then(o => o, e => ({ bad: true, text: String(e?.message ?? e) })).then(o => { if (m.id) engine({ t: 'studio.photo.done', id: m.id, ...o }) }).finally(() => idle(m)) }
+  const work = (m, fn) => { show(true); busy(m); return Promise.resolve(m.by && hand.point(aim(m), m.say, { home: pane })).then(fn).then(o => o, e => ({ bad: true, text: String(e?.message ?? e) })).then(o => { if (m.id) engine({ t: 'studio.photo.done', id: m.id, ...o }) }).finally(() => idle(m)) }
   on('studio.photo.open', m => work(m, async () => {
     const r = await post(bytes(m.data), false, 120000); if (r.late) throw Error('Photopea took too long to open ' + m.name + '.'); named(m.name); const i = await layers()
     return { text: `${m.name} is open in the Photo studio on their screen${i.width ? `: ${i.width} × ${i.height} px, ${i.layers?.length ?? 0} layer${i.layers?.length === 1 ? '' : 's'}` : ''}.` }
@@ -77,6 +98,7 @@ export function photo(S) {
 
   function show(want, full = st.full) {
     if (!want && st.on) engine({ t: 'studio.stop', app: 'photo', closed: true }) /* closed: its Tiffany stops too */
+    if (!want) hand.hide()
     if (want) { load().catch(() => {}); sai.recall() } st.on = want; st.full = want && full; pane.hidden = !want; pane.classList.toggle('full', st.full)
     document.body.classList.toggle('photoed', want && !st.full); document.body.classList.toggle('photofull', st.full); fill.textContent = st.full ? 'Beside desktop' : 'Full screen'; fill.title = fill.ariaLabel = st.full ? 'Back beside the desktop' : 'Fill the screen'
   }

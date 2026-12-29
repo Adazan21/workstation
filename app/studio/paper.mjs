@@ -10,6 +10,7 @@ import crypto from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { spoken } from '../tts.mjs'
+import { renderer } from './edge.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const nap = ms => new Promise(r => setTimeout(r, ms))
@@ -21,7 +22,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export const FPS = 12 /* poses a second: the stop-motion feel */
 export const COLOURS = ['#ffd166', '#ff7a90', '#5ee0c1', '#8fa8ff', '#ffa95e'] /* the plan (Tiffany), then agents 1 to 4: the tags on the timeline */
 export const who = n => n ? 'Agent ' + n : 'Tiffany'
-const EDGE = () => [process.env.WORKSTATION_EDGE, 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find(f => f && fs.existsSync(f))
 const TOOLS_DIR = [path.join(HERE, '..', '..', 'tools'), 'D:\\Workstation\\tools'].find(d => fs.existsSync(path.join(d, 'tts', 'model', 'kokoro-v1.0.onnx'))) /* tools\ is not in git: a worktree uses the live copy's */
 
 const T = (name, description, properties, required) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } })
@@ -91,15 +91,6 @@ export function chunks(words, most = 4, chars = 24) { const out = []; let cur = 
 /* ---- a WAV file in and out (16-bit), and the sound of each voice */
 const toWav = (pcm, rate) => { const n = pcm.length, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round((pcm[i] || 0) * 32767))), 44 + i * 2); return b }
 const fromWav = b => { let i = 12, rate = 24000, ch = 1, bits = 16, data = null; while (i + 8 <= b.length) { const id = b.toString('ascii', i, i + 4), n = b.readUInt32LE(i + 4); if (id === 'fmt ') { ch = b.readUInt16LE(i + 10); rate = b.readUInt32LE(i + 12); bits = b.readUInt16LE(i + 22) } if (id === 'data') { data = b.subarray(i + 8, i + 8 + n); break } i += 8 + n + (n & 1) } if (!data || bits !== 16) throw Error('That sound file could not be read.'); const m = Math.floor(data.length / 2 / ch), pcm = new Float32Array(m); for (let k = 0; k < m; k++) pcm[k] = data.readInt16LE(k * 2 * ch) / 32768; return { pcm, rate } }
-
-/* ---- over Edge's debugging pipe: JSON messages, each ended by a zero byte (as webs.mjs does), so no port is ever open */
-function link(w, r) {
-  let parts = [], n = 0; const waits = new Map()
-  r.on('data', d => { let i; while ((i = d.indexOf(0)) >= 0) { parts.push(d.subarray(0, i)); d = d.subarray(i + 1); const s = Buffer.concat(parts).toString('utf8'); parts = []; let m; try { m = JSON.parse(s) } catch { continue } if (m.id) { const x = waits.get(m.id); if (x) { waits.delete(m.id); clearTimeout(x.t); m.error ? x.no(Error(m.error.message)) : x.ok(m.result) } } } if (d.length) parts.push(d) })
-  r.on('error', () => {}); w.on('error', () => {})
-  const send = (method, params = {}, sessionId, ms = 30e3) => new Promise((ok, no) => { if (w.destroyed) return no(Error('The paper renderer closed.')); const id = ++n, t = setTimeout(() => { waits.delete(id); no(Error('The paper renderer did not answer in time.')) }, ms); waits.set(id, { ok, no, t }); w.write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0') })
-  return { send, end: why => { for (const [, x] of waits) { clearTimeout(x.t); x.no(Error(why)) } waits.clear() } }
-}
 
 /* ---- the pages Edge draws. Everything is drawn on a canvas in the page, on the graphics card: each paper layer is made once as a picture (its grain, torn edge
    and shadow by SVG filters), then every pose only places those pictures and hands back a JPEG. (Edge's own screenshots take up to a second each; this is 50 ms.) */
@@ -172,35 +163,7 @@ window.ready = document.fonts.load('700 100px Bahnschrift').then(() => true, () 
 /// o: { dir (its own working folder), ff (ffmpeg), track(process), synth?(text, {voice, speed}) -> { pcm, rate } (Tiffany's live voice), most? scenes at once }
 export function paperMaker(o) {
   const DIR = o.dir, FF = o.ff, track = o.track ?? (p => p), MOST = o.most ?? 3; fs.mkdirSync(DIR, { recursive: true })
-  let E = null, idle = null, running = 0; const queue = []
-  /* one hidden Edge for all paper renders, made when first needed and closed after a minute and a half unused; its own empty profile, no sign-in, no sound */
-  function edge() {
-    clearTimeout(idle); if (E) return E.ready
-    const exe = EDGE(); if (!exe) return Promise.reject(Error('Microsoft Edge was not found on this PC, so paper scenes cannot be drawn.'))
-    const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'paper-edge-')); fs.mkdirSync(path.join(prof, 'Default'), { recursive: true }); fs.writeFileSync(path.join(prof, 'Default', 'Preferences'), JSON.stringify({ signin: { allowed: false, allowed_on_next_startup: false } }))
-    const args = ['--headless=new', '--mute-audio', '--disable-features=msImplicitSignin,msEdgeSignin,EdgeSignin,AutofillServerCommunication', '--disable-sync', '--remote-debugging-pipe', '--user-data-dir=' + prof, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-component-extensions-with-background-pages', '--hide-scrollbars', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force-device-scale-factor=1', '--window-size=1920,1920', 'about:blank']
-    let home = process.env.USERPROFILE; try { home = os.userInfo().homedir || home } catch {} /* Edge will not start with a made-up home folder (the tests use one); its profile is still its own empty one */
-    const proc = track(spawn(exe, args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, USERPROFILE: home } })), e = { proc, prof, cdp: link(proc.stdio[3], proc.stdio[4]) }
-    const gone = () => { if (E === e) E = null; e.cdp.end('The paper renderer closed.'); setTimeout(() => fs.rm(prof, { recursive: true, force: true }, () => {}), 1500) }
-    proc.on('exit', gone); proc.on('error', gone)
-    e.ready = e.cdp.send('Browser.getVersion', {}, undefined, 25e3).then(() => e, x => { try { proc.kill() } catch {} gone(); throw x }); E = e; return e.ready
-  }
-  const rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (!running && E) { try { E.proc.kill() } catch {} } }, 90e3); idle.unref?.() }
-  /* at most a few renders at once; the rest wait their turn */
-  const turn = f => new Promise((ok, no) => { queue.push({ f, ok, no }); pump() })
-  function pump() { while (running < MOST && queue.length) { const j = queue.shift(); running++; Promise.resolve().then(j.f).then(j.ok, j.no).finally(() => { running--; if (!running && !queue.length) rest(); pump() }) } }
-  async function tab(W, H, html) {
-    const e = await edge(), file = path.join(DIR, 'page-' + crypto.randomUUID().slice(0, 8) + '.html'); fs.writeFileSync(file, html)
-    const { targetId } = await e.cdp.send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await e.cdp.send('Target.attachToTarget', { targetId, flatten: true }), s = (m, p, ms) => e.cdp.send(m, p, sessionId, ms)
-    const close = () => { e.cdp.send('Target.closeTarget', { targetId }).catch(() => {}); fs.rm(file, { force: true }, () => {}) }
-    try {
-      await s('Emulation.setDeviceMetricsOverride', { width: Math.min(W, 1920), height: Math.min(H, 1920), deviceScaleFactor: 1, mobile: false }); await s('Page.enable'); await s('Runtime.enable'); await s('Page.navigate', { url: 'file:///' + file.replace(/\\/g, '/') })
-      for (let i = 0; i < 200; i++) { const r = await s('Runtime.evaluate', { expression: 'typeof window.ready', returnByValue: true }); if (r.result?.value === 'object') break; if (i === 199) throw Error('A paper page did not finish loading.'); await nap(40) }
-      await evalv(s, 'window.ready')
-      return { s, close, gpu: async () => evalv(s, `(() => { try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'webgl2' } catch { return 'none' } })()`) }
-    } catch (x) { close(); throw x }
-  }
-  const evalv = async (s, expr) => { const r = await s('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, 60e3); if (r.exceptionDetails) throw Error('Paper page: ' + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)); return r.result?.value }
+  const R = renderer({ dir: DIR, track, most: MOST, what: 'paper renderer' }), { tab, evalv, turn } = R /* the studio's hidden Edge (studio/edge.mjs) */
   const ffmpeg = (args, input) => new Promise((ok, no) => { const p = track(spawn(FF, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { windowsHide: true, stdio: [input ? 'pipe' : 'ignore', 'ignore', 'pipe'] })); let err = ''; p.stderr.on('data', d => { err = (err + d).slice(-4000) }); p.on('error', no); p.on('close', c => c === 0 ? ok() : no(Error('ffmpeg: ' + (err.trim().split('\n').pop() || 'stopped') + ` (exit ${c})`))); if (input) input(p.stdin) })
 
   /** one scene to an MP4 at 12 poses a second, and a half-size still of it a little past the middle */
@@ -258,5 +221,5 @@ export function paperMaker(o) {
     pcs.pop(); at -= .16; const all = new Float32Array(pcs.reduce((a, x) => a + x.length, 0)); let i = 0; for (const x of pcs) { all.set(x, i); i += x.length }
     fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, toWav(all, rate)); return { path: to, dur: r3(all.length / rate), words, how }
   }
-  return { scene, title, caption, voice, how: () => how, close() { clearTimeout(idle); wp?.close(); wp = null; py?.close(); if (E) try { E.proc.kill() } catch {} } }
+  return { scene, title, caption, voice, how: () => how, close() { wp?.close(); wp = null; py?.close(); R.close() } }
 }

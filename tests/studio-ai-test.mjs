@@ -51,7 +51,7 @@ try {
   // 4. open as chat: the full conversation goes to the chat view
   const all = e.wait(m => m.t === 'chat.all' && m.chat.id === id, 'chat.all'), show = e.wait(m => m.t === 'chat.show' && m.id === id, 'chat.show'); e.tell({ t: 'studio.open-chat', app: 'photo' })
   const a = await all; await show; check('open-chat shows that conversation in the chat view', a.items.filter(i => i.k === 'user').map(i => i.text).join('|') === 'Make it warmer|how were you started', JSON.stringify(a.items.map(i => i.k)))
-  const t = e.wait(m => m.t === 'toast', 'a toast'); e.tell({ t: 'studio.open-chat', app: 'godot' }); check('open-chat before any question says so', /Ask Tiffany something in Godot first/.test((await t).text))
+  const t = e.wait(m => m.t === 'toast', 'a toast'); e.tell({ t: 'studio.open-chat', app: 'godot' }); check('open-chat before any question says so', /Ask Tiffany something in Workstation Engine first/.test((await t).text))
   // 5. recall: what the panel shows when it opens again
   const p = e.wait(m => m.t === 'studio.past' && m.app === 'photo', 'studio.past'); e.tell({ t: 'studio.recall', app: 'photo' }); const past = await p
   check('recall gives the last things said', past.items.map(i => i.who).join() === 'you,ai,ai,you,ai' && past.chat === id, JSON.stringify(past))

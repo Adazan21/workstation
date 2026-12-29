@@ -64,5 +64,5 @@ await ok('after the link drops, the next call finds the editor again through its
   const before = spawned.length; answer = () => ({ ok: true, playing: false })
   const r = await g.call('godot_stop'); assert.ok(!r.bad, r.text); assert.equal(spawned.length, before)
 })
-await ok('the page can open a project (Files, bar)', async () => { await g.act['godot.open']({ path: path.join(dir, 'project.godot') }); assert.match(toasts.at(-1), /Godot is open: Space Run/) })
+await ok('the page can open a project (Files, bar)', async () => { await g.act['godot.open']({ path: path.join(dir, 'project.godot') }); assert.match(toasts.at(-1), /Workstation Engine is open: Space Run/) })
 console.log(`\n${n} passed`); process.exit(process.exitCode ?? 0)

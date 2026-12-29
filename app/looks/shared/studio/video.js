@@ -9,6 +9,7 @@ const VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi|wmv)$/i
 const TAG = ['#ffd166', '#ff7a90', '#5ee0c1', '#8fa8ff', '#ffa95e'], who = n => n ? 'Agent ' + n : 'Tiffany'
 const chunks = (ws, most = 4, chars = 24) => { const out = []; let cur = []; for (const [i, w] of ws.entries()) { const len = cur.reduce((a, x) => a + ws[x].w.length + 1, 0); if (cur.length && (cur.length >= most || len + w.w.length > chars)) { out.push(cur); cur = [] } cur.push(i); if (/[,;:.!?…]$/.test(w.w)) { out.push(cur); cur = [] } } if (cur.length) out.push(cur); return out }
 import { aiPanel } from './ai.js' /* Tiffany inside the studio: its own conversation (ai.js, app/studio/ai.mjs) */
+import { hand } from './hand.js' /* Tiffany's hand: it goes to each spot she changes, just before the change lands (hand.js) */
 export function videoStudio({ el, engine, on, toast = () => {} }) {
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./video.css', import.meta.url).href; document.head.append(css)
   let P = null, sel = null, pps = 60 /* pixels per second */, T = 0 /* the playhead */, playing = null, proxy = null, proxyAt = -1, ver = 0, dragging = null, lastFrame = 0
@@ -18,7 +19,7 @@ export function videoStudio({ el, engine, on, toast = () => {} }) {
   const chip = el('div', { class: 'vschip', hidden: true }, el('i'), el('span', {}, 'Tiffany is editing…'))
   const bar = el('div', { class: 'vsprog', hidden: true }, el('i'), el('span', {}, ''))
   const preset = el('select', { class: 'vssel', 'aria-label': 'Export quality' }, ['1080p', 'hevc', 'av1', '720p'].map(p => el('option', { value: p }, { '1080p': 'MP4 1080p (H.264)', hevc: 'MP4 1080p (HEVC, smaller)', av1: 'MP4 1080p (AV1, smallest)', '720p': 'MP4 720p' }[p])))
-  const full = btn('Full screen', () => box.classList.toggle('full'), '', 'Full screen (F)')
+  const full = btn('Full screen', () => box.classList.toggle('full'), '', 'Full screen (F)'), exp = btn('Export', () => engine({ t: 'studio.video.export', preset: preset.value }), 'main')
   // ---- paper edit: say what it is about; Tiffany plans and narrates it, then her drawing agents fill the timeline while you watch
   const pTopic = el('input', { class: 'vstext', placeholder: 'The history of the Times Square ball drop', 'aria-label': 'What the paper edit is about', onkeydown: e => { if (e.key === 'Enter') startPaper(); else if (e.key === 'Escape') { e.stopPropagation(); pBox.hidden = true } } })
   const pAgents = el('select', { class: 'vssel', 'aria-label': 'Drawing agents' }, [2, 3, 4].map(n => el('option', { value: n, selected: n === 3 }, n + ' drawing agents')))
@@ -29,7 +30,7 @@ export function videoStudio({ el, engine, on, toast = () => {} }) {
     btn('Paper edit', () => { pBox.hidden = !pBox.hidden; if (!pBox.hidden) requestAnimationFrame(() => pTopic.focus()) }, 'paper', 'A cut-paper history video, made by Tiffany and a team of agents'),
     btn('Import', () => engine({ t: 'studio.video.pick' }), '', 'Bring videos, pictures or sound in from this PC'),
     btn('Render preview', () => { proxy = null; engine({ t: 'studio.video.proxy' }) }, '', 'A quick small render of the whole cut, to play it as it will look'),
-    preset, btn('Export', () => engine({ t: 'studio.video.export', preset: preset.value }), 'main'), full, btn('Close', () => close(), 'x', 'Close (Esc)'))
+    preset, exp, full, btn('Close', () => close(), 'x', 'Close (Esc)'))
   // ---- media bin
   const bin = el('div', { class: 'vsbin' }), binBox = el('aside', { class: 'vsbinbox' }, el('h3', {}, 'Media'), bin, el('p', { class: 'vshint' }, 'Drag files here or onto a track'))
   // ---- preview
@@ -81,7 +82,7 @@ export function videoStudio({ el, engine, on, toast = () => {} }) {
   /* paper edit: an empty slot for each beat still being drawn, and the team's line above the timeline (who is doing what) */
   function drawPaper() {
     const vl = lane('video'); for (const n of vl.querySelectorAll('.vsslot')) n.remove(); const pp = P?.paper; crewBar.hidden = !pp; keys.hidden = !!pp; if (!pp) return
-    for (const b of pp.beats) if (!P.clips.some(c => c.track === 'video' && c.beat === b.n)) { const n = b.by ?? b.agent; vl.append(el('div', { class: 'vsslot ' + (b.state ?? ''), style: `left:${b.at * pps}px;width:${Math.max(6, b.len * pps)}px;--tag:${TAG[n] ?? '#888'}` }, el('b', {}, 'Beat ' + b.n), el('small', {}, b.state === 'drawing' ? who(n) + ' is drawing…' : b.state === 'bad' ? 'Not drawn yet' : 'For ' + who(b.agent)))) }
+    for (const b of pp.beats) if (!P.clips.some(c => c.track === 'video' && c.beat === b.n)) { const n = b.by ?? b.agent; vl.append(el('div', { class: 'vsslot ' + (b.state ?? ''), 'data-beat': b.n, style: `left:${b.at * pps}px;width:${Math.max(6, b.len * pps)}px;--tag:${TAG[n] ?? '#888'}` }, el('b', {}, 'Beat ' + b.n), el('small', {}, b.state === 'drawing' ? who(n) + ' is drawing…' : b.state === 'bad' ? 'Not drawn yet' : 'For ' + who(b.agent)))) }
     crewBar.replaceChildren(...pp.crew.map(m => el('span', { class: 'vscm ' + (m.state ?? ''), style: '--tag:' + (TAG[m.n] ?? '#888'), title: who(m.n) + ': ' + (m.doing ?? '') }, el('i'), el('b', {}, who(m.n)), el('small', {}, m.doing ?? ''))))
   }
   function drawBin() {
@@ -154,13 +155,22 @@ export function videoStudio({ el, engine, on, toast = () => {} }) {
     else if (k === 'ArrowLeft' || k === 'ArrowRight') { T = Math.max(0, T + (k === 'ArrowLeft' ? -1 : 1) / (P?.fps ?? 30) * (e.shiftKey ? 30 : 1)); drawHead(); scrubbed() } })
   // ---- the engine's messages
   on('studio.video.state', m => { const firstTime = !P; P = m.p; ver++; screen.style.setProperty('--ar', P.w / P.h); if (sel && !clipOf(sel)) sel = null; if (m.touched?.length && m.ai) sel = m.touched[0]; name.textContent = P.name; draw(!firstTime, m.touched ?? []); if (m.ai && m.touched?.length) { const c = clipOf(m.touched[0]); if (c) { T = c.at; drawHead(); const sx = c.at * pps - scroller.clientWidth / 3; if (sx > scroller.scrollLeft + scroller.clientWidth * .6 || c.at * pps < scroller.scrollLeft) scroller.scrollTo({ left: Math.max(0, sx), behavior: 'auto' }) } } })
+  /* Tiffany's hand: where her next step lands on this screen (the clip, the spot on its track, the button), brought into view first */
+  function handAt(m) {
+    if (m.op === 'state') return { t: scroller }; if (m.op === 'frame') return { t: screen }; if (m.op === 'export') return { t: exp }; if (m.op === 'name') return { t: name }
+    const x = Math.max(0, +m.at || 0) * pps, w = Math.max(6, (+m.len || 1) * pps), px = m.id ? x + w * (m.spot ?? .5) : x + Math.min(40, w / 2); if (px + 24 > scroller.scrollLeft + scroller.clientWidth || px - 24 < scroller.scrollLeft) scroller.scrollTo({ left: Math.max(0, px - scroller.clientWidth / 3), behavior: 'auto' }) /* the very spot, in view */
+    const n = m.id && nodes.get(m.id); if (n?.isConnected) return { t: n, spot: [m.spot ?? .5, .5] }
+    const slot = m.op === 'scene' && lane('video').querySelector(`.vsslot[data-beat="${m.beat}"]`); if (slot) return { t: slot }
+    const l = lane(m.track) ?? lane('video'), r = l.getBoundingClientRect(); return { t: { x: r.left + x + Math.min(40, w / 2), y: r.top + r.height / 2 } }
+  }
+  on('studio.video.hand', m => { if (box.hidden || playing) return; const a = handAt(m), o = { spot: a.spot, home: box }; m.op === 'state' ? hand.to(a.t, m.say, o) : hand.point(a.t, m.say, o) })
   on('studio.video.ai', m => { chip.hidden = !m.on; chip.lastChild.textContent = m.text || 'Tiffany is editing…'; box.classList.toggle('ai', !!m.on) })
   on('studio.video.show', () => open())
   on('studio.video.frame', m => { if (!m.url || playing) return; still.src = m.url + (m.url.includes('?') ? '&' : '?') + 'v=' + (++lastFrame); still.hidden = false; T = m.at; drawHead() })
   on('studio.video.progress', m => { bar.hidden = false; bar.style.setProperty('--p', m.p ?? 0); bar.lastChild.textContent = m.err ? 'Did not finish' : m.done ? (m.kind === 'proxy' ? 'Preview ready' : 'Saved') : (m.kind === 'proxy' ? 'Preview ' : 'Exporting ') + Math.round((m.p ?? 0) * 100) + '%'; bar.classList.toggle('bad', !!m.err); bar.classList.toggle('done', !!m.done && !m.err)
     if (m.done) { setTimeout(() => { if (bar.classList.contains('done') || bar.classList.contains('bad')) bar.hidden = true }, 4000); if (m.kind === 'proxy' && m.url) { proxy = m.url; proxyAt = ver; toast('The preview is ready. Press Play.') } else if (m.to && !m.err) toast('Saved ' + m.to) } })
   function open(p) { const was = box.hidden; box.hidden = false; sai.recall(); if (was) { engine({ t: 'studio.video.open', path: p }); box.focus({ preventScroll: true }) } else if (p) engine({ t: 'studio.video.open', path: p }); requestAnimationFrame(() => draw(false)) }
-  function close() { stop(); if (!box.hidden) engine({ t: 'studio.stop', app: 'video', closed: true }) /* closed: its Tiffany stops too */; box.hidden = true; box.classList.remove('full') }
+  function close() { stop(); hand.hide(); if (!box.hidden) engine({ t: 'studio.stop', app: 'video', closed: true }) /* closed: its Tiffany stops too */; box.hidden = true; box.classList.remove('full') }
   addEventListener('resize', () => { if (!box.hidden) draw(false) })
   sai.node.addEventListener('fold', () => requestAnimationFrame(() => draw(false)))
   const api = { open, close, ask: () => { open(); sai.focus() }, isVideo: p => VIDEO.test(p ?? ''), get open_() { return !box.hidden } }

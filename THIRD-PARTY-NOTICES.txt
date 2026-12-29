@@ -24,6 +24,10 @@ Tiffany's own voice (app\tts; the model downloads only when you choose it in the
     source at https://github.com/espeak-ng/espeak-ng and https://github.com/xenova/phonemizer.js
   The rest of app\tts\node_modules is under MIT, ISC or BSD licences, each in its own folder.
 
+Workstation Engine (tools\engine; built from Godot Engine 4.8 source, see engine\README.md)
+  Godot Engine: MIT. Copyright (c) 2014-present Godot Engine contributors; (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+  https://godotengine.org. Its bundled third-party code is listed in its own COPYRIGHT.txt and in the About box.
+
 Node.js (runs the engine; installed separately)
   Licence: MIT. https://nodejs.org
 

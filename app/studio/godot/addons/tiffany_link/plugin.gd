@@ -49,9 +49,11 @@ func _enter_tree() -> void:
 		f.close()
 	_theme_once()
 	_add_dock()
+	set_force_draw_over_forwarding_enabled()
 	print("Tiffany Link is listening. Tiffany can build in this project now.")
 
 func _exit_tree() -> void:
+	_hand_on = false
 	for c in _conns:
 		c.peer.disconnect_from_host()
 	_conns.clear()
@@ -77,6 +79,9 @@ func _theme_once() -> void:
 	var es := EditorInterface.get_editor_settings()
 	if es.has_setting(THEME_MARK) or not EditorInterface.get_editor_paths().is_self_contained():
 		return
+	if str(Engine.get_version_info().get("build", "")) == "workstation":
+		return ## Workstation Engine has this look built in
+
 	var look := {
 		"interface/theme/follow_system_theme": false,
 		"interface/theme/style": "Modern",
@@ -103,7 +108,7 @@ func _theme_once() -> void:
 			es.set_setting(k, look[k])
 	es.set_setting(THEME_MARK, 1)
 
-## Tiffany's own conversation, docked on the right. Prompts wait in _inbox until the desktop collects them ({cmd:"inbox"}).
+## Tiffany's own conversation, docked on the right under the Inspector (sharing its tabs, she pushed it out of sight). Prompts wait in _inbox until the desktop collects them ({cmd:"inbox"}).
 func _add_dock() -> void:
 	_dock = preload("res://addons/tiffany_link/dock.gd").new()
 	_dock.asked.connect(func(t: String): _inbox.append({"text": t, "_at": Time.get_ticks_msec()}))
@@ -113,12 +118,12 @@ func _add_dock() -> void:
 		_dock_box.set("title", "Tiffany")
 		_dock_box.set("layout_key", "tiffany")
 		_dock_box.set("title_color", Color("#8fb9ff"))
-		_dock_box.set("default_slot", ClassDB.class_get_integer_constant("EditorDock", "DOCK_SLOT_RIGHT_UL"))
+		_dock_box.set("default_slot", ClassDB.class_get_integer_constant("EditorDock", "DOCK_SLOT_RIGHT_BL"))
 		_dock_box.add_child(_dock)
 		call("add_dock", _dock_box)
 	else:
 		_dock_box = _dock
-		add_control_to_dock(DOCK_SLOT_RIGHT_UL, _dock)
+		add_control_to_dock(DOCK_SLOT_RIGHT_BL, _dock)
 	if not bool(EditorInterface.get_editor_settings().get_project_metadata("tiffany", "dock_shown", false)):
 		EditorInterface.get_editor_settings().set_project_metadata("tiffany", "dock_shown", true)
 		_show_dock.call_deferred()
@@ -148,6 +153,7 @@ func _inbox_take() -> Array:
 	return out
 
 func _process(_delta: float) -> void:
+	_hand_tick()
 	if _dock != null:
 		_dock.set_linked(_linked())
 		if not _inbox.is_empty() and Time.get_ticks_msec() - int(_inbox[0].get("_at", 0)) > 4000:
@@ -208,10 +214,17 @@ func _do(q: Dictionary) -> Dictionary:
 	var cmd := str(q.get("cmd", ""))
 	if cmd == "hello":
 		return {"ok": true, "version": Engine.get_version_info().string, "project": ProjectSettings.globalize_path("res://"), "pid": OS.get_process_id()}
+	## Workstation Engine lights Tiffany's ring in its top bar while she works (the plain Godot editor just ignores this).
+	if not cmd in ["inbox", "log", "stop", "quit"] and (cmd != "reply" or not bool(q.get("done", false))):
+		Engine.set_meta("tiffany_busy_until", Time.get_ticks_msec() + (2500 if cmd == "reply" else 1800))
+	elif cmd == "reply":
+		Engine.set_meta("tiffany_busy_until", 0)
 	if cmd == "scene":
 		return _scene()
+	if cmd != "edit" and q.has("hand"):
+		_hand_cmd(q.hand)
 	if cmd == "edit":
-		return _edit_ops(q)
+		return await _edit_ops(q)
 	if cmd == "script":
 		return _script(q)
 	if cmd == "save":
@@ -243,6 +256,198 @@ func _do(q: Dictionary) -> Dictionary:
 func _quit_soon() -> void:
 	await get_tree().create_timer(0.3).timeout
 	get_tree().quit()
+
+# ---- Tiffany's hand in the editor
+# Her ring of cubes, small and glowing, drawn over the 2D or 3D view at the node she is working on, with a short caption beside it. Before a step
+# it selects that node, glides there (0.4 s) and presses with a ripple; the view is framed on the node only if the person has not used the main
+# view for a few seconds. Overlays are redrawn only while it glides or presses; a few seconds after her last step it is gone and draws nothing.
+# Commands carry it as "hand": {"node": "Player", "say": "Adding Player", "press": true, "calm": false}, or for edit {"steps": [{node, say}, ...]}.
+const HAND_GLIDE := 0.4
+const HAND_LINGER := 4.0
+const HAND_QUIET := 3000
+var _hand_on := false
+var _hand_node = null
+var _hand_say := ""
+var _hand_from = null
+var _hand_last = null
+var _hand_t0 := 0.0
+var _hand_dur := 0.0
+var _hand_press := -1.0
+var _hand_until := 0.0
+var _hand_calm := false
+var _hand_hidden := false
+var _hand_user := -100000
+var _hand_mouse := Vector2.ZERO
+var _hand_framed := 0
+
+func _hand_now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+func _hand_get() -> Node:
+	var n = _hand_node.get_ref() if _hand_node != null else null
+	return n if n != null and is_instance_valid(n) and n.is_inside_tree() else null
+
+func _hand_find(p) -> Node:
+	var root := EditorInterface.get_edited_scene_root()
+	if p == null or root == null:
+		return null
+	return root.get_node_or_null(NodePath(str(p)))
+
+## the person: has the mouse been over the main view, or pressed there, lately?
+func _hand_watch() -> void:
+	var base := EditorInterface.get_base_control()
+	var ms := EditorInterface.get_editor_main_screen()
+	if base == null or ms == null:
+		return
+	var mp := base.get_global_mouse_position()
+	if ms.get_global_rect().has_point(mp) and (mp != _hand_mouse or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)):
+		_hand_user = Time.get_ticks_msec()
+	_hand_mouse = mp
+
+func _hand_tick() -> void:
+	_hand_watch()
+	if not _hand_on:
+		return
+	var now := _hand_now()
+	if now > _hand_until:
+		_hand_on = false
+		_hand_node = null
+		_hand_last = null
+		update_overlays()
+	elif now < maxf(_hand_t0 + _hand_dur, _hand_press + 0.45) + 0.03:
+		update_overlays()
+
+## shows the hand on n (or where it was, or the middle of the view); returns how many ms it needs to get there
+func _hand_to(n: Node, say: String, press := true) -> int:
+	var now := _hand_now()
+	var first := not _hand_on
+	var moved := n != null and n != _hand_get()
+	_hand_on = true
+	_hand_say = say.substr(0, 64)
+	if moved or first:
+		_hand_from = _hand_last
+		_hand_t0 = now
+		_hand_dur = 0.0 if _hand_calm or _hand_from == null else HAND_GLIDE
+	if n != null:
+		_hand_node = weakref(n)
+		var sel := EditorInterface.get_selection()
+		if moved:
+			sel.clear()
+			sel.add_node(n)
+			EditorInterface.edit_node(n)
+			if not _hand_calm and Time.get_ticks_msec() - _hand_user > HAND_QUIET:
+				_hand_frame.call_deferred(n)
+	if press:
+		_hand_press = _hand_t0 + _hand_dur if moved else now
+	_hand_until = now + HAND_LINGER
+	update_overlays()
+	return int(_hand_dur * 1000.0) if moved else 0
+
+func _hand_cmd(h) -> void:
+	if typeof(h) != TYPE_DICTIONARY:
+		return
+	_hand_calm = bool(h.get("calm", false))
+	_hand_to(_hand_find(h.get("node")), str(h.get("say", "")), bool(h.get("press", true)))
+
+## frames the node: the 2D editor's Center Selection, or the 3D view's Focus Selection (which eases there), as if picked from its View menu.
+## The editor is found from its own viewport upwards, the way it is built (Godot 4.8: SubViewport, containers, then CanvasItemEditor or Node3DEditorViewport)
+func _hand_frame(n: Node) -> void:
+	if not is_instance_valid(n) or not n.is_inside_tree():
+		return
+	var three := n is Node3D
+	var want := "Node3DEditorViewport" if three else "CanvasItemEditor"
+	var e = EditorInterface.get_editor_viewport_3d(0) if three else EditorInterface.get_editor_viewport_2d()
+	while e != null and e.get_class() != want:
+		e = e.get_parent()
+	if e != null and e.is_visible_in_tree() and _hand_menu(e, ["Focus Selection"] if three else ["Center Selection"]):
+		_hand_framed += 1
+
+func _hand_menu(n, names: Array) -> bool:
+	if n is PopupMenu:
+		for i in n.item_count:
+			if n.get_item_text(i) in names:
+				n.id_pressed.emit(n.get_item_id(i))
+				return true
+	for i in n.get_child_count(true):
+		if _hand_menu(n.get_child(i, true), names):
+			return true
+	return false
+
+func _forward_canvas_force_draw_over_viewport(overlay: Control) -> void:
+	_hand_paint(overlay, false)
+
+func _forward_3d_force_draw_over_viewport(overlay: Control) -> void:
+	_hand_paint(overlay, true)
+
+## where the node is in this view's overlay, or null
+func _hand_spot(o: Control, is3d: bool):
+	var n = _hand_get()
+	if n == null:
+		return null
+	if is3d:
+		if not n is Node3D:
+			return null
+		var vp := EditorInterface.get_editor_viewport_3d(0)
+		var cam := vp.get_camera_3d() if vp != null else null
+		var at: Vector3 = n.global_transform * n.get_aabb().get_center() if n is VisualInstance3D else n.global_position
+		if cam == null or cam.is_position_behind(at) or vp.size.x <= 0 or vp.size.y <= 0:
+			return null
+		return cam.unproject_position(at) * (o.size / Vector2(vp.size))
+	var xf := EditorInterface.get_editor_viewport_2d().global_canvas_transform
+	if n is Control:
+		return xf * n.get_global_rect().get_center()
+	if n is Node2D:
+		return xf * n.global_position
+	return null
+
+func _hand_paint(o: Control, is3d: bool) -> void:
+	if not _hand_on or _hand_hidden:
+		return
+	var sc := EditorInterface.get_editor_scale()
+	var to = _hand_spot(o, is3d)
+	if to == null:
+		to = _hand_last if _hand_last != null else o.size / 2.0
+	var now := _hand_now()
+	var k := 1.0 if _hand_calm or _hand_dur <= 0.0 else clampf((now - _hand_t0) / _hand_dur, 0.0, 1.0)
+	var p: Vector2 = to
+	if k < 1.0 and _hand_from != null:
+		var f: Vector2 = _hand_from
+		var e := 4.0 * k * k * k if k < 0.5 else 1.0 - pow(-2.0 * k + 2.0, 3.0) / 2.0
+		var d: Vector2 = p - f
+		var nrm := Vector2(-d.y, d.x)
+		if nrm.y > 0.0:
+			nrm = -nrm
+		var c: Vector2 = (f + p) / 2.0 + (nrm.normalized() * minf(90.0, d.length() * 0.22) if d.length() > 1.0 else Vector2.ZERO)
+		p = f * (1.0 - e) * (1.0 - e) + c * 2.0 * (1.0 - e) * e + p * e * e
+	_hand_last = p
+	var col := Color(0.357, 0.608, 1.0)
+	o.draw_circle(p, 9.0 * sc, Color(col, 0.1))
+	var spin := (k if k < 1.0 else 0.0) * 4.0 * TAU / 14.0
+	for i in 14:
+		var a := i / 14.0 * TAU + spin
+		var ev := Vector2(cos(a) * 12.5, sin(a) * 7.3).rotated(deg_to_rad(-10.0)) * sc
+		var dep := (1.0 + sin(a)) / 2.0
+		var s := (3.2 + 1.9 * dep) * sc
+		o.draw_set_transform(p + ev, a + PI / 4.0, Vector2.ONE)
+		o.draw_rect(Rect2(Vector2(-s * 1.3, -s * 1.3), Vector2(s * 2.6, s * 2.6)), Color(col, 0.1 + 0.12 * dep))
+		o.draw_rect(Rect2(Vector2(-s / 2.0, -s / 2.0), Vector2(s, s)), Color(0.75 + 0.25 * dep, 0.85 + 0.15 * dep, 1.0, 0.35 + 0.65 * dep))
+	o.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _hand_press >= 0.0 and now >= _hand_press and now - _hand_press < 0.45:
+		var t := (now - _hand_press) / 0.45
+		o.draw_arc(p, (7.0 + 20.0 * (1.0 - pow(1.0 - t, 3.0))) * sc, 0.0, TAU, 40, Color(0.55, 0.73, 1.0, 0.9 * (1.0 - t)), 1.6 * sc, true)
+	if _hand_say != "":
+		var font := o.get_theme_default_font()
+		var fs := int(13.0 * sc)
+		var w := font.get_string_size(_hand_say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var pad := 8.0 * sc
+		var hgt := 22.0 * sc
+		var x := p.x + 24.0 * sc
+		if x + w + pad * 2.0 > o.size.x - 6.0:
+			x = p.x - 24.0 * sc - w - pad * 2.0
+		var r := Rect2(x, p.y - hgt / 2.0, w + pad * 2.0, hgt)
+		o.draw_rect(r.grow(1.0), Color(0.36, 0.61, 1.0, 0.45))
+		o.draw_rect(r, Color(0.03, 0.035, 0.05, 0.88))
+		o.draw_string(font, Vector2(x + pad, p.y + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0), _hand_say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.93, 0.95, 0.97))
 
 # ---- the scene being edited
 func _root() -> Node:
@@ -357,11 +562,25 @@ func _edit_ops(q: Dictionary) -> Dictionary:
 	var ur := get_undo_redo()
 	var done := []
 	var ok := true
+	var hand = q.get("hand", null)
+	var steps: Array = hand.get("steps", []) if typeof(hand) == TYPE_DICTIONARY and typeof(hand.get("steps")) == TYPE_ARRAY else []
+	if typeof(hand) == TYPE_DICTIONARY:
+		_hand_calm = bool(hand.get("calm", false))
+	var i := -1
 	for op in q.get("ops", []):
+		i += 1
 		if typeof(op) != TYPE_DICTIONARY:
 			continue
+		var aim = steps[i] if i < steps.size() and typeof(steps[i]) == TYPE_DICTIONARY else null
+		var adding := str(op.get("op", "")) == "add"
+		if aim != null:
+			var lead := _hand_to(_hand_find(aim.get("node")), str(aim.get("say", "")), not adding)
+			if lead > 0:
+				await _wait(lead / 1000.0)
 		var r: Dictionary = _op(op, ur)
 		done.append(r)
+		if aim != null and adding and r.has("path"):
+			_hand_to(_hand_find(r.path), str(aim.get("say", "")), true)
 		if r.has("error"):
 			ok = false
 			break
@@ -597,8 +816,13 @@ func _shot(q: Dictionary) -> Dictionary:
 	elif what == "3d":
 		img = EditorInterface.get_editor_viewport_3d(0).get_texture().get_image()
 	else:
+		_hand_hidden = true
+		update_overlays()
+		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		img = get_viewport().get_texture().get_image()
+		_hand_hidden = false
+		update_overlays()
 	if img == null or img.is_empty():
 		return {"ok": false, "error": "No picture came back."}
 	var w := img.get_width()

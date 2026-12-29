@@ -119,6 +119,15 @@ export function mainExes(list) { return list.filter(x => !x.dir && /\.exe$/i.tes
 export const SIGS = files => `$ErrorActionPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; $r=@{}; foreach($f in @(${files.map(ql).join(',') || "''"})){ if($f -and (Test-Path -LiteralPath $f)){ $s=Get-AuthenticodeSignature -LiteralPath $f; $r[$f]=@{ status=[string]$s.Status; by=$(if($s.SignerCertificate){ [string]$s.SignerCertificate.GetNameInfo('SimpleName',$false) } else { '' }) } } }; @{ sigs=$r } | ConvertTo-Json -Depth 3 -Compress`
 const PFS = env => [env.ProgramFiles, env['ProgramFiles(x86)'], env.ProgramW6432].filter(Boolean)
 const busy = e => /EBUSY|EPERM|EACCES/.test(e?.code ?? '') || /being used|denied/i.test(e?.message ?? '')
+/// removes a folder in one pass: files and links once each (a link as a link, never what it points at), then the folders, deepest first. No retries, and it stops at the first file Windows refuses
+/// (Program Files needs admin): Node's own recursive rm retries at every level, which once spun three cores for 78 minutes on 5,700 files it could never remove. true when it is gone.
+export async function removeOnce(dir) { const dirs = [], stack = [dir]; try { if (fs.lstatSync(dir).isSymbolicLink()) return false } catch { return true }
+  while (stack.length) { const d = stack.pop(); dirs.push(d); let l; try { l = await fs.promises.readdir(d, { withFileTypes: true }) } catch { return false }
+    for (const e of l) { const p = path.join(d, e.name); let st; try { st = await fs.promises.lstat(p) } catch { continue } if (st.isDirectory() && !st.isSymbolicLink()) { stack.push(p); continue }
+      try { if (st.isSymbolicLink() && st.isDirectory()) await fs.promises.rmdir(p); else await fs.promises.unlink(p) } catch (x) { if (x.code === 'EPERM' && !st.isSymbolicLink()) { try { await fs.promises.chmod(p, 0o666); await fs.promises.unlink(p); continue } catch {} } return false } } }
+  for (const d of dirs.reverse()) try { await fs.promises.rmdir(d) } catch { return false } return !fs.existsSync(dir) }
+/// the same in PowerShell, for the elevated step: by hand, links removed as links, what will not go is left
+const REMOVE_PS = side => `$root=${ql(side)}; $files=New-Object Collections.ArrayList; $dirs=New-Object Collections.ArrayList; $st=New-Object Collections.Stack; $st.Push($root); while($st.Count){ $d=$st.Pop(); [void]$dirs.Add($d); foreach($i in @(Get-ChildItem -LiteralPath $d -Force -ErrorAction SilentlyContinue)){ if($i.Attributes -band [IO.FileAttributes]::ReparsePoint){ try { if($i.PSIsContainer){ [IO.Directory]::Delete($i.FullName) } else { [IO.File]::Delete($i.FullName) } } catch {}; continue }; if($i.PSIsContainer){ $st.Push($i.FullName) } else { [void]$files.Add($i.FullName) } } }; foreach($f in $files){ try { [IO.File]::SetAttributes($f, 'Normal'); [IO.File]::Delete($f) } catch {} }; foreach($d in @($dirs | Sort-Object Length -Descending)){ try { [IO.Directory]::Delete($d) } catch {} }`
 /// clears what is left of a renamed original: what can go goes now, the rest at the next restart (Windows' own MoveFileEx, DELAY_UNTIL_REBOOT). Only ever that one folder: it walks by hand and never goes through a link (Windows PowerShell's -Recurse would), removing only the link itself.
 export const CLEAR_AT_RESTART = side => `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8
 Add-Type -Namespace WsSpace -Name K -MemberDefinition '[DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] public static extern bool MoveFileEx(string a, string b, int f);'
@@ -156,16 +165,16 @@ export function spaceKeeper(o) {
   /// the switch: the original is renamed (which fails if anything in it is open), a link takes its place, then the renamed original is removed. Windows' prompt only if Windows says no.
   async function switchOver(src, dst, side, mayAdmin) {
     try { await (o.rename ?? fs.promises.rename)(src, side) } catch (e) { if (!busy(e)) throw e; if (!mayAdmin) throw Error('something in it is open (or Windows will not let it go). Close what uses it and try again')
-      await ran(`Rename-Item -LiteralPath ${ql(src)} -NewName ${ql(path.basename(side))}; New-Item -ItemType Junction -Path ${ql(src)} -Target ${ql(dst)} | Out-Null`, true); return 'admin' }
+      await ran(`Rename-Item -LiteralPath ${ql(src)} -NewName ${ql(path.basename(side))}; New-Item -ItemType Junction -Path ${ql(src)} -Target ${ql(dst)} | Out-Null; ` + REMOVE_PS(side), true); return 'admin' } /* one prompt: the original goes in the same elevated step, as far as Windows lets it */
     try { await fs.promises.symlink(dst, src, 'junction') } catch (e) { await fs.promises.rename(side, src).catch(() => {}); throw Error('the link could not be made (' + e.code + '), so it was put back') } return 'here'
   }
-  async function removeSide(side, how) { try { await fs.promises.rm(side, { recursive: true, force: true, maxRetries: 2 }); return true } catch { if (how === 'admin') try { await ran(`Remove-Item -LiteralPath ${ql(side)} -Recurse -Force`, true); return true } catch {} return !fs.existsSync(side) } }
+  async function removeSide(side, how) { if (!fs.existsSync(side)) return true; if (await removeOnce(side).catch(() => false)) return true; return !fs.existsSync(side) } /* an admin move already removed what it could; what is left waits for Finish clearing at next restart */
   async function inUse(c) { const p = await procsOf().catch(() => []), hit = p.find(x => (x.path && inside(x.path, [c.path])) || (c.exe ?? []).includes(String(x.name).toLowerCase())); return hit ? hit.name : null }
   /* ---- leftovers: only ever <from>.moving-<id>, a real folder (not a link), beside a move that is done */
   const sideOf = m => m.from + '.moving-' + m.id, own = m => !!m.left && low(m.left) === low(sideOf(m)) && /\.moving-[0-9a-f]{8}$/i.test(m.left)
   async function sweep() { if (o.sweep === false) return; let changed = false
     for (const m of s.moves.filter(x => x.left)) { if (!own(m)) continue; let st = null; try { st = fs.lstatSync(m.left) } catch {} if (st && st.isSymbolicLink()) continue
-      if (st) await fs.promises.rm(m.left, { recursive: true, force: true, maxRetries: 1 }).catch(() => {})
+      if (st) await removeOnce(m.left).catch(() => {}) /* one bounded pass; inside Program Files it stops at the first refusal */
       if (!fs.existsSync(m.left)) { delete m.left; delete m.note; delete m.stuck; delete m.scheduled; m.cleared = now(); changed = true } else { const x = await measure(m.left); if (m.stuck?.bytes !== x.bytes) { m.stuck = { bytes: x.bytes, files: x.files }; changed = true } } }
     if (changed) tell() }
   async function clearAtRestart(id) { const m = s.moves.find(x => x.id === id); if (!m || !own(m) || isLink(m.left)) return; if (!fs.existsSync(m.left)) return sweep()

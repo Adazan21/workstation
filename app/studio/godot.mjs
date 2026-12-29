@@ -45,15 +45,27 @@ export const patchProject = text => {
 }
 export const folderName = n => String(n ?? '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 60) || 'My Game'
 const alive = pid => { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
+/* Workstation Engine (our own stripped-down Godot 4.8 with the Workstation shell, built by engine\build-engine.cmd) comes first; the official Godot is the fallback */
+const findEngine = dirs => { for (const d of dirs) { const f = path.join(d, 'WorkstationEngine.exe'); if (fs.existsSync(f)) return f } return null }
 const findExe = dirs => { for (const d of dirs) { try { const f = fs.readdirSync(d).find(f => /^Godot_v4.*_win64\.exe$/i.test(f) && !/console/i.test(f)); if (f) return path.join(d, f) } catch {} } return null }
 
+/* Tiffany's hand in Godot: for each step, the node it works on and a few words for the person, sent with the command as hand (the plugin selects
+   and frames that node and draws her ring on it). "." is the scene's root; an added node is shown on its parent first, then on itself */
+const leaf = p => String(p ?? '').split('/').pop() || 'the scene', who = p => !p || p === '.' ? 'the scene' : leaf(p)
+export function aimOp(o = {}) {
+  const k = String(o.op ?? ''), keys = Object.keys(o.props ?? {}), file = p => String(p ?? '').replace(/^res:\/\//, '').split('/').pop()
+  const say = k === 'add' ? `Adding ${o.name ?? o.type ?? leaf(o.scene) ?? 'a node'}` + (o.parent && o.parent !== '.' ? ' to ' + leaf(o.parent) : '') : k === 'set' ? `Changing ${who(o.node)}` + (keys.length && keys.length < 3 ? ' ' + keys.join(' and ').replace(/_/g, ' ') : '')
+    : k === 'attach' ? `Putting ${file(o.script)} on ${who(o.node)}` : k === 'rename' ? `Renaming ${who(o.node)} to ${o.name}` : k === 'remove' ? `Removing ${who(o.node)}` : k === 'new_scene' ? `Making ${file(o.path) || 'a new scene'}` : k === 'open_scene' ? `Opening ${file(o.path)}` : k === 'main_scene' ? `Making ${file(o.path)} the main scene` : 'Building the scene'
+  return { node: k === 'add' ? String(o.parent ?? '.') : /^(new_scene|open_scene|main_scene)$/.test(k) ? null : String(o.node ?? '.'), say: say.slice(0, 64) }
+}
 const stepsOf = a => (Array.isArray(a) ? a : []).slice(-30).map(s => ({ label: String(s?.label ?? ''), state: ['run', 'ok', 'bad'].includes(s?.state) ? s.state : 'run' }))
 
 /* ask(text, onUpdate): Godot's own Tiffany conversation (the dock inside the editor); onUpdate({ text, steps:[{label, state}], done }) streams the answer.
    openChat(): optional, shows that conversation on the desktop when the dock's "Open in the desktop" is pressed (a studio.ai.open event is said either way). */
-export function godot({ data, here, say = () => {}, toast = () => {}, env = e => ({ ...process.env, ...e }), exe, spawn = spawnReal, waitMs = 120e3, ask = null, openChat = null, pollMs = 700, relinkMs = 4e3 }) {
+/* hand(): { on, calm } for Tiffany's hand (off: none is sent; calm, for Less motion: it jumps and the view stays put) */
+export function godot({ data, here, say = () => {}, toast = () => {}, env = e => ({ ...process.env, ...e }), exe, spawn = spawnReal, waitMs = 120e3, ask = null, openChat = null, pollMs = 700, relinkMs = 4e3, hand = () => ({ on: true }) }) {
   const ROOT = path.join(data, 'studio'), GAMES = path.join(ROOT, 'games'), LINKS = path.join(ROOT, 'godot'), SHOTS = path.join(ROOT, 'shots')
-  const godotExe = () => exe ?? process.env.WORKSTATION_GODOT ?? findExe([path.join(here ?? ME, '..', 'tools', 'godot'), path.join(ME, '..', '..', 'tools', 'godot')])
+  const godotExe = () => exe ?? process.env.WORKSTATION_GODOT ?? findEngine([path.join(here ?? ME, '..', 'tools', 'engine'), path.join(ME, '..', '..', 'tools', 'engine')]) ?? findExe([path.join(here ?? ME, '..', 'tools', 'godot'), path.join(ME, '..', '..', 'tools', 'godot')])
   const linkOf = dir => path.join(LINKS, 'link-' + crypto.createHash('sha1').update(path.resolve(dir).toLowerCase()).digest('hex').slice(0, 12) + '.json')
   let cur = null, n = 0, off = null, relinking = false, opening = 0
   const busy = on => { clearTimeout(off); if (on) say({ t: 'studio.busy', app: 'godot', on: true, text: 'Tiffany is building…' }); else off = setTimeout(() => say({ t: 'studio.busy', app: 'godot', on: false }), 1500) }
@@ -136,7 +148,7 @@ export function godot({ data, here, say = () => {}, toast = () => {}, env = e =>
     let link = readLink(f), c = null
     if (link && alive(link.pid)) c = await connect(dir, link).catch(() => null)
     if (!c) {
-      const x = godotExe(); if (!x || !fs.existsSync(x)) throw Error('Godot is not installed (looked in tools\\godot).')
+      const x = godotExe(); if (!x || !fs.existsSync(x)) throw Error('Godot is not installed (looked in tools\\engine and tools\\godot).')
       fs.rmSync(f, { force: true })
       const p = spawn(x, ['--editor', '--path', dir], { env: env({ TIFFANY_LINK: f }), detached: true, stdio: 'ignore' }); p.on?.('error', e => toast('Godot did not start: ' + e.message)); p.unref?.()
       const until = Date.now() + waitMs
@@ -155,17 +167,19 @@ export function godot({ data, here, say = () => {}, toast = () => {}, env = e =>
   const short = r => { const o = { ...r }; delete o.id; delete o.ok; return JSON.stringify(o) }
   const sceneText = r => !r.nodes ? (r.note ?? 'No scene is open.') : 'Scene ' + (r.scene || '(not saved yet)') + (r.playing ? ' (the game is playing)' : '') + ', main scene ' + (r.main || 'none') + ':\n' + r.nodes.map(x => '  '.repeat(x.depth) + x.path + ' (' + x.type + ')' + (x.script ? ' script ' + x.script : '') + (x.instance ? ' instance of ' + x.instance : '') + (Object.keys(x.props ?? {}).length ? ' ' + JSON.stringify(x.props) : '')).join('\n') + (r.log?.length ? '\nlog:\n' + r.log.join('\n') : '')
 
+  /* what a command carries for Tiffany's hand, unless it is switched off; a plugin from before the hand just ignores it */
+  const aim = o => { const h = { on: true, ...(hand() ?? {}) }; return h.on ? { hand: { calm: !!h.calm, ...o } } : {} }
   async function call(name, q = {}) {
     busy(true)
     try {
       if (name === 'godot_new') { const dir = make(q.name, q.folder); const c = await open(dir); return { text: `Made "${q.name}" in ${dir} and opened it in Godot ${c.version}. It has main.tscn (a Node2D called Main) as the main scene, open in the editor.` } }
       if (name === 'godot_open') { const c = await open(q.path); return { text: `Opened ${c.dir} in Godot ${c.version}.` } }
       const c = await live()
-      if (name === 'godot_scene') { const r = await send(c, 'scene'); return { text: sceneText(r), bad: !r.ok } }
-      if (name === 'godot_edit') { const r = await send(c, 'edit', { ops: Array.isArray(q.ops) ? q.ops : [] }); return { text: (r.ok ? 'Done. ' : 'Stopped at a problem. ') + short(r), bad: !r.ok } }
-      if (name === 'godot_script') { const r = await send(c, 'script', { path: q.path, code: q.code, ...(q.attach ? { attach: q.attach } : {}) }); return { text: (r.ok ? 'Written and reloaded. ' : '') + short(r), bad: !r.ok } }
-      if (name === 'godot_save') { const r = await send(c, 'save', q.path ? { path: q.path } : {}); return { text: (r.ok ? 'Saved. ' : '') + short(r), bad: !r.ok } }
-      if (name === 'godot_run') { const r = await send(c, 'run', q.scene ? { scene: q.scene } : {}, 20e3); return { text: r.ok ? 'The game is playing.' + (r.log?.length ? ' log: ' + r.log.join(' | ') : '') : 'The game did not start. ' + short(r), bad: !r.ok } }
+      if (name === 'godot_scene') { const r = await send(c, 'scene', aim({ say: 'Reading the scene', press: false })); return { text: sceneText(r), bad: !r.ok } }
+      if (name === 'godot_edit') { const ops = Array.isArray(q.ops) ? q.ops : [], r = await send(c, 'edit', { ops, ...aim({ steps: ops.map(o => aimOp(o)) }) }); return { text: (r.ok ? 'Done. ' : 'Stopped at a problem. ') + short(r), bad: !r.ok } }
+      if (name === 'godot_script') { const r = await send(c, 'script', { path: q.path, code: q.code, ...(q.attach ? { attach: q.attach } : {}), ...aim({ node: q.attach ? String(q.attach) : null, say: ('Writing ' + String(q.path ?? 'a script').replace(/^res:\/\//, '').split('/').pop()).slice(0, 64), press: !!q.attach }) }); return { text: (r.ok ? 'Written and reloaded. ' : '') + short(r), bad: !r.ok } }
+      if (name === 'godot_save') { const r = await send(c, 'save', { ...(q.path ? { path: q.path } : {}), ...aim({ say: 'Saving the scene', press: false }) }); return { text: (r.ok ? 'Saved. ' : '') + short(r), bad: !r.ok } }
+      if (name === 'godot_run') { const r = await send(c, 'run', { ...(q.scene ? { scene: q.scene } : {}), ...aim({ say: 'Playing the game', press: false }) }, 20e3); return { text: r.ok ? 'The game is playing.' + (r.log?.length ? ' log: ' + r.log.join(' | ') : '') : 'The game did not start. ' + short(r), bad: !r.ok } }
       if (name === 'godot_stop') { await send(c, 'stop'); return { text: 'Stopped the game.' } }
       if (name === 'godot_press') { const r = await send(c, 'press', { action: q.action, seconds: +q.seconds || 0.5 }, 20e3); return { text: r.ok ? `Held ${q.action}.` : short(r), bad: !r.ok } }
       if (name === 'godot_eval') { const r = await send(c, 'eval', { code: String(q.code ?? '') }, 30e3); return { text: short(r), bad: !r.ok } }
@@ -181,7 +195,7 @@ export function godot({ data, here, say = () => {}, toast = () => {}, env = e =>
   const act = {
     /* the bar ("godot", "make a game") and Files (project.godot): the given project, else the one open, else the newest, else a new one */
     'godot.stop': async () => { const c = cur; if (c?.up) await send(c, 'quit', {}, 5e3).catch(() => {}) }, /* the dock's close: Godot quits as if you closed it, asking to save if needed */
-    'godot.open': async ({ path: p }) => { try { const to = p || cur?.dir || recent() || make('My Game'); const c = await open(to); toast('Godot is open: ' + path.basename(c.dir) + '. Ask Tiffany to build something in it.') } catch (e) { toast(String(e.message)) } },
+    'godot.open': async ({ path: p }) => { try { const to = p || cur?.dir || recent() || make('My Game'); const c = await open(to); toast('Workstation Engine is open: ' + path.basename(c.dir) + '. Ask Tiffany to build something in it.') } catch (e) { toast(String(e.message)) } },
   }
   return { tools: TOOLS, has: n => NAMES.has(n), call, act, open, make, quit: async () => { const c = cur; if (c?.up) await send(c, 'quit', {}, 5e3).catch(() => {}) }, state: () => cur && { dir: cur.dir, pid: cur.pid, up: cur.up, version: cur.version } }
 }

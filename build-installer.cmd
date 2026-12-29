@@ -20,11 +20,12 @@ if not exist "%ROOT%app\ear\model\tokens.txt" echo Warning: app\ear\model is mis
 if not exist "%OUT%" mkdir "%OUT%"
 for %%f in (Setup.exe core.zip blender.zip godot.zip ffmpeg.zip openrgb.zip) do if exist "%OUT%\%%f" del /q "%OUT%\%%f"
 
-echo Setup.exe
-"%CSC%" -nologo -target:winexe -platform:anycpu -optimize+ -win32manifest:"%ROOT%installer\Setup.manifest" -out:"%OUT%\Setup.exe" -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:"%NET%\System.IO.Compression.dll" -r:"%NET%\System.IO.Compression.FileSystem.dll" -r:System.Web.Extensions.dll -r:Microsoft.CSharp.dll -resource:"%ROOT%installer\ring\ring-idle.pack",ring-idle.pack -resource:"%ROOT%installer\ring\ring-speak.pack",ring-speak.pack -resource:"%ROOT%installer\ring\ring-bright.pack",ring-bright.pack "%ROOT%installer\Setup.cs" || exit /b 1
-
 echo core.zip
 "%TAR%" -a -c -f "%OUT%\core.zip" -C "%ROOT%." --exclude=app/*.new.exe --exclude=app/*.old.exe --exclude=app/looks/setup/vo/*.wav --exclude=*.log app LICENSE THIRD-PARTY-NOTICES.txt README.txt || exit /b 1
+
+rem Setup.exe carries core.zip inside it, so one file is the whole download; the optional parts come from the release when ticked
+echo Setup.exe
+"%CSC%" -nologo -target:winexe -platform:anycpu -optimize+ -win32manifest:"%ROOT%installer\Setup.manifest" -out:"%OUT%\Setup.exe" -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:"%NET%\System.IO.Compression.dll" -r:"%NET%\System.IO.Compression.FileSystem.dll" -r:System.Web.Extensions.dll -r:Microsoft.CSharp.dll -resource:"%ROOT%installer\ring\ring-idle.pack",ring-idle.pack -resource:"%ROOT%installer\ring\ring-speak.pack",ring-speak.pack -resource:"%ROOT%installer\ring\ring-bright.pack",ring-bright.pack -resource:"%OUT%\core.zip",core.zip "%ROOT%installer\Setup.cs" || exit /b 1
 
 rem the optional parts: Blender without its debug symbols, Godot without its editor settings and cache
 call :part blender "--exclude=*.pdb"

@@ -7,7 +7,8 @@
 # bpy.app.timers; the socket thread only reads requests and writes answers.
 #
 # Wire format: one JSON object per line, both ways.
-#   ask:    {"token": "...", "id": 1, "cmd": "run" | "scene" | "snapshot" | "save" | "ping" | "quit" | "inbox" | "reply", ...}
+#   ask:    {"token": "...", "id": 1, "cmd": "run" | "scene" | "snapshot" | "save" | "ping" | "quit" | "hand" | "inbox" | "reply", ...}
+# "hand" shows Tiffany's hand (her ring) at what she works on; see "Tiffany's hand in the viewport" below.
 #   answer: {"id": 1, "ok": true, ...} or {"id": 1, "ok": false, "error": "..."}
 #
 # Tiffany also lives inside Blender: a "Tiffany" tab in the 3D View's sidebar (N) and the same panel as a popup (Alt+Space).
@@ -226,7 +227,295 @@ def _ping(q):
             "ui": not bpy.app.background}
 
 
-CMDS = {"run": _run, "scene": _scene, "snapshot": _snapshot, "save": _save, "open": _open, "quit": _quit, "ping": _ping}
+# ---- Tiffany's hand in the viewport (main thread only)
+# Her ring of cubes, small and glowing, drawn over the 3D view at the object or vertex group she is working on, with a short caption beside it.
+# Before a step it glides there (0.4 s) and presses with a ripple; the view eases over to frame it, but only if the person has left the view alone
+# for a few seconds. Redraws are asked for only while something moves; once she rests the ring stays still, and a few seconds after her last step
+# the draw handler is removed, so nothing is drawn or timed at all. "calm" (Less motion) makes it jump and never moves the view.
+#   ask: {"cmd": "hand", "target": "Tree" | "Tree:Leaves" | null, "say": "Shaping the trunk", "after": false, "press": true, "calm": false}
+#        ({"peek": true} only says whether it is drawing or timing anything; {"off": true} takes it away at once)
+#   answer: {"ok": true, "found": true, "lead": 400, "framed": true}
+
+HAND_GLIDE = 0.4     # seconds to glide to a new spot
+HAND_LINGER = 4.0    # seconds the ring stays after her last step
+HAND_QUIET = 3.0     # the view is moved only if the person has not moved it for this long
+HAND_RGB = (0.357, 0.608, 1.0)
+_hand = {"handle": None, "where": None, "target": None, "say": "", "from": None, "last": None, "t0": 0.0, "dur": 0.0, "press": -1.0,
+         "until": 0.0, "busy_until": 0.0, "calm": False, "ticking": False, "seen": None, "user": -1e9, "watch": 0, "view": None}
+
+
+def _hand_where(target):
+    """The middle and size of target ("Object" or "Object:VertexGroup") in the scene, or None."""
+    from mathutils import Vector
+    name, _, group = str(target or "").partition(":")
+    o = bpy.data.objects.get(name) if name else None
+    if o is None:
+        return None
+    mw = o.matrix_world
+    if group and o.type == "MESH" and o.data and group in o.vertex_groups:
+        gi = o.vertex_groups[group].index
+        pts = [mw @ v.co for v in o.data.vertices[:50000] if any(g.group == gi and g.weight > 0 for g in v.groups)]
+        if pts:
+            c = sum(pts, Vector()) / len(pts)
+            return c, max(0.05, max((p - c).length for p in pts))
+    corners = [mw @ Vector(b) for b in o.bound_box]
+    c = sum(corners, Vector()) / 8.0
+    return c, max(0.05, max((p - c).length for p in corners))
+
+
+def _hand_redraw():
+    try:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                if area.type == "VIEW_3D":
+                    area.tag_redraw()
+    except Exception:
+        pass
+
+
+def _hand_matrix(v):
+    try:
+        return tuple(round(x, 5) for row in v[2].data.view_matrix for x in row) if v and v[2].data else None
+    except Exception:
+        return None
+
+
+def _hand_watch():
+    """About four times a second: has the person moved the view? (Only a comparison of numbers: nothing is drawn.)"""
+    h = _hand
+    h["watch"] = (h["watch"] + 1) % 5
+    if h["watch"] or bpy.app.background or time.monotonic() < h["busy_until"]:
+        return
+    m = _hand_matrix(_view3d())
+    if h["seen"] is not None and m != h["seen"]:
+        h["user"] = time.monotonic()
+    h["seen"] = m
+
+
+def _hand_ring(x, y, now, k):
+    import gpu
+    import math
+    from gpu_extras.batch import batch_for_shader
+    h = _hand
+    u = bpy.context.preferences.system.ui_scale
+    try:
+        sh = gpu.shader.from_builtin("SMOOTH_COLOR")
+    except Exception:
+        sh = gpu.shader.from_builtin("2D_SMOOTH_COLOR")
+    pos, col = [], []
+
+    def quad(cx, cy, s, a, c):
+        ca, sa = math.cos(a), math.sin(a)
+        pts = [(cx + (dx * ca - dy * sa) * s, cy + (dx * sa + dy * ca) * s, 0.0) for dx, dy in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
+        for i in (0, 1, 2, 0, 2, 3):
+            pos.append(pts[i])
+            col.append(c)
+
+    def ring(cx, cy, r0, r1, c, n=40):
+        for i in range(n):
+            a0, a1 = i / n * math.tau, (i + 1) / n * math.tau
+            p = [(cx + math.cos(a) * r, cy + math.sin(a) * r, 0.0) for a, r in ((a0, r0), (a1, r0), (a1, r1), (a0, r1))]
+            for j in (0, 1, 2, 0, 2, 3):
+                pos.append(p[j])
+                col.append(c)
+
+    r, g, b = HAND_RGB
+    ring(x, y, 0.0, 9 * u, (r, g, b, 0.10))
+    spin = (k if k < 1 else 0.0) * 4 * math.tau / 14  # turns four cube spacings while gliding, so it ends as it began
+    tilt = math.radians(-10)
+    for i in range(14):
+        a = i / 14.0 * math.tau + spin
+        ex, ey = math.cos(a) * 12.5 * u, math.sin(a) * 7.3 * u
+        px, py = x + ex * math.cos(tilt) - ey * math.sin(tilt), y + ex * math.sin(tilt) + ey * math.cos(tilt)
+        d = (1 - math.sin(a)) / 2  # the lower half is the front: bigger and brighter
+        s = (3.2 + 1.9 * d) * u
+        quad(px, py, s * 2.6, a + 0.785, (r, g, b, 0.10 + 0.12 * d))
+        quad(px, py, s, a + 0.785, (0.75 + 0.25 * d, 0.85 + 0.15 * d, 1.0, 0.35 + 0.65 * d))
+    if h["press"] >= 0 and 0 <= now - h["press"] < 0.45:
+        t = (now - h["press"]) / 0.45
+        rr = (7 + 20 * (1 - (1 - t) ** 3)) * u
+        ring(x, y, rr, rr + 1.6 * u, (0.55, 0.73, 1.0, 0.9 * (1 - t)))
+    batch_for_shader(sh, "TRIS", {"pos": pos, "color": col}).draw(sh)
+
+
+def _hand_bubble(x, y, text):
+    import gpu
+    import blf
+    from gpu_extras.batch import batch_for_shader
+    u = bpy.context.preferences.system.ui_scale
+    blf.size(0, 12 * u)
+    w, th = blf.dimensions(0, text)
+    pad, hgt = 8 * u, 22 * u
+    region = bpy.context.region
+    if region and x + w + 2 * pad > region.width - 6:
+        x = x - 48 * u - w - 2 * pad  # no room on the right: the bubble goes on the left
+    y0 = y - hgt / 2
+    try:
+        sh = gpu.shader.from_builtin("UNIFORM_COLOR")
+    except Exception:
+        sh = gpu.shader.from_builtin("2D_UNIFORM_COLOR")
+
+    def rect(x0, y0, x1, y1, c):
+        sh.uniform_float("color", c)
+        batch_for_shader(sh, "TRIS", {"pos": [(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y0, 0), (x1, y1, 0), (x0, y1, 0)]}).draw(sh)
+
+    x1, y1 = x + w + 2 * pad, y0 + hgt
+    rect(x - 1, y0 - 1, x1 + 1, y1 + 1, (0.36, 0.61, 1.0, 0.45))
+    rect(x, y0, x1, y1, (0.03, 0.035, 0.05, 0.88))
+    blf.color(0, 0.93, 0.95, 0.97, 1.0)
+    blf.position(0, x + pad, y0 + (hgt - th) / 2 + 1, 0)
+    blf.draw(0, text)
+
+
+def _hand_draw():
+    h = _hand
+    try:
+        import gpu
+        from mathutils import Vector
+        from bpy_extras import view3d_utils
+        sp, region, rv3d = bpy.context.space_data, bpy.context.region, bpy.context.region_data
+        if not region or not rv3d or (sp and not sp.overlay.show_overlays):
+            return  # overlays off (and Tiffany's own clean snapshots): no ring
+        now = time.monotonic()
+        to = view3d_utils.location_3d_to_region_2d(region, rv3d, h["where"][0]) if h["where"] else None
+        if to is None:
+            to = Vector((h["last"][0], h["last"][1])) if h["last"] else Vector((region.width * 0.5, region.height * 0.5))
+        k = 1.0 if h["calm"] or h["dur"] <= 0 else min(1.0, (now - h["t0"]) / h["dur"])
+        p = to
+        if k < 1 and h["from"] is not None:
+            f = Vector(h["from"])
+            e = 4 * k * k * k if k < 0.5 else 1 - (-2 * k + 2) ** 3 / 2
+            d = to - f
+            nrm = Vector((-d.y, d.x))
+            if nrm.y < 0:
+                nrm = -nrm  # bow upwards
+            c = (f + to) / 2 + (nrm.normalized() * min(90.0, d.length * 0.22) if d.length > 1 else Vector((0, 0)))
+            p = f * (1 - e) ** 2 + c * 2 * (1 - e) * e + to * e * e
+        v = _view3d()
+        if v and sp == v[1].spaces.active:
+            h["last"] = (p.x, p.y)  # where it is in the biggest view: the next glide starts here
+        gpu.state.blend_set("ALPHA")
+        _hand_ring(p.x, p.y, now, k)
+        if h["say"]:
+            _hand_bubble(p.x + 24 * bpy.context.preferences.system.ui_scale, p.y, h["say"])
+        gpu.state.blend_set("NONE")
+    except Exception:
+        traceback.print_exc()
+        _hand_stop()
+
+
+def _hand_tick():
+    """Asks for redraws only while the ring glides, presses or the view eases over; then stops by itself."""
+    h = _hand
+    now = time.monotonic()
+    if h["handle"] is not None and now < max(h["t0"] + h["dur"], h["press"] + 0.45, h["busy_until"]) + 0.02:
+        _hand_redraw()
+        return 1 / 60.0
+    h["ticking"] = False
+    _hand_redraw()
+    return None
+
+
+def _hand_rest():
+    """A few seconds after her last step the ring goes: the draw handler is removed and nothing more is drawn."""
+    left = _hand["until"] - time.monotonic()
+    if left > 0.05:
+        return left
+    _hand_stop()
+    return None
+
+
+def _hand_stop():
+    h = _hand
+    if h["handle"] is not None:
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(h["handle"], "WINDOW")
+        except Exception:
+            pass
+        h["handle"] = None
+        _hand_redraw()
+    h.update(where=None, target=None, say="", last=None, view=None)
+
+
+def _hand_frame(v, where):
+    """Eases the biggest 3D view over (0.4 s) so it is centred on where she works, zooming only if it is far too big or too small."""
+    rv3d = v[2].data
+    if rv3d is None or rv3d.view_perspective == "CAMERA":
+        return False
+    c, r = where
+    d0, d1 = rv3d.view_distance, rv3d.view_distance
+    if r * 2.2 > d0:
+        d1 = r * 3.0
+    elif r * 25 < d0:
+        d1 = r * 8.0
+    a = rv3d.view_location.copy()
+    if (a - c).length < 1e-4 and abs(d1 - d0) < 1e-4:
+        return False
+    t0 = time.monotonic()
+    _hand["busy_until"] = t0 + HAND_GLIDE + 0.1
+
+    def step():
+        k = min(1.0, (time.monotonic() - t0) / HAND_GLIDE)
+        e = 1 - (1 - k) ** 3
+        try:
+            rv3d.view_location = a.lerp(c, e)
+            rv3d.view_distance = d0 + (d1 - d0) * e
+        except Exception:
+            return None
+        if k >= 1:
+            _hand["seen"] = _hand_matrix(_view3d())  # her own move: not the person's
+            return None
+        return 1 / 60.0
+
+    bpy.app.timers.register(step, first_interval=0.0)
+    return True
+
+
+def _hand_cmd(q):
+    h = _hand
+    if bpy.app.background:
+        return {"ok": True, "ui": False}
+    if q.get("peek"):  # only looks: is anything drawn or timed now?
+        return {"ok": True, "drawing": h["handle"] is not None, "ticking": h["ticking"], "target": h["target"], "say": h["say"]}
+    if q.get("off"):
+        _hand_stop()
+        return {"ok": True}
+    now = time.monotonic()
+    target = q.get("target") or None
+    where = _hand_where(target)
+    if where is None and q.get("after"):
+        o = bpy.context.view_layer.objects.active  # made just now and not named: the object it left chosen
+        where = _hand_where(o.name) if o else None
+        target = o.name if o else target
+    if where is None and q.get("after"):
+        where, target = h["where"], h["target"]
+    moved = where is not None and (h["where"] is None or (where[0] - h["where"][0]).length > 1e-4)
+    h["calm"] = bool(q.get("calm"))
+    h["say"] = str(q.get("say") or "")[:64]
+    first = h["handle"] is None
+    if first:
+        h["handle"] = bpy.types.SpaceView3D.draw_handler_add(_hand_draw, (), "WINDOW", "POST_PIXEL")
+        bpy.app.timers.register(_hand_rest, first_interval=HAND_LINGER)
+    if moved or (first and where is None):
+        h["from"] = h["last"]
+        h["t0"], h["dur"] = now, (0.0 if h["calm"] or h["from"] is None else HAND_GLIDE)
+    if where is not None:
+        h["where"], h["target"] = where, target
+    press = bool(q.get("press", True)) and (moved or not q.get("after"))
+    if press:
+        h["press"] = h["t0"] + h["dur"] if moved else now
+    h["until"] = now + HAND_LINGER
+    v = _view3d()
+    framed = bool(moved and not h["calm"] and v and now - h["user"] > HAND_QUIET and _hand_frame(v, where))
+    if not h["ticking"]:
+        h["ticking"] = True
+        bpy.app.timers.register(_hand_tick, first_interval=0.0)
+    _hand_redraw()
+    return {"ok": True, "found": where is not None, "target": target, "lead": int(h["dur"] * 1000) if moved else 0, "framed": framed,
+            "quiet": round(now - h["user"], 1)}
+
+
+CMDS = {"run": _run, "scene": _scene, "snapshot": _snapshot, "save": _save, "open": _open, "quit": _quit, "ping": _ping, "hand": _hand_cmd}
 
 
 # ---- Tiffany's own conversation in Blender (socket thread: only _chat, under its lock, never bpy)
@@ -263,6 +552,10 @@ QUICK = {"inbox": _inbox, "reply": _reply}
 
 
 def _tick():
+    try:
+        _hand_watch()
+    except Exception:
+        pass
     for _ in range(8):
         try:
             q, box = _jobs.get_nowait()

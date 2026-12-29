@@ -1,0 +1,20 @@
+/* Tiffany's hand (hand.js): her ring of cubes at cursor size, a press ripple and a caption bubble. Never takes the mouse; nothing here loops. */
+.tiffhand{--th:#5b9bff;--th2:#8cbaff;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none!important;contain:layout style;transition:opacity .25s}
+.tiffhand,.tiffhand *{pointer-events:none!important;user-select:none}
+.tiffhand[hidden]{display:none}
+.tiffhand.aside{opacity:.42}
+.tiffhand .thring{position:absolute;left:-17px;top:-17px;width:34px;height:34px;transition:opacity .3s}
+.tiffhand .thtilt{position:absolute;inset:0;transform:rotate(-10deg) scaleY(.58)}
+.tiffhand .thspin{position:absolute;inset:0}
+.tiffhand .thspin i{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);border-radius:1px;opacity:var(--o);background:linear-gradient(135deg,#fff,var(--th2) 45%,var(--th));box-shadow:0 0 5px var(--th),0 0 11px color-mix(in srgb,var(--th) 60%,transparent);transform:rotate(var(--a)) translateX(12.5px) rotate(45deg)}
+.tiffhand .thcore{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--th) 40%,transparent),transparent 70%)}
+.tiffhand .thpress{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--th2);box-shadow:0 0 12px var(--th);opacity:0}
+.tiffhand.down .thpress{opacity:.8}
+.tiffhand .thsay{position:absolute;left:24px;top:-13px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 10px;border-radius:10px;font:600 12px/1.25 'Segoe UI Variable Text','Segoe UI',sans-serif;letter-spacing:.01em;color:#eef1f7;background:rgba(8,9,13,.86);border:1px solid color-mix(in srgb,var(--th) 45%,transparent);box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 14px color-mix(in srgb,var(--th) 22%,transparent);opacity:0;transform:translateX(-4px);transition:opacity .18s,transform .18s}
+.tiffhand .thsay.on{opacity:1;transform:none}
+.tiffhand .thsay.left{left:auto;right:24px;transform:translateX(4px)}
+.tiffhand .thsay.left.on{transform:none}
+.tiffhand.docked .thring{opacity:.55}
+.tiffhand.docked .thtilt{transform:rotate(-10deg) scaleY(.58) scale(.78)}
+body.still .tiffhand,body.still .tiffhand *{transition:none!important}
+body.nohand .tiffhand{display:none}

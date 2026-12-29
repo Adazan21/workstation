@@ -7,13 +7,15 @@ import { md } from '../link.js'
 export const PROMPTS = {
   photo: ['Remove the background', 'Make it warmer', 'Add a title', 'Sharpen it a little'],
   video: ['Cut the pauses', 'Add a title card', 'Make a 30-second trailer', 'Add music under it'],
+  motion: ['Make a 6-second intro for my channel', 'Add a lower third', 'Make the title type on', 'Animate a stat counter'],
   blender: ['Make a low-poly tree', 'Light it like sunset', 'Render the camera view'],
   godot: ['Make a small platformer', 'Add a jump', 'Play it'],
   discord: ['Catch me up', 'Draft a reply', 'Find…'], /* "…": it goes in the box for you to finish */
   browser: ['Summarise this page', 'Find on this page…', 'Compare tabs'],
+  web: ['Build me a landing page for…', 'Make it work on phones', 'Add a pricing section', 'Check it on a phone'], /* studio: web */
 }
-const NAMES = { photo: 'Photo', video: 'Video', blender: 'Blender', godot: 'Godot', discord: 'Discord', browser: 'the browser' }
-const HINT = { discord: 'She reads this channel when you ask, and writes drafts into the box. Only you send.', browser: 'She reads this page when you ask, and can click and type for you. Passwords stay yours, and she asks before anything that pays.' }
+const NAMES = { photo: 'Photo', video: 'Video', motion: 'Motion', blender: 'Blender', godot: 'Workstation Engine', discord: 'Discord', browser: 'the browser', web: 'Web' }
+const HINT = { web: 'Say what the site is for and she builds it in front of you, section by section, with the code beside it.', discord: 'She reads this channel when you ask, and writes drafts into the box. Only you send.', browser: 'She reads this page when you ask, and can click and type for you. Passwords stay yours, and she asks before anything that pays.' }
 const css = () => { if (document.querySelector('link[data-saip]')) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./ai.css', import.meta.url).href; l.dataset.saip = '1'; document.head.append(l) }
 
 /* el, engine, on: from link.js; app: photo, video, blender, godot or discord; fill(text): where a "…" suggestion goes to be finished (its own box if not given) */

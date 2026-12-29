@@ -20,3 +20,6 @@ app/ear/model/
 /app/ear/node_modules/
 app/*.old.exe
 app/*.new.exe
+/engine/upstream/
+/engine/download/
+/engine/build.log

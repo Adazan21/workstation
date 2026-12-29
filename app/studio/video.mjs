@@ -28,10 +28,11 @@ export const TOOLS = [
   { name: 'video_export', description: 'Renders the whole edit to an MP4 on the graphics card (AMD), with a progress bar on their screen, and waits until it is done. preset: "1080p" (H.264, default), "hevc" (smaller), "av1" (smallest), "720p" or "proxy" (quick, small). path is where to save it (default: their Videos folder).', parameters: { type: 'object', properties: { path: { type: 'string' }, preset: { type: 'string', enum: ['1080p', 'hevc', 'av1', '720p', 'proxy'] } } } },
 ].map(f => ({ type: 'function', function: f })).concat(PAPER)
 
-/// o: { data, say, toast?, ffmpeg?, track?, link?(path) -> Promise<url>, roots?() -> folders to look in for dropped files, pace? ms between the AI's steps, synth?(text) -> { pcm, rate } (Tiffany's voice, for paper edits) }
+/// o: { data, say, toast?, ffmpeg?, track?, link?(path) -> Promise<url>, roots?() -> folders to look in for dropped files, pace? ms between the AI's steps, synth?(text) -> { pcm, rate } (Tiffany's voice, for paper edits),
+///      hand?() -> false while Tiffany's hand is switched off, lead? ms her hand gets to reach a spot before the change lands there }
 export function videoStudio(o) {
   const say = o.say, toast = o.toast ?? (() => {}), track = o.track ?? (p => p), FF = o.ffmpeg ?? findFfmpeg(), PROBE = FF.replace(/ffmpeg(\.exe)?$/i, m => m.replace('ffmpeg', 'ffprobe'))
-  const DIR = path.join(o.data, 'studio', 'video'), CACHE = path.join(DIR, 'cache'), WORK = path.join(DIR, 'work'), PACE = o.pace ?? 420
+  const DIR = path.join(o.data, 'studio', 'video'), CACHE = path.join(DIR, 'cache'), WORK = path.join(DIR, 'work'), PACE = o.pace ?? 420, LEAD = o.lead ?? Math.min(PACE, 380), handOn = () => o.hand?.() !== false
   fs.mkdirSync(CACHE, { recursive: true }); fs.mkdirSync(WORK, { recursive: true })
   const paper = paperMaker({ dir: path.join(DIR, 'paper', 'work'), ff: FF, track, synth: o.synth }), PDIR = () => path.join(DIR, 'paper', P.id)
   // the screen needs addresses for local files: the desktop's file viewer, or a private one of its own (same code, same random keys)
@@ -124,11 +125,25 @@ export function videoStudio(o) {
   const open = () => say({ t: 'studio.video.show' })
   const brief = () => ({ name: P.name, size: `${P.w}x${P.h} at ${P.fps} fps`, total: total(), ...(P.paper ? { paper: paperBrief() } : {}), media: P.media.map(m => ({ id: m.id, name: m.name, path: m.path, kind: m.kind, dur: m.dur, audio: m.audio })), clips: [...P.clips].sort((a, b) => TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track) || a.at - b.at).map(c => ({ id: c.id, track: c.track, ...(c.src ? { media: c.src, name: media(c.src)?.name, in: c.in } : { text: c.text, pos: c.pos }), at: c.at, len: c.len, end: r3(end(c)), ...(c.vol !== 1 ? { vol: c.vol } : {}), ...(c.fadeIn ? { fadeIn: c.fadeIn } : {}), ...(c.fadeOut ? { fadeOut: c.fadeOut } : {}), ...(c.xfade ? { crossfade: c.xfade } : {}), ...(c.by != null ? { by: who(c.by) } : {}), ...(c.beat ? { beat: c.beat } : {}) })) })
 
+  // ---- Tiffany's hand (looks/shared/studio/hand.js): before each of her steps the screen is told where it lands and what she is doing, and gets a moment to get there
+  const secs = s => (Math.round(num(s, 0) * 10) / 10) + ' s', stem = n => String(n ?? '').replace(/\.[^.]+$/, ''), cut = (s, n = 34) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s }
+  const named = c => !c ? 'it' : c.track === 'title' ? `the title “${cut(c.text, 24)}”` : cut(stem(media(c.src)?.name)) || c.id
+  function aim(x) {
+    const op = String(x?.op ?? '').toLowerCase(), c = x?.id ? clip(x.id) : null, L = named(c), p = String(x?.path ?? ''), tr = c?.track ?? (op === 'title' ? 'title' : TRACKS.includes(x?.track) && x.track !== 'title' ? x.track : /\.(mp3|wav|m4a|aac|flac|ogg|opus|wma)$/i.test(p) ? 'audio' : 'video')
+    const spot = !c ? null : op === 'trim' ? (x.head != null || (x.in != null && x.len == null) ? 0 : 1) : op === 'split' ? clamp((num(x.t ?? x.at, c.at) - c.at) / c.len, 0, 1) : op === 'fade' ? (x.cross != null || (x.in != null && x.out == null) ? 0 : x.out != null && x.in == null ? 1 : .5) : .5
+    const say = op === 'add' ? `Adding ${cut(path.basename(p))}` + (x.track ? ' to ' + x.track : '') : op === 'name' ? `Naming it “${cut(x.name)}”` : op === 'title' ? (c ? `Changing ${L}` : `Adding the title “${cut(x.text, 28)}”`) : op === 'move' ? `Moving ${L} to ${secs(x.at)}`
+      : op === 'trim' ? (x.len != null ? `Trimming ${L} to ${secs(x.len)}` : x.head != null ? `Cutting ${secs(x.head)} off the start of ${L}` : x.tail != null ? `Cutting ${secs(x.tail)} off the end of ${L}` : `Trimming ${L}`) : op === 'split' ? `Splitting ${L} at ${secs(x.t ?? x.at)}`
+      : op === 'delete' ? `Deleting ${L}` + (x.ripple ? ' and closing the gap' : '') : op === 'fade' ? (x.cross != null ? `Crossfading into ${L}` : `Fading ${L} ${x.in != null && x.out != null ? 'in and out' : x.out != null ? 'out' : 'in'}`) : op === 'volume' ? `Setting ${L} to ${Math.round(num(x.vol ?? x.volume, 1) * 100)}%` : 'Editing the timeline'
+    return { op, ...(c ? { id: c.id, at: c.at, len: c.len } : { at: x?.at != null ? r3(Math.max(0, num(x.at, 0))) : op === 'add' ? placeAt(tr) : 0, len: num(x?.len, 3) }), track: tr, ...(spot != null ? { spot: r3(spot) } : {}), say }
+  }
+  /* the hand points first; with lead, the change waits until it has got there */
+  const point = async (m, lead = LEAD) => { say({ t: 'studio.video.hand', ...m }); if (lead > 0 && handOn()) await nap(lead) }
+
   // ---- the AI's edits, one at a time and visibly
   async function edit(ops, who) {
     if (!Array.isArray(ops) || !ops.length) throw Error('ops must be a list of operations.')
     const done = [], bad = []; if (who === 'ai') { open(); aiOn(true) }
-    try { for (const x of ops.slice(0, 200)) { try { const r = await apply(x); done.push(r.did); if (who === 'ai') { tell({ touched: [r.id ?? x.id].filter(Boolean), note: r.did, ai: true }); await nap(PACE) } } catch (e) { bad.push(`${x?.op ?? '?'}: ${e.message}`) } } }
+    try { for (const x of ops.slice(0, 200)) { try { if (who === 'ai') await point(aim(x)); const r = await apply(x); done.push(r.did); if (who === 'ai') { tell({ touched: [r.id ?? x.id].filter(Boolean), note: r.did, ai: true }); await nap(PACE) } } catch (e) { bad.push(`${x?.op ?? '?'}: ${e.message}`) } } }
     finally { if (who === 'ai') aiOn(false) }
     save(); tell(); return { done, bad }
   }
@@ -226,13 +241,13 @@ export function videoStudio(o) {
   // ---- the AI's tools, through the desktop's MCP door
   async function call(name, q) {
     try {
-      if (name === 'video_state') { open(); tell(); return { text: JSON.stringify(brief()) } }
-      if (name === 'video_add') return await serial(async () => { open(); aiOn(true, 'Tiffany is adding a clip…'); try { const c = await add(q); save(); tell({ touched: [c.id], note: `added ${media(c.src).name}`, ai: true }); await nap(PACE); return { text: JSON.stringify({ id: c.id, track: c.track, at: c.at, len: c.len, in: c.in, total: total() }) } } finally { aiOn(false) } })
+      if (name === 'video_state') { open(); tell(); point({ op: 'state', say: cut(q.about, 60) || 'Reading the timeline' }, 0); return { text: JSON.stringify(brief()) } }
+      if (name === 'video_add') return await serial(async () => { open(); aiOn(true, 'Tiffany is adding a clip…'); try { await point(aim({ op: 'add', path: q.path, track: q.track, at: q.at, len: q.len })); const c = await add(q); save(); tell({ touched: [c.id], note: `added ${media(c.src).name}`, ai: true }); await nap(PACE); return { text: JSON.stringify({ id: c.id, track: c.track, at: c.at, len: c.len, in: c.in, total: total() }) } } finally { aiOn(false) } })
       if (name === 'video_edit') return await serial(async () => { const ops = typeof q.ops === 'string' ? JSON.parse(q.ops) : q.ops, r = await edit(ops, 'ai'); return { bad: !r.done.length && !!r.bad.length, text: JSON.stringify({ done: r.done, failed: r.bad, total: total() }) } })
-      if (name === 'video_preview_frame') { open(); aiOn(true, 'Tiffany is looking at the frame…'); try { const f = await serial(() => frame(q.t)); return { text: `The frame at ${num(q.t, 0)}s is ${f} (a PNG; read it to see it).` } } finally { aiOn(false) } }
+      if (name === 'video_preview_frame') { open(); aiOn(true, 'Tiffany is looking at the frame…'); point({ op: 'frame', at: num(q.t, 0), say: 'Looking at ' + secs(q.t) }, 0); try { const f = await serial(() => frame(q.t)); return { text: `The frame at ${num(q.t, 0)}s is ${f} (a PNG; read it to see it).` } } finally { aiOn(false) } }
       if (name === 'video_paper_plan') return await serial(() => paperPlan(q))
       if (name === 'video_paper_scene') return await paperScene(q)
-      if (name === 'video_export') { open(); aiOn(true, 'Tiffany is exporting…'); try { const r = await render(exportPath(q.path), q.preset); toast('Exported ' + path.basename(r.to)); return { text: `Saved ${r.to} (${r.T}s long, ${r.how}, took ${r.secs}s).` } } finally { aiOn(false) } }
+      if (name === 'video_export') { open(); aiOn(true, 'Tiffany is exporting…'); point({ op: 'export', say: 'Exporting the edit' }, 0); try { const r = await render(exportPath(q.path), q.preset); toast('Exported ' + path.basename(r.to)); return { text: `Saved ${r.to} (${r.T}s long, ${r.how}, took ${r.secs}s).` } } finally { aiOn(false) } }
       return { bad: true, text: 'There is no such video tool.' }
     } catch (e) { return { bad: true, text: e.message } }
   }
@@ -256,7 +271,7 @@ export function videoStudio(o) {
     open(); aiOn(true, 'Tiffany is recording the narration…'); tell()
     try {
       let at = 0
-      for (const [i, b] of beats.entries()) { const n = i + 1; crew(0, `recording beat ${n} of ${beats.length}`); tell()
+      for (const [i, b] of beats.entries()) { const n = i + 1; crew(0, `recording beat ${n} of ${beats.length}`); tell(); point({ op: 'add', track: 'audio', at, len: 3, say: `Recording beat ${n} of ${beats.length}` }, 0)
         const v = await paper.voice(b.say, path.join(PDIR(), `narration-${n}.wav`)), len = r3(Math.max(2.4, v.dur + .6)), beat = { n, at, len, ...b, agent: (i % A) + 1, state: 'waiting' }; P.paper.beats.push(beat)
         const a = await add({ path: v.path, track: 'audio', at: r3(at + .15) }); a.by = 0; a.beat = n
         const t = { id: nextId('t'), track: 'title', row: 0, look: 'paper-title', at: r3(at + .1), len: r3(len - .2), in: 0, vol: 1, fadeIn: .2, fadeOut: .2, xfade: 0, pos: 'top', size: .09, text: b.title.toUpperCase(), key: b.key, by: 0, beat: n }; await paperArt(t); P.clips.push(t)
@@ -273,7 +288,7 @@ export function videoStudio(o) {
     const b = pp.beats.find(x => x.n === Math.round(num(q.beat, 0))); if (!b) return { bad: true, text: `There is no beat ${q.beat}. The beats are 1 to ${pp.beats.length}.` }
     const n = clamp(Math.round(num(q.agent, b.agent)), 0, 4), what = String(q.what ?? q.about ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) || b.scene.split(/[,.;:]/)[0].slice(0, 50).toLowerCase(), id = P.id
     if (!pp.crew.some(m => m.n === n)) pp.crew.push({ n, doing: '', state: 'on' })
-    crew(n, `drawing ${what}`); b.state = 'drawing'; b.by = n; open(); aiOn(true, `${who(n)} is drawing ${what}…`); tell()
+    crew(n, `drawing ${what}`); b.state = 'drawing'; b.by = n; open(); aiOn(true, `${who(n)} is drawing ${what}…`); tell(); point({ op: 'scene', beat: b.n, at: b.at, len: b.len, track: 'video', say: cut(`${who(n)} is drawing ${what}`, 60) }, 0)
     try {
       const out = path.join(PDIR(), `beat-${b.n}-${Date.now().toString(36)}.mp4`), r = await paper.scene({ W: P.w, H: P.h, layers: listOf(q.layers), len: b.len, to: out, seed: b.n * 7 + n, still: true })
       if (P.id !== id) return { bad: true, text: 'The person started another edit meanwhile, so this scene was not placed. Stop now.' }

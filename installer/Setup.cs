@@ -1,7 +1,7 @@
 // Workstation's installer: one dark page with Tiffany's ring turning at the top, the folder, the optional parts, and Install.
 // It gets what a fresh PC is missing (Node.js, Claude Code, WebView2), puts the app in place, makes the shortcuts and an uninstaller,
 // then opens Workstation, which starts in its own setup. Per-user, never asks for admin. Built by build-installer.cmd.
-//   Setup.exe                         install (core.zip and the optional zips sit next to it)
+//   Setup.exe                         install. The app (core.zip) is inside Setup.exe; a core.zip beside it wins. Optional parts come from beside it, else from the release on GitHub, only when ticked
 //   Setup.exe /uninstall [folder]     remove, asking whether to keep your data and brain
 //   Setup.exe /test <folder> [/with ffmpeg,godot] [/fresh-node] [/ui] [/shots <dir>] [/payload <dir>] [/log <file>]
 //                                     a test install: no shortcuts, a "Workstation Test" uninstall entry, never opens Workstation
@@ -85,7 +85,8 @@ static class Program {
 // ---------------------------------------------------------------- what to install
 
 class Extra {
-    public string Key, Name, About; public long Size; public bool On;
+    public string Key, Name, About; public long Size; public bool On, Remote;
+    public const string Release = "https://github.com/Adazan21/workstation/releases/download/v0.2.0/";
     public static readonly Extra[] All = {
         new Extra { Key = "blender", Name = "Blender 3D studio", About = "Make 3D models with Tiffany", Size = 880L << 20 },
         new Extra { Key = "godot", Name = "Godot game studio", About = "Build games with Tiffany", Size = 156L << 20 },
@@ -95,12 +96,12 @@ class Extra {
     // the unpacked size, read from the zip's own list; null when the zip is not in this download
     public bool Present = true;
     public static long SizeOf(string zip, long guess) {
-        try { using (var z = ZipFile.OpenRead(zip)) return z.Entries.Sum(e => e.Length); } catch { foreach (var x in All) if (zip.EndsWith("\\" + x.Key + ".zip")) x.Present = File.Exists(zip); return guess; }
+        try { using (var z = ZipFile.OpenRead(zip)) return z.Entries.Sum(e => e.Length); } catch { foreach (var x in All) if (zip.EndsWith("\\" + x.Key + ".zip")) { x.Present = true; x.Remote = !File.Exists(zip); } return guess; }
     }
     public static string Mb(long b) { return b >= 1000L << 20 ? (b / (double)(1L << 30)).ToString("0.0") + " GB" : Math.Max(1, (b + (1L << 19)) >> 20) + " MB"; }
 }
 
-class Plan { public string Dir, Payload; public bool Test, FreshNode; public List<Extra> Extras = new List<Extra>(); }
+class Plan { public string Dir, Payload, Core; public bool Test, FreshNode; public List<Extra> Extras = new List<Extra>(); }
 
 class Problem : Exception { public Problem(string m) : base(m) { } }
 
@@ -192,9 +193,9 @@ class Installer {
             new Step { Key = "node", Name = "Node.js", Weight = 10, Run = Node },
             new Step { Key = "claude", Name = "Claude Code", Weight = 10, Run = Claude },
             new Step { Key = "webview", Name = "WebView2", Weight = 5, Run = WebView },
-            new Step { Key = "core", Name = "Workstation", Weight = 20, Run = s => Unzip(s, Path.Combine(Plan.Payload, "core.zip"), Dir) },
+            new Step { Key = "core", Name = "Workstation", Weight = 20, Run = s => Unzip(s, Plan.Core, Dir) },
         };
-        foreach (var e in Plan.Extras) { var x = e; steps.Add(new Step { Key = "x-" + x.Key, Name = x.Name, Weight = Math.Max(4, x.Size / (40.0 * (1 << 20))), Run = s => Unzip(s, Path.Combine(Plan.Payload, x.Key + ".zip"), Path.Combine(Dir, "tools", x.Key)) }); }
+        foreach (var e in Plan.Extras) { var x = e; steps.Add(new Step { Key = "x-" + x.Key, Name = x.Name, Weight = Math.Max(4, x.Size / (40.0 * (1 << 20))), Run = s => Unzip(s, Fetch(s, x), Path.Combine(Dir, "tools", x.Key)) }); }
         steps.Add(new Step { Key = "links", Name = "Shortcuts", Weight = 1, Run = Links });
         steps.Add(new Step { Key = "entry", Name = "Uninstaller", Weight = 2, Run = Entry });
         total = steps.Sum(s => s.Weight); done = 0;
@@ -211,9 +212,8 @@ class Installer {
 
     // room on the drive, a folder that is safe to use, and Workstation not open over the top of itself
     void Check() {
-        var core = Path.Combine(Plan.Payload, "core.zip");
-        if (!File.Exists(core)) throw new Problem("The install files are missing. Keep Setup.exe with core.zip and run it again.");
-        foreach (var e in Plan.Extras) if (!File.Exists(Path.Combine(Plan.Payload, e.Key + ".zip"))) throw new Problem(e.Name + " is not in this download. Untick it, then Try again.");
+        var core = Plan.Core = Bundled(Plan.Payload);
+        if (core == null) throw new Problem("The install files are missing. Download Setup.exe again and run it.");
         if (Directory.Exists(Path.Combine(Dir, ".git")) || Directory.Exists(Path.Combine(Dir, "src"))) throw new Problem("That folder holds Workstation's source. Pick another folder.");
         Directory.CreateDirectory(Dir);
         long need = Extra.SizeOf(core, 100L << 20) + Plan.Extras.Sum(e => e.Size) + (150L << 20);
@@ -295,6 +295,20 @@ class Installer {
         if (Find.WebView2() == null) throw new Problem("WebView2 did not install. Check the internet, then Try again.");
         Say(s, "installed", 2);
     }
+
+    // the app: a core.zip beside Setup.exe wins, else the copy built into Setup.exe, written out once to the temp folder
+    static string Bundled(string payload) {
+        var beside = Path.Combine(payload, "core.zip"); if (File.Exists(beside)) return beside;
+        using (var r = typeof(Installer).Assembly.GetManifestResourceStream("core.zip")) { if (r == null) return null;
+            Directory.CreateDirectory(Temp); var f = Path.Combine(Temp, "core.zip");
+            if (!File.Exists(f) || new FileInfo(f).Length != r.Length) { var part = f + ".part"; using (var o = File.Create(part)) r.CopyTo(o); if (File.Exists(f)) File.Delete(f); File.Move(part, f); }
+            return f; } }
+    // an optional part: beside Setup.exe if it is there, else downloaded from the release
+    string Fetch(Step s, Extra x) {
+        var beside = Path.Combine(Plan.Payload, x.Key + ".zip"); if (File.Exists(beside)) return beside;
+        Directory.CreateDirectory(Temp); var f = Path.Combine(Temp, x.Key + ".zip");
+        Net.Get(Extra.Release + x.Key + ".zip", f, (n, all) => { Say(s, "downloading · " + Extra.Mb(n) + (all > 0 ? " of " + Extra.Mb(all) : ""), 1); if (all > 0) Part(.6 * n / all); });
+        return f; }
 
     void Unzip(Step s, string zip, string dest) {
         Directory.CreateDirectory(dest);
@@ -672,7 +686,7 @@ class SetupForm : Form {
             var box = new RectangleF(r.X + 16, r.Y + 15, 18, 18);
             Check(g, box, on, x.Present);
             Write(g, x.Name, fBold, x.Present ? Text1 : Dim, new RectangleF(box.Right + 10, r.Y + 11, r.Width - 110, 24));
-            Write(g, x.Present ? x.About : "Not in this download", fSmall, Dim, new RectangleF(box.Right + 10, r.Y + 34, r.Width - 60, 20));
+            Write(g, x.Present ? x.About + (x.Remote ? " · downloads if ticked" : "") : "Not in this download", fSmall, Dim, new RectangleF(box.Right + 10, r.Y + 34, r.Width - 60, 20));
             Write(g, Extra.Mb(x.Size), fSmall, on ? C(255, 150, 190, 255) : Dim, new RectangleF(r.Right - 80, r.Y + 11, 66, 24), StringAlignment.Far);
             Focus(g, h, 12);
         }

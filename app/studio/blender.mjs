@@ -22,7 +22,7 @@ export function findBlender(root) {
 
 export const TOOLS = [
   ['blender_open', "Opens Blender, the 3D studio, on the person's screen right now (or brings up the one already open), optionally with a .blend file. Blender is their own window: everything you do with the other blender_ tools happens live in it, in front of them. The other blender_ tools open it by themselves when needed.", { path: { type: 'string', description: 'Optional full path of a .blend file to open' } }, []],
-  ['blender_run', "Runs Python (bpy) inside the person's open Blender, on its main thread, and returns what it printed and any error with its traceback. Use it to build and change the 3D scene live: objects, meshes, modifiers, materials and node trees, lights, cameras, world, animation, render settings. Names you define stay for the next call. Work in small visible steps so they can watch it come together, check with blender_snapshot, and never quit Blender, open file dialogs or block for long.", { python: { type: 'string', description: 'Python code to run; bpy is already imported' } }, ['python']],
+  ['blender_run', "Runs Python (bpy) inside the person's open Blender, on its main thread, and returns what it printed and any error with its traceback. Use it to build and change the 3D scene live: objects, meshes, modifiers, materials and node trees, lights, cameras, world, animation, render settings. Names you define stay for the next call. Work in small visible steps so they can watch it come together, check with blender_snapshot, and never quit Blender, open file dialogs or block for long.", { python: { type: 'string', description: 'Python code to run; bpy is already imported' }, target: { type: 'string', description: 'The object this step works on, or "Object:VertexGroup", so Tiffany\'s hand shows it in the viewport (worked out from the code if left out)' }, about: { type: 'string', description: 'A few words for the person about this step, shown beside her hand, e.g. "Shaping the trunk"' } }, ['python']],
   ['blender_scene', "Describes the scene open in the person's Blender: every object with its type, place, rotation, scale and materials, the materials, the camera, the frame range, the render engine and resolution, and the file and whether it has unsaved changes.", {}, []],
   ['blender_snapshot', "Takes a picture of Blender's 3D viewport as it looks right now (a small PNG), so you can see your work and check it before telling the person it is done.", { size: { type: 'number', description: 'Longest side in pixels, 160 to 1600; 800 if not given' } }, []],
   ['blender_save', "Saves the scene in the person's Blender as a .blend file. Give a full path to save as a new file; leave it out to save over the file that is open.", { path: { type: 'string', description: 'Full path of the .blend file to write' } }, []],
@@ -30,9 +30,20 @@ export const TOOLS = [
 
 export const NO_CHAT = "Open the desktop's chat to talk to Tiffany"
 
+/* Tiffany's hand in Blender (the add-on's "hand" command): which object a step works on and what to call it. The tool's own target and about
+   win; otherwise the object the code names last (objects["X"], objects.get("X"), then .name = "X"), with a vertex group it names as "Object:Group" */
+const SAYS = [[/primitive_(\w+?)_add/, m => 'Adding a ' + m[1].replace(/_/g, ' ')], [/modifiers\.new\([^)]*type\s*=\s*["'](\w+)/, m => 'Adding a ' + m[1].toLowerCase().replace(/_/g, ' ') + ' modifier'], [/keyframe_insert/, () => 'Animating'], [/\bmaterials?\b|node_tree/, (m, t) => 'Painting' + (t ? ' ' + t : '')], [/\.lights?\b|type\s*=\s*["'](SUN|POINT|SPOT|AREA)["']/, () => 'Lighting the scene'], [/camera/i, () => 'Placing the camera']]
+export function aimOf(code = '', q = {}) {
+  const objs = [...code.matchAll(/objects(?:\[\s*|\.get\(\s*)(["'])(.+?)\1/g)].map(m => m[2]), named = [...code.matchAll(/\.name\s*=\s*(["'])(.+?)\1/g)].map(m => m[2]), group = /vertex_groups(?:\[\s*|\.get\(\s*|\.new\(\s*name\s*=\s*)(["'])(.+?)\1/.exec(code)?.[2]
+  let target = String(q.target ?? '').trim().slice(0, 120); if (!target) { const o = objs.at(-1) || named.at(-1) || ''; target = o && group ? o + ':' + group : o }
+  const short = target.split(':')[0], hit = SAYS.map(([re, f]) => { const m = re.exec(code); return m && f(m, short) }).find(Boolean)
+  return { target: target || null, say: String(q.about ?? '').replace(/\s+/g, ' ').trim().slice(0, 64) || hit || (short ? 'Working on ' + short : 'Working in Blender') }
+}
+
 /* ask(text, onUpdate): Blender's own conversation with Tiffany; onUpdate({ text, steps: [{ label, state: 'run'|'ok'|'bad' }], done }) streams her answer.
    openChat(): shows that conversation in the desktop (the panel's "Open in the desktop"); without it the desktop is told with studio.chat. */
-export function blender({ here, data, say, toast = () => {}, clean = x => ({ ...process.env, ...x }), exe, pre = [], addon, wait = 120e3, mode = 'side', ask, openChat, every = 700 }) {
+/* hand(): { on, calm } for Tiffany's hand (off: none; calm, for Less motion: it jumps and the view stays put) */
+export function blender({ here, data, say, toast = () => {}, clean = x => ({ ...process.env, ...x }), exe, pre = [], addon, wait = 120e3, mode = 'side', ask, openChat, every = 700, hand = () => ({ on: true }) }) {
   const linkFile = path.join(data, 'studio', 'blender-link.json')
   addon ??= path.join(here, 'studio', 'blender', 'tiffany_link.py')
   const exeOf = () => exe ?? process.env.WORKSTATION_BLENDER ?? findBlender(path.join(here, '..', 'tools', 'blender'))
@@ -157,6 +168,10 @@ export function blender({ here, data, say, toast = () => {}, clean = x => ({ ...
     return true
   }
 
+  /* Tiffany's hand: the add-on shows her ring at the target and says what she is doing. Never in the way of the tool: a Blender whose add-on
+     is older (open since before this) says "Unknown command" and the step just runs */
+  async function point(o) { const h = { on: true, ...(hand() ?? {}) }; if (!h.on) return null; try { const r = await send('hand', { ...o, calm: !!h.calm }, 4e3); return r?.ok ? r : null } catch { return null } }
+
   /* The AI's tools, by name; answers are { text, bad?, image? } for the desktop's door */
   async function call(name, q = {}) {
     if (!TOOLS.some(t => t.function.name === name)) return { bad: true, text: 'There is no such Blender tool.' }
@@ -164,10 +179,10 @@ export function blender({ here, data, say, toast = () => {}, clean = x => ({ ...
       return await working(async () => {
         if (name === 'blender_open') { const l = await open(q.path ? String(q.path) : null); return { text: `Blender is open on their screen (process ${l.pid})${q.path ? ' with ' + path.basename(String(q.path)) : ''}. Work in it with blender_run and look with blender_snapshot.` } }
         if (await ready() !== 'here') say({ t: 'dock.ask', pid: link.pid, mode, name: NAME }) /* started or found just now: show it */
-        if (name === 'blender_run') { const code = String(q.python ?? ''); if (!code.trim()) return { bad: true, text: 'Give the Python to run.' }; const r = await send('run', { python: code }); return { bad: !r.ok, text: (r.out || '').trim() || (r.ok ? 'Done (it printed nothing).' : r.error || 'It failed.') } }
-        if (name === 'blender_scene') { const r = await send('scene'); if (!r.ok) return { bad: true, text: r.error }; delete r.ok; delete r.id; return { text: JSON.stringify(r) } }
-        if (name === 'blender_snapshot') { const r = await send('snapshot', { size: +q.size || 800 }); if (!r.ok) return { bad: true, text: r.error }; const png = fs.readFileSync(r.path); return { text: `The ${r.how === 'camera' ? 'camera view' : '3D viewport'} as it looks now (${png.length} bytes, saved at ${r.path}).`, image: png.toString('base64'), path: r.path } }
-        if (name === 'blender_save') { const r = await send('save', { path: q.path ? String(q.path) : '' }); return r.ok ? { text: 'Saved ' + r.path } : { bad: true, text: r.error } }
+        if (name === 'blender_run') { const code = String(q.python ?? ''); if (!code.trim()) return { bad: true, text: 'Give the Python to run.' }; const aim = aimOf(code, q), h = await point(aim); if (h?.lead) await sleep(Math.min(600, h.lead)); const r = await send('run', { python: code }); await point({ ...aim, after: true }); return { bad: !r.ok, text: (r.out || '').trim() || (r.ok ? 'Done (it printed nothing).' : r.error || 'It failed.') } }
+        if (name === 'blender_scene') { await point({ say: 'Reading the scene', press: false, after: true }); const r = await send('scene'); if (!r.ok) return { bad: true, text: r.error }; delete r.ok; delete r.id; return { text: JSON.stringify(r) } }
+        if (name === 'blender_snapshot') { await point({ say: 'Taking a look', press: false, after: true }); const r = await send('snapshot', { size: +q.size || 800 }); if (!r.ok) return { bad: true, text: r.error }; const png = fs.readFileSync(r.path); return { text: `The ${r.how === 'camera' ? 'camera view' : '3D viewport'} as it looks now (${png.length} bytes, saved at ${r.path}).`, image: png.toString('base64'), path: r.path } }
+        if (name === 'blender_save') { await point({ say: 'Saving', press: false, after: true }); const r = await send('save', { path: q.path ? String(q.path) : '' }); return r.ok ? { text: 'Saved ' + r.path } : { bad: true, text: r.error } }
       })
     } catch (e) { return { bad: true, text: String(e.message || e) } }
   }
