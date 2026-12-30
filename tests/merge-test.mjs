@@ -1,7 +1,10 @@
 // One library: name matching (and what must stay apart), merged cards, the launcher choice, shared pictures and play times, and the "For you" guess. Made-up games only; nothing is started.
 import { EventEmitter } from 'node:events'
 import { same, merge, guess, steamCdn } from '../app/games.mjs'
-import { arcade } from '../app/arcade.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { arcade, ownArt } from '../app/arcade.mjs'
 let good = 0, bad = 0; const check = (t, ok, more = '') => { ok ? good++ : bad++; console.log((ok ? 'pass  ' : 'FAIL  ') + t + (ok ? '' : '  ' + String(more).slice(0, 600))) }
 const eq = [['The Witcher® 3: Wild Hunt – Game of the Year Edition', 'The Witcher 3: Wild Hunt'], ['DIABLO III', 'Diablo 3'], ['Mount & Blade II: Bannerlord', 'Mount and Blade 2 Bannerlord'], ['Tom Clancy’s The Division™ 2', "Tom Clancy's The Division 2"], ['Pokémon-like Café', 'pokemon like cafe'], ['Farming Simulator 22 - Windows 10 Edition', 'Farming Simulator 22'], ['Control Ultimate Edition', 'Control'], ['Terraria', 'TERRARIA']]
 const apart = [['Doom', 'Doom Eternal'], ['The Elder Scrolls V: Skyrim', 'The Elder Scrolls V: Skyrim Special Edition'], ['Fallout 4', 'Fallout 4 VR'], ['PUBG', 'PUBG (Test Server)'], ['Half-Life', 'Half-Life 2'], ['Doom (1993)', 'DOOM']]
@@ -36,6 +39,13 @@ await F.play({ id: 'steam:292030' }); p = out.findLast(m => m.t === 'games.pick'
 await F.play({ id: 'steam:292030', who: 6 }); check('choosing a Steam account plays on Steam as them', saved.v.last?.['steam:292030'] === 6 && saved.v.way['steam:292030'] === 'steam:292030', JSON.stringify(saved.v))
 await F.play({ id: space.id, way: 'xbox:Studio.Space_1' }); check('a chosen launcher by its own id', calls.at(-1)?.launch === 'shell:AppsFolder\\Studio.Space_1!Game')
 await F.play({ id: 'steam:379720' }); check('a game in one place just starts, no question', out.findLast(m => m.t === 'games.go')?.id === 'steam:379720')
+
+// your own pictures: data/game-art/<name>/cover, hero, logo
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'game-art-')), put = f => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'x') }; put(T + '/game-art/space-game/cover.png'); put(T + '/game-art/space-game/notes.txt'); put(T + '/game-art/lonely-game/hero.JPG')
+check('art is found by the game\'s plain name, pictures only', path.basename(ownArt(T, 'Space Game™')?.cover ?? '') === 'cover.png' && Object.keys(ownArt(T, 'Space Game')).join() === 'cover' && ownArt(T, 'DOOM') === null && ownArt(T, '../..') === null && ownArt(null, 'Space Game') === null, JSON.stringify(ownArt(T, 'Space Game™')))
+const out2 = [], tiled = structuredClone(cards); tiled.find(c => c.id === space.id).art = { cover: 'C:/x/Logo.png', tile: true, bg: '#000040', hero: 'https://x/wide.jpg' }
+const F2 = arcade({ data: T, say: m => out2.push(m), toast: () => {}, load: (f, d) => d, store: () => {}, env: () => ({}), pic: p => 'pic:' + path.basename(p), find: async () => ({ ...lib, games: tiled }), probe: async () => ({}), make: () => ({ now: () => 5 }) }); await F2.act.get(); const got = id => out2.findLast(m => m.t === 'games').games.find(g => g.id === id).art
+check('your cover replaces a small logo on a colour, and the rest of its pictures stay', JSON.stringify(got(space.id)) === '{"cover":"pic:cover.png","hero":"https://x/wide.jpg"}', JSON.stringify(got(space.id))); check('one picture of yours joins the ones it has', got(lonely.id).hero === 'pic:hero.JPG' && got(lonely.id).cover === lonely.art.cover, JSON.stringify(got(lonely.id))); fs.rmSync(T, { recursive: true, force: true })
 
 // the "For you" guess
 const g = (id, o) => ({ id, from: 'Steam', name: id, installed: true, ...o }), D = 24 * H

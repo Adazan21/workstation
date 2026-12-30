@@ -6,3 +6,4 @@ if not exist "%CSC%" set CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc
 "%CSC%" -nologo -target:exe -platform:anycpu -optimize+ -out:"%~dp0app\Beat.exe" "%~dp0src\Beat.cs"
 "%CSC%" -nologo -target:exe -platform:anycpu -optimize+ -out:"%~dp0app\Media.exe" -r:"C:\Program Files (x86)\Windows Kits\10\UnionMetadata\10.0.26100.0\Windows.winmd" -r:"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll" -r:"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.dll" "%~dp0src\Media.cs"
 "%CSC%" -nologo -target:exe -platform:x64 -optimize+ -out:"%~dp0app\Procs.exe" -r:System.Drawing.dll "%~dp0src\Procs.cs"
+"%CSC%" -nologo -target:winexe -platform:anycpu -optimize+ -out:"%~dp0app\GameAsk.exe" -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll "%~dp0src\GameAsk.cs"
