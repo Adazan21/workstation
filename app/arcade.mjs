@@ -2,24 +2,32 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { guess, scan, sorted, system } from './games.mjs'
+import { guess, same, scan, sorted, system } from './games.mjs'
 import { oneSteam } from './steam.mjs'
+import { downloads } from './downloads.mjs'
+import { launchers, pictures, startMenu } from './launchers.mjs'
 // Streaming plays inside the desktop. keep: music goes on after you leave it. tv: has a version made for controllers.
-export const WATCH = [['youtube', 'YouTube', 'https://www.youtube.com/', '#d3121f', { tv: 'https://www.youtube.com/tv' }], ['netflix', 'Netflix', 'https://www.netflix.com/browse', '#b4060f'], ['prime', 'Prime Video', 'https://www.primevideo.com/', '#0f6fc4'], ['disney', 'Disney+', 'https://www.disneyplus.com/', '#0b2f8f'], ['crave', 'Crave', 'https://www.crave.ca/', '#0a7fa6'], ['crunchyroll', 'Crunchyroll', 'https://www.crunchyroll.com/', '#c8550e'], ['twitch', 'Twitch', 'https://www.twitch.tv/', '#6b35d9'], ['spotify', 'Spotify', 'https://open.spotify.com/', '#127a3c', { keep: true }], ['paramount', 'Paramount+', 'https://www.paramountplus.com/', '#0a4fd6'], ['gem', 'CBC Gem', 'https://gem.cbc.ca/', '#b3201c'], ['apple', 'Apple TV', 'https://tv.apple.com/', '#3a3d45'], ['tubi', 'Tubi', 'https://tubitv.com/', '#7a1fc2'], ['plex', 'Plex', 'https://app.plex.tv/', '#a87505']]
+export const WATCH = [['youtube', 'YouTube', 'https://www.youtube.com/', '#d3121f', { tv: 'https://www.youtube.com/tv' }], ['netflix', 'Netflix', 'https://www.netflix.com/browse', '#b4060f'], ['prime', 'Prime Video', 'https://www.primevideo.com/', '#0f6fc4'], ['disney', 'Disney+', 'https://www.disneyplus.com/', '#0b2f8f'], ['crave', 'Crave', 'https://www.crave.ca/', '#0a1f7a'], ['crunchyroll', 'Crunchyroll', 'https://www.crunchyroll.com/', '#c8550e'], ['twitch', 'Twitch', 'https://www.twitch.tv/', '#6b35d9'], ['spotify', 'Spotify', 'https://open.spotify.com/', '#127a3c', { keep: true }], ['paramount', 'Paramount+', 'https://www.paramountplus.com/', '#0a4fd6'], ['gem', 'CBC Gem', 'https://gem.cbc.ca/', '#b3201c'], ['apple', 'Apple TV', 'https://tv.apple.com/', '#3a3d45'], ['tubi', 'Tubi', 'https://tubitv.com/', '#7a1fc2'], ['plex', 'Plex', 'https://app.plex.tv/', '#a87505']]
   .map(([id, name, url, color, o = {}]) => ({ id: 'watch:' + id, name, from: 'Watch', installed: true, url, color, ...o }))
+/// Your own pictures for a game: data/game-art/<its name, small letters and dashes>/cover, hero (the wide one behind it) and logo, as png, jpg or webp. They win over every other picture, so any game can be given art, or different art.
+export function ownArt(data, name) {
+  const s = same(name).replace(/ /g, '-'), out = {}; if (!data || !s) return null; const dir = path.join(data, 'game-art', s); let l; try { l = fs.readdirSync(dir) } catch { return null }
+  for (const f of l) { const m = /^(cover|hero|logo)\.(png|jpe?g|webp)$/i.exec(f); if (m) out[m[1].toLowerCase()] ??= path.join(dir, f) } return Object.keys(out).length ? out : null
+}
+const withOwn = (art, own) => { if (!own) return art; const a = { ...art, ...own }; if (own.cover) { delete a.tile; delete a.bg } return a } /* a real cover is not a small logo on a colour any more */
 const plain = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 // pic: a game's own picture file on this PC -> an address the screen can show it from (none: it is left out). probe: what only Windows knows (games.mjs system)
-export function arcade({ data, say, toast, load, store, env, speak = () => {}, launch, spawnIt = spawn, find = scan, make = oneSteam, pic = () => null, probe = system }) {
-  let lib = null, looked = 0, sys = null, S = null, busy = null, pick = null; const mem = { last: {}, folders: [], seen: {}, way: {}, played: {}, plays: {}, ...load('games.json', {}) }, keep = () => store('games.json', mem) /* last: the account each game was played as; way: the launcher it was played through; played: when it was started from here */
+export function arcade({ data, say, toast, load, store, env, speak = () => {}, launch, spawnIt = spawn, find = scan, make = oneSteam, pic = () => null, probe = system, menu = startMenu, draw = pictures, follow = {} }) {
+  let lib = null, looked = 0, sys = null, S = null, busy = null, pick = null, D = null, doors = null, faces = new Map(); const mem = { last: {}, folders: [], seen: {}, way: {}, played: {}, plays: {}, ...load('games.json', {}) }, keep = () => store('games.json', mem) /* last: the account each game was played as; way: the launcher it was played through; played: when it was started from here */
   mem.way ??= {}; mem.played ??= {}; mem.plays ??= {}
   const game = id => lib?.games.find(g => g.id === id) ?? WATCH.find(g => g.id === id), acc = id => lib?.accounts.find(a => a.id === id), step = (text, who) => say({ t: 'games.step', text, who })
   const states = () => { const m = S?.now(); return Object.fromEntries((lib?.accounts ?? []).map(a => [a.id, a.id === m ? 'now' : a.remembered ? 'ready' : 'ask'])) }
   const tell = () => { if (lib) say({ t: 'games.state', states: states() }) }
   const pics = a => Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === 'string' && /^[a-z]:[\\/]/i.test(v) ? pic(v) : v]).filter(([, v]) => v != null)) /* Steam's pictures are paths below its picture folder, others are addresses or files */
   const side = v => ({ id: v.id, from: v.from, installed: !!v.installed, ...v.who ? { who: v.who } : {}, ...v.last ? { last: v.last } : {} }) /* a launcher of a game, as the screen sees it: never its program, address or folder */
-  const show = () => say({ t: 'games', steam: !!lib.steam, accounts: lib.accounts.map(({ id, sid, login, name, games }) => ({ id, sid, login, name, games })), states: states(), last: mem.last, way: mem.way, folders: mem.folders, smart: guess(lib.games, { plays: mem.plays, used: id => !!mem.way[id] || mem.last[id] != null }), games: [...lib.games.map(({ lib: _, dir, exe, run, args, via, ...g }) => ({ ...g, ...g.art ? { art: pics(g.art) } : {}, via: (via ?? []).map(side) })), ...WATCH.map(w => ({ ...w, last: mem.seen[w.id] })).sort((a, b) => (b.last ?? 0) - (a.last ?? 0))] })
+  const show = () => say({ t: 'games', steam: !!lib.steam, accounts: lib.accounts.map(({ id, sid, login, name, games }) => ({ id, sid, login, name, games })), states: states(), last: mem.last, way: mem.way, folders: mem.folders, smart: guess(lib.games, { plays: mem.plays, used: id => !!mem.way[id] || mem.last[id] != null }), games: [...lib.games.map(({ lib: _, dir, exe, run, args, via, ...g }) => ({ ...g, ...g.art ? { art: pics(g.art) } : {}, via: (via ?? []).map(side) })), ...WATCH.map(w => { const a = ownArt(data, w.name); return { ...w, last: mem.seen[w.id], ...a ? { art: pics(a) } : {} } }).sort((a, b) => (b.last ?? 0) - (a.last ?? 0))] })
   async function read(fresh) {
-    if (busy) return busy; busy = (async () => { if (fresh || !sys) sys = await probe(); const r = await find({ folders: mem.folders, sys }); if (r.steam && !S) S = make({ steam: r.steam, env, spawnIt }); for (const g of r.games) if (mem.played[g.id] > (g.last ?? 0)) g.last = mem.played[g.id] /* launchers that keep no play times: when it was started from here */; { const base = !mem.first; mem.first ??= {}; let fresh = false; for (const g of r.games) if (!(g.id in mem.first)) { mem.first[g.id] = base ? 0 : Date.now(); fresh = true } for (const g of r.games) if (mem.first[g.id]) g.added = mem.first[g.id]; if (fresh) keep() } /* when each game first showed up here: a new purchase is new for a few days; the very first look only sets the baseline */ sorted(r.games); lib = r; looked = Date.now(); return r })().finally(() => { busy = null }); return busy
+    if (busy) return busy; busy = (async () => { if (fresh || !sys) sys = await probe(); const r = await find({ folders: mem.folders, sys }); for (const g of r.games) { const a = withOwn(g.art, ownArt(data, g.name)); if (a) g.art = a } if (r.steam && !S) { S = make({ steam: r.steam, env, spawnIt }); D = downloads({ steam: r.steam, libs: () => lib?.libs, playing: () => S.playing(), tell: jobs => say({ t: 'games.jobs', jobs }), send: j => as(payer(j), ['steam://validate/' + j.app]), done: finished, ...follow }) } for (const g of r.games) if (mem.played[g.id] > (g.last ?? 0)) g.last = mem.played[g.id] /* launchers that keep no play times: when it was started from here */; { const base = !mem.first; mem.first ??= {}; let fresh = false; for (const g of r.games) if (!(g.id in mem.first)) { mem.first[g.id] = base ? 0 : Date.now(); fresh = true } for (const g of r.games) if (mem.first[g.id]) g.added = mem.first[g.id]; if (fresh) keep() } /* when each game first showed up here: a new purchase is new for a few days; the very first look only sets the baseline */ sorted(r.games); lib = r; looked = Date.now(); return r })().finally(() => { busy = null }); return busy
   }
   const games = () => lib?.games ?? []
   function go(p, args, cwd) { const c = spawnIt(p, args, { cwd, env: env(), detached: true, stdio: 'ignore' }); c.on('error', e => toast('It did not start: ' + e.message)); c.unref(); return c }
@@ -27,6 +35,23 @@ export function arcade({ data, say, toast, load, store, env, speak = () => {}, l
   /// Plays or opens something as one account, handing Steam over first when somebody else has it.
   async function as(id, args) {
     const a = id == null ? null : acc(id); try { const r = await S.as(a, args, { name: title, step: t => step(t, a?.id) }); tell(); if (r === 'ask') toast(`Steam is asking ${a.login} for its password. Tick “Remember me” and it will not ask again.`); return r === 'on' } catch (e) { toast(e.message); return false } finally { step('') }
+  }
+  // ---- updates and installs (downloads.mjs), and the launchers themselves (launchers.mjs)
+  const onSteam = g => (g?.via ?? [g]).find(v => v?.from === 'Steam'), mine = g => { const o = onSteam(g)?.who ?? []; return !o.length || o.includes(S.now()) }
+  /// The account a game updates as: whoever is signed in when they have it, so Steam does not change hands for nothing.
+  const payer = j => { const g = game(j.id), o = onSteam(g)?.who ?? [], n = S.now(); return !o.length || o.includes(n) ? n : o.includes(mem.last[j.id]) ? mem.last[j.id] : o[0] }
+  function finished(j, trouble) { toast(trouble ? `${j.name} did not ${j.kind}: ${trouble}.` : j.kind === 'install' ? `${j.name} is installed.` : `${j.name} is up to date.`); read().then(show) }
+  const waits = g => { const v = onSteam(g); return !!(v?.installed && v.update) }
+  /// One game, or everything that waits. All of them: only what the account signed in now has, the game played last first.
+  async function update({ id, all }) {
+    if (!lib) await read(); if (!D) return toast('Steam is not on this PC.'); if (!all) { const g = game(id), v = onSteam(g); if (!v?.installed) return toast('Steam does not have that game installed.'); return D.update([{ id, app: v.app, name: g.name }]) }
+    const w = games().filter(waits).sort((a, b) => (b.last ?? 0) - (a.last ?? 0)), can = w.filter(mine), left = w.length - can.length; if (left) toast(`${left} ${left === 1 ? 'game belongs' : 'games belong'} to another Steam account. Update ${left === 1 ? 'it' : 'them'} one at a time, and Steam changes account for you.`); if (can.length) return D.update(can.map(g => ({ id: g.id, app: onSteam(g).app, name: g.name })))
+  }
+  async function door(fresh) { if (!lib) await read(); if (fresh || !doors) doors = launchers(await menu()); const l = [...lib?.steam ? [{ id: 'steam', name: 'Steam', from: 'Steam', icon: path.join(lib.steam, 'steam.exe') }] : [], ...doors], tellThem = () => say({ t: 'games.launchers', list: l.map(({ id, name, from, icon }) => ({ id, name, from, ...faces.has(icon) ? { pic: faces.get(icon) } : {} })) }); tellThem(); const need = l.map(d => d.icon).filter(p => !faces.has(p)); if (need.length) { for (const [p, x] of await draw(need)) faces.set(p, x); tellThem() } }
+  /// Opens a launcher by its id here; the screen never names a program. page: Steam's downloads, or the Microsoft Store's updates, where Xbox games get theirs.
+  async function launcher({ id, page }) {
+    if (id === 'steam') return S && as(null, [page === 'downloads' ? 'steam://open/downloads' : 'steam://open/main']); if (!doors) await door(); const d = doors.find(x => x.id === id); if (!d) return toast('That launcher is no longer there.')
+    if (id === 'xbox' && page === 'updates') return launch('ms-windows-store://downloadsandupdates'); return d.run ? launch(d.run) : go(d.exe, [], path.dirname(d.exe))
   }
   /// What to ask when a game has a choice: each Steam account that has it, and each other launcher it is installed in. What was used last time comes first.
   function choices(g) {
@@ -46,10 +71,12 @@ export function arcade({ data, say, toast, load, store, env, speak = () => {}, l
     const opts = v ? null : choices(g); if (opts && opts.length > 1) return ask(g, opts)
     const use = v ?? (opts?.[0]?.way ? all.find(x => x.id === opts[0].way) : st ?? all[0]); if (use.from !== 'Steam') { mem.way[id] = use.id; played(id); keep(); return other(use, id) }
     const own = use.who; who ??= opts?.[0]?.who; if (who != null && !own.includes(who)) return toast('That account does not have this game.')
-    who ??= own[0]; say({ t: 'games.on', id, who }); const quit = use.installed ? S.follow(use.app, { started: pid => say({ t: 'games.up', id, pid }), ended: () => { say({ t: 'games.ended', id }); read().then(show) }, late: () => { say({ t: 'games.on', id: null }); toast(`${g.name} has not opened yet. Steam may be updating it first.`) } }) : null; const ok = await as(who, use.installed ? ['-applaunch', String(use.app)] : ['steam://install/' + use.app]); if (ok) { mem.last[id] = who; mem.way[id] = use.id; played(id); keep(); say({ t: 'games.go', id, who }) } else { quit?.(); say({ t: 'games.on', id: null }) }
+    who ??= own[0]; say({ t: 'games.on', id, who }); const quit = use.installed ? S.follow(use.app, { started: pid => say({ t: 'games.up', id, pid }), ended: () => { say({ t: 'games.ended', id }); read().then(show) }, late: () => { say({ t: 'games.on', id: null }); toast(`${g.name} has not opened yet. Steam may be updating it first.`) } }) : null; const ok = await as(who, use.installed ? ['-applaunch', String(use.app)] : ['steam://install/' + use.app]); if (ok) { if (!use.installed) D.install({ id, app: use.app, name: g.name }); mem.last[id] = who; mem.way[id] = use.id; played(id); keep(); say({ t: 'games.go', id, who }) } else { quit?.(); say({ t: 'games.on', id: null }) }
   }
+  const jobs = () => D && say({ t: 'games.jobs', jobs: D.list() })
   const act = {
-    get: async ({ fresh } = {}) => { if (lib && !fresh) { show(); if (Date.now() - looked < 6e4) return } await read(!!fresh); show() }, play, cancel: () => { pick = null; say({ t: 'games.pick', id: null }) },
+    get: async ({ fresh } = {}) => { if (lib && !fresh) { jobs(); show(); if (Date.now() - looked < 6e4) return } await read(!!fresh); jobs(); show() }, play,
+    update, launcher, doors: () => door(true), stop: ({ id } = {}) => D?.stop(id), cancel: () => { pick = null; say({ t: 'games.pick', id: null }) },
     /// open Steam itself as this account
     account: ({ id }) => acc(id) && as(id, S.now() === id ? ['steam://open/main'] : []),
     /// Steam's own full-screen controller mode, as whoever is playing
