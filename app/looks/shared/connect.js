@@ -9,7 +9,8 @@ const LAUNCH = [['epic', 'Epic Games', /^Epic Games/i, 'Epic'], ['battle', 'Batt
 /// what she can connect: how she finds it, whether it is connected now, the one click (as a setup action), and what it unlocks on the desktop
 export const SERVICES = [
   { id: 'claude', name: 'Claude', app: /^Claude$/i, found: () => true, done: x => KINDS.claude.done(x.S), act: { t: 'signin' }, page: true, unlock: { hi: '#ask' } },
-  { id: 'spotify', name: 'Spotify', app: /^Spotify/i, found: x => !!x.app || !!window.__pill?.state?.on, done: x => KINDS.spotify.done(x.S), act: { t: 'spotify.login' }, page: true, unlock: { g: 'pill' } },
+  { id: 'spotify', name: 'Spotify', app: /^Spotify/i, found: x => !!x.app || !!window.__pill?.state?.on && window.__pill.state.app !== 'apple', done: x => KINDS.spotify.done(x.S), act: { t: 'spotify.login' }, page: true, unlock: { g: 'pill' } },
+  { id: 'applemusic', name: 'Apple Music', app: /^Apple Music/i, found: x => !!x.app, done: x => !!x.app, unlock: { g: 'pill' }, note: () => 'Ready, no sign-in needed' },
   { id: 'steam', name: 'Steam', app: /^Steam$/i, found: x => !!x.app || x.acc() > 0, done: x => x.acc() > 0, act: { to: 'look', t: 'games', then: true }, later: true, unlock: { hi: '#shelf3d #play' }, note: x => x.acc() ? `${x.acc()} account${x.acc() > 1 ? 's' : ''}, ready` : '' },
   ...LAUNCH.map(([id, name, app, from]) => ({ id, name, app, found: x => !!x.app || x.games(from) > 0, done: x => x.games(from) > 0, unlock: { hi: '#shelf3d #play' }, note: x => x.games(from) ? `${x.games(from)} game${x.games(from) > 1 ? 's' : ''} found` : 'Sign in in its own app' })),
   { id: 'discord', name: 'Discord', app: /^Discord$/i, found: x => !!x.app, done: x => discordSignedIn(x.S) /* signed in, not just open: the sign-in page says count 0 too */, act: { to: 'host', t: 'discord', on: true }, page: true, unlock: { hi: '#shelf3d #chat2' } },

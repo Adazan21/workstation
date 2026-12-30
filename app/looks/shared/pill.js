@@ -1,4 +1,4 @@
-/* Spotify beside the typing bar. One shape that grows in steps, each morphing smoothly into the next:
+/* Spotify or Apple Music beside the typing bar (st.app says which; with Apple Music the large one has the controls and Search only). One shape that grows in steps, each morphing smoothly into the next:
    small   the resting pill (268 by 50): the round cover spinning slowly while it plays, the song and artist, the little equaliser,
            a thin progress line, lit by the cover's colour. With nothing playing it shows Spotify's mark and "Play something": pressing
            it starts Spotify hidden in the background. Where the pill would sit on a button, it rests as just its round cover instead.
@@ -34,6 +34,7 @@ const ICON = {
 /* Spotify's icon, as Spotify draws it: never stretched, never recoloured other than Spotify Green, no effects on it */
 const MARK = 'M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z'
 const svg = (d, cls) => { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls); p.setAttribute('d', d); s.append(p); return s }
+const NOTE = 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z' /* Apple Music: a plain note, not Apple's own logo */
 const mark = cls => svg(MARK, 'mark' + (cls ? ' ' + cls : ''))
 const time = s => !(s >= 0) ? '0:00' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 
@@ -49,8 +50,9 @@ export function pill(S) {
   const setIcon = (b, d) => b.replaceChildren(svg(d))
 
   /* ---- what is playing (Windows' media controls, through the engine) */
-  const st = { on: false, title: '', artist: '', playing: false, pos: 0, dur: 0, at: 0, vol: null, mute: false, linked: false, full: false, liked: null, shuffle: false, repeat: 'off',
+  const st = { app: 'spotify', canShuffle: true, canRepeat: true, canSeek: true, hidden: false, on: false, title: '', artist: '', playing: false, pos: 0, dur: 0, at: 0, vol: null, mute: false, linked: false, full: false, liked: null, shuffle: false, repeat: 'off',
     here: true, size: 'small', rest: 'small', sheet: false, hover: false, focus: false, linger: false, waking: false, device: null, bands: [0, 0, 0, 0], open: false }
+  const apple = () => st.app === 'apple', NAME = () => apple() ? 'Apple Music' : 'Spotify', ready = () => apple() || st.full
   const posNow = () => Math.min(st.dur || 1e9, st.pos + (st.playing ? (performance.now() - st.at) / 1000 : 0))
   const cover = cls => { const i = el('img', { class: 'pa ' + cls, alt: '', draggable: 'false' }); return i }
   const covers = [], titles = [], whos = [], eqs = [], lines = []
@@ -65,6 +67,13 @@ export function pill(S) {
   /* ---- small: the original pill */
   const sm = el('div', { class: 'lyr psm' }, coverEl('smc', true), el('div', { class: 'ptx' }, ...textEl('pt', 'pw')), eqEl(), lineEl())
 
+  /* ---- one tap to the other app: its mark is on the button. What is playing pauses, and the choice is kept (Settings has it too) */
+  const swaps = [], swapB = () => { const b = btn('swap', 'Switch to Apple Music', NOTE, swapApp); swaps.push(b); return b }
+  function swapApp() {
+    const to = apple() ? 'spotify' : 'apple'; send({ t: 'music.app', to }); keep({ musicApp: to })
+    Object.assign(st, { app: to, on: false, playing: false, waking: false, title: '', artist: '', pos: 0, dur: 0, liked: null, vol: null, hidden: false, device: null }); for (const i of covers) i.removeAttribute('src'); box.style.removeProperty('--pa'); box.classList.add('noart'); dress(); paint(); tick()
+  }
+
   /* ---- medium: the pill with its buttons, volume and Jiggle */
   const doLike = b => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); send({ t: 'spotify.like' }) }
   const doPlay = () => { if (!st.on) { st.waking = true; paint(); send({ t: 'spotify.start' }); return } st.pos = posNow(); st.at = performance.now(); st.playing = !st.playing; paint(); send({ t: 'media.do', what: 'toggle' }) }
@@ -78,7 +87,7 @@ export function pill(S) {
   const jig = el('input', { type: 'range', min: 0, max: 200, step: 5, class: 'rng', 'aria-label': 'Jiggle: how hard the shape dances' }), jigV = el('output', {}, '100%')
   const md = el('div', { class: 'lyr pmd' },
     el('div', { class: 'pmrow' }, coverEl('mdc', true), el('div', { class: 'ptx' }, ...textEl('pt', 'pw')), eqEl(), el('div', { class: 'pbtns' }, mLike, mPrev, mPlay, mNext, mOpen)),
-    el('div', { class: 'pmrow2' }, mute, vol, el('span', { class: 'jl' }, 'Jiggle'), jig, jigV), lineEl())
+    el('div', { class: 'pmrow2' }, mute, vol, el('span', { class: 'jl' }, 'Jiggle'), jig, jigV, swapB()), lineEl())
 
   /* ---- large: the phone */
   const bLike = btn('like sbig', 'Like', ICON.heartO, () => doLike(bLike))
@@ -94,6 +103,8 @@ export function pill(S) {
   const dj = el('button', { class: 'dj', type: 'button', 'aria-label': 'Spotify DJ', title: "Spotify's AI DJ", onclick: e => { e.stopPropagation(); dj.classList.add('sgo'); setTimeout(() => dj.classList.remove('sgo'), 900); send({ t: 'spotify.dj' }) } }, el('span', {}, 'DJ'))
   const devM = el('div', { class: 'devm', role: 'menu' })
   const devB = el('button', { class: 'devb', type: 'button', title: 'Play on another device', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: e => { e.stopPropagation(); devices(!devM.classList.contains('on')) } }, svg(ICON.dev), el('span', {}, 'This PC'))
+  const opn = el('button', { class: 'devb opn', type: 'button', title: 'Open the Apple Music app', onclick: e => { e.stopPropagation(); send({ t: 'apple.open' }) } }, el('span', {}, 'Open Apple Music'))
+  const hid = el('button', { class: 'devb opn hid', type: 'button', title: 'Hide the Apple Music window. The music plays on; Open brings it back', onclick: e => { e.stopPropagation(); send({ t: 'apple.hide' }) } }, el('span', {}, 'Hide'))
   const close = btn('shrink', 'Close the player', ICON.down, () => sheet(false))
   const TABS = [['queue', 'Up next'], ['library', 'Library'], ['search', 'Search'], ['recent', 'Recent']]
   const tabs = el('div', { class: 'stabs', role: 'tablist' }, ...TABS.map(([k, n]) => el('button', { type: 'button', role: 'tab', 'data-k': k, onclick: e => { e.stopPropagation(); tab(k, true) } }, n)))
@@ -103,12 +114,12 @@ export function pill(S) {
   const connect = el('div', { class: 'sconn', hidden: true }, mark(), el('p', {}, ''), el('button', { type: 'button', class: 'sgo', onclick: e => { e.stopPropagation(); send({ t: 'spotify.login' }) } }, 'Connect Spotify'))
   const [bTitle, bWho] = textEl('stt', 'sw')
   const body = el('div', { class: 'phbody' },
-    el('div', { class: 'phtop' }, el('span', { class: 'phsp' }), el('span', { class: 'brand' }, mark(), el('span', {}, 'Now playing')), close) /* the close sits on the right, where the expand button was */,
+    el('div', { class: 'phtop' }, swapB(), el('span', { class: 'brand' }, mark(), el('span', {}, 'Now playing')), close) /* the close sits on the right, where the expand button was */,
     el('div', { class: 'phart' }, ...(() => { const c = coverEl('big', false); return [...c.childNodes] })()),
     el('div', { class: 'phmeta' }, el('div', { class: 'phtx' }, bTitle, bWho), bLike),
     seek, el('div', { class: 'phtimes' }, nowT, endT),
     el('div', { class: 'phctl' }, bShuf, bPrev, bPlay, bNext, bRep),
-    el('div', { class: 'phrow' }, devB, dj, el('span', { class: 'phvol' }, bMute, bVol)),
+    el('div', { class: 'phrow' }, devB, opn, hid, dj, el('span', { class: 'phvol' }, bMute, bVol)),
     tabs, findBox, rows, connect)
   const big = el('div', { class: 'lyr pbig', role: 'dialog', 'aria-label': 'Spotify player', tabindex: '-1' }, el('div', { class: 'phbg', 'aria-hidden': 'true' }), body, devM)
 
@@ -117,21 +128,30 @@ export function pill(S) {
   document.body.append(box)
   const cur = { tab: 'queue', view: 'queue', lists: {}, song: '', q: '' }
 
+  /* the other app came into use: its name, mark, colour and tabs */
+  function dress() {
+    const n = NAME(); box.classList.toggle('apple', apple()); box.setAttribute('aria-label', n); box.title = n; big.setAttribute('aria-label', n + ' player'); findIn.setAttribute('aria-label', 'Search ' + n); findIn.placeholder = apple() ? 'Songs, artists, albums' : 'Songs, artists, albums, playlists'
+    for (const v of [vol, bVol]) v.setAttribute('aria-label', n + ' volume'); for (const p of box.querySelectorAll('.mark path')) p.setAttribute('d', apple() ? NOTE : MARK)
+    for (const b of swaps) { setIcon(b, apple() ? MARK : NOTE); b.title = 'Switch to ' + (apple() ? 'Spotify' : 'Apple Music'); b.setAttribute('aria-label', b.title) }
+    for (const b of tabs.children) b.hidden = apple() && b.dataset.k !== 'search'
+    devices(false); cur.lists = {}; cur.q = findIn.value = ''; rows.replaceChildren(); tab(apple() ? 'search' : 'queue')
+  }
   function paint() {
-    const t = st.on ? st.title || 'Spotify' : st.waking ? 'Starting Spotify' : 'Play something', w = st.on ? st.artist || '' : st.waking ? 'Hidden, in the background' : 'Spotify'
+    const t = st.on ? st.title || NAME() : st.waking ? 'Starting ' + NAME() : 'Play something', w = st.on ? st.artist || '' : st.waking ? 'Hidden, in the background' : NAME()
     for (const n of titles) n.textContent = t; for (const n of whos) n.textContent = w
-    if (!st.on && !st.waking) { bTitle.textContent = 'Spotify'; bWho.textContent = 'Nothing playing. Press play' }
-    for (const b of [mPlay, bPlay]) { setIcon(b, st.playing ? ICON.pause : ICON.play); b.setAttribute('aria-label', st.playing ? 'Pause' : 'Play'); b.title = st.playing ? 'Pause' : st.on ? 'Play' : 'Play (starts Spotify in the background)' }
+    if (!st.on && !st.waking) { bTitle.textContent = NAME(); bWho.textContent = 'Nothing playing. Press play' }
+    for (const b of [mPlay, bPlay]) { setIcon(b, st.playing ? ICON.pause : ICON.play); b.setAttribute('aria-label', st.playing ? 'Pause' : 'Play'); b.title = st.playing ? 'Pause' : st.on ? 'Play' : 'Play (starts ' + NAME() + ' in the background)' }
     box.classList.toggle('playing', st.playing); box.classList.toggle('paused', !st.playing); box.classList.toggle('waking', st.waking); box.classList.toggle('idle', !st.on)
     for (const b of [mLike, bLike]) { b.classList.toggle('on', st.liked === true); setIcon(b, st.liked ? ICON.heart : ICON.heartO); b.setAttribute('aria-pressed', String(st.liked === true)); b.title = st.liked ? 'In your Liked Songs' : 'Like' }
     for (const b of [mPrev, mNext, bPrev, bNext, mLike, bLike]) b.disabled = !st.on
+    bShuf.disabled = apple() && !(st.on && st.canShuffle); bRep.disabled = apple() && !(st.on && st.canRepeat); box.classList.toggle('noseek', apple() && !st.canSeek); box.classList.toggle('away', st.hidden || !st.on)
     bShuf.classList.toggle('on', !!st.shuffle); bShuf.setAttribute('aria-pressed', String(!!st.shuffle))
     setIcon(bRep, st.repeat === 'track' ? ICON.repeat1 : ICON.repeat); bRep.classList.toggle('on', st.repeat !== 'off'); bRep.title = { off: 'Repeat', context: 'Repeat: on', track: 'Repeat: this song' }[st.repeat] ?? 'Repeat'
     for (const [m, v] of [[mute, vol], [bMute, bVol]]) { setIcon(m, st.mute || st.vol === 0 ? ICON.mute : ICON.vol); m.disabled = v.disabled = st.vol == null; if (document.activeElement !== v && st.vol != null) v.value = Math.round(st.vol * 100); v.style.setProperty('--f', v.value + '%') }
     const j = S.prefs?.jiggle ?? 1; if (document.activeElement !== jig) jig.value = Math.round(j * 100); jig.style.setProperty('--f', jig.value / 2 + '%'); jigV.textContent = Math.round(j * 100) + '%'
-    box.classList.toggle('nolink', !st.linked)
+    box.classList.toggle('nolink', !apple() && !st.linked)
     devB.lastChild.textContent = st.device && !st.device.here ? st.device.name : 'This PC'; devB.classList.toggle('away', !!st.device && !st.device.here)
-    const need = !st.full; connect.hidden = !need; tabs.hidden = need; rows.hidden = need; findBox.hidden = need || cur.tab !== 'search'
+    const need = !ready(); connect.hidden = !need; tabs.hidden = need; rows.hidden = need; findBox.hidden = need || cur.tab !== 'search'
     connect.children[1].textContent = st.linked ? 'Sign in to Spotify once more to add your library, search and queue.' : 'Connect Spotify for your library, search and queue.'
     connect.lastChild.textContent = st.linked ? 'Sign in' : 'Connect'
     gone(); size()
@@ -149,15 +169,16 @@ export function pill(S) {
   covers[0].onload = tint
   on('media', m => {
     if (m.art) for (const i of covers) i.src = m.art
-    const wasOn = st.on, wasFull = st.full
+    const wasOn = st.on, wasFull = st.full, wasApp = st.app; st.app = m.app === 'apple' ? 'apple' : 'spotify'; st.canShuffle = m.canShuffle !== false; st.canRepeat = m.canRepeat !== false; st.canSeek = m.canSeek !== false; st.hidden = !!m.hidden
     Object.assign(st, { on: !!m.on, title: m.title ?? '', artist: m.artist ?? '', playing: !!m.playing, pos: +m.pos || 0, dur: +m.dur || 0, at: performance.now(), vol: m.vol ?? null, mute: !!m.mute, linked: !!m.linked, full: !!m.full, liked: m.liked ?? null })
     if (m.on && m.shuffle != null) st.shuffle = !!m.shuffle
     if (m.on && m.repeat != null) st.repeat = m.repeat === 'list' ? 'context' : m.repeat === 'track' ? 'track' : 'off'
     if (m.on) st.waking = false
+    if (st.app !== wasApp) dress()
     if (!m.on) { for (const i of covers) i.removeAttribute('src'); box.style.removeProperty('--pa') }
     box.classList.toggle('noart', !covers[0].getAttribute('src')); paint(); tick()
-    if (st.sheet && st.full && !wasFull) { cur.lists = {}; tab(cur.tab) } /* just signed in: fill the tab */
-    if (st.sheet && st.full && cur.tab === 'queue' && m.on && wasOn && st.title !== cur.song) { cur.song = st.title; ask('queue') } /* the song changed: so did what is up next */
+    if (st.sheet && st.full && !wasFull && !apple()) { cur.lists = {}; tab(cur.tab) } /* just signed in: fill the tab */
+    if (st.sheet && st.full && !apple() && cur.tab === 'queue' && m.on && wasOn && st.title !== cur.song) { cur.song = st.title; ask('queue') } /* the song changed: so did what is up next */
     loop()
   })
   on('prefs', () => paint())
@@ -186,7 +207,7 @@ export function pill(S) {
   seek.addEventListener('pointerdown', e => { e.stopPropagation(); seek.setPointerCapture(e.pointerId); seek.classList.add('drag')
     const mv = ev => { const f = frac(ev); fill.style.transform = `scaleX(${f})`; knob.style.left = f * 100 + '%'; nowT.textContent = time(f * st.dur) }; mv(e)
     seek.addEventListener('pointermove', mv); seek.addEventListener('pointerup', ev => { seek.removeEventListener('pointermove', mv); seek.classList.remove('drag'); seekTo(ev) }, { once: true }) })
-  seek.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); st.pos = Math.max(0, posNow() + (e.key === 'ArrowRight' ? 5 : -5)); st.at = performance.now(); tick(); send({ t: 'media.do', what: 'seek', v: st.pos }) } })
+  seek.addEventListener('keydown', e => { if (apple() && !st.canSeek) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); st.pos = Math.max(0, posNow() + (e.key === 'ArrowRight' ? 5 : -5)); st.at = performance.now(); tick(); send({ t: 'media.do', what: 'seek', v: st.pos }) } })
   box.addEventListener('wheel', e => { if (st.vol == null || st.size === 'small' || st.size === 'disc' || e.target.closest('.phbody,.devm')) return; e.preventDefault(); st.vol = Math.max(0, Math.min(1, st.vol - Math.sign(e.deltaY) * .05)); for (const v of [vol, bVol]) { v.value = Math.round(st.vol * 100); v.style.setProperty('--f', v.value + '%') } send({ t: 'media.do', what: 'vol', v: st.vol }) }, { passive: false })
   /* the small pill with nothing playing: pressing it starts Spotify hidden; while playing, pressing it opens the medium one at once */
   card.addEventListener('click', e => { if (e.target.closest('button,input,.sseek,.phbody')) return; if (st.size === 'small' || st.size === 'disc') { if (!st.on) doPlay(); else { clearTimeout(ht); st.hover = true; size() } } })
@@ -212,23 +233,25 @@ export function pill(S) {
   const toList = () => { const top = tabs.offsetTop - 8; if (body.scrollTop < top - 4) body.scrollTo({ top, behavior: S.prefs?.calm ? 'auto' : 'smooth' }) }
   function tab(k, tapped) {
     cur.tab = k; for (const b of tabs.children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', String(on)); b.classList.toggle('on', on) }
-    findBox.hidden = !st.full || k !== 'search'
-    if (!st.full) return
+    findBox.hidden = !ready() || k !== 'search'
+    if (!ready()) return
     if (tapped) toList()
-    if (k === 'search') { if (cur.q) ask('search', { q: cur.q }); else { cur.view = 'search'; rows.replaceChildren(note('Find a song, artist, album or playlist.')) } if (tapped) setTimeout(() => findIn.focus({ preventScroll: true }), 60); return }
+    if (k === 'search') { if (cur.q) ask('search', { q: cur.q }); else { cur.view = 'search'; rows.replaceChildren(note(FIND())) } if (tapped) setTimeout(() => findIn.focus({ preventScroll: true }), 60); return }
     ask(k)
   }
+  const FIND = () => apple() ? 'Find a song, artist or album. Tapping one opens it in Apple Music.' : 'Find a song, artist, album or playlist.'
   let ft = 0
-  findIn.addEventListener('input', () => { clearTimeout(ft); const q = findIn.value.trim(); cur.q = q; ft = setTimeout(() => { if (cur.tab !== 'search') return; if (!q) return rows.replaceChildren(note('Find a song, artist, album or playlist.')); ask('search', { q }) }, 320) })
+  findIn.addEventListener('input', () => { clearTimeout(ft); const q = findIn.value.trim(); cur.q = q; ft = setTimeout(() => { if (cur.tab !== 'search') return; if (!q) return rows.replaceChildren(note(FIND())); ask('search', { q }) }, 320) })
   findIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(ft); if (cur.q) ask('search', { q: cur.q }) } })
   on('spotify.list', m => {
+    if ((m.app === 'apple') !== apple()) return /* asked before the app changed */
     if (m.what === 'devices') return drawDevices(m)
     if (m.what === 'search' && m.q !== cur.q) return /* an older search answered late */
     cur.lists[m.what] = m; if (m.what === cur.view) draw(m)
   })
   function draw(m) {
     if (m.need) return
-    if (m.fail) return rows.replaceChildren(note(m.what === 'playlist' ? 'Spotify only shows the songs of playlists you made or help make. Tap the playlist to play it.' : 'Spotify did not answer just now. Try again in a moment.'))
+    if (m.fail) return rows.replaceChildren(note(m.what === 'playlist' ? 'Spotify only shows the songs of playlists you made or help make. Tap the playlist to play it.' : NAME() + ' did not answer just now. Try again in a moment.'))
     const L = [], uris = l => l.map(x => x.uri)
     if (m.what === 'queue') {
       if (m.now) L.push(head('Now playing'), row(m.now, () => { }, { right: el('span', { class: 'eqs' }, el('i'), el('i'), el('i')) }))
@@ -247,7 +270,7 @@ export function pill(S) {
       m.items.forEach(it => L.push(row(it, () => send({ t: 'spotify.play', uri: it.uri, from: it.from || undefined }))))
     } else if (m.what === 'search') {
       if (m.items.length) L.push(head('Songs')); m.items.forEach(it => L.push(row(it, () => send({ t: 'spotify.play', uri: it.uri }))))
-      const more = [...(m.artists ?? []), ...(m.albums ?? []), ...(m.lists ?? [])]; if (more.length) L.push(head('Artists, albums and playlists'))
+      const more = [...(m.artists ?? []), ...(m.albums ?? []), ...(m.lists ?? [])]; if (more.length) L.push(head(apple() ? 'Artists and albums' : 'Artists, albums and playlists'))
       more.forEach(it => L.push(row(it, () => send({ t: 'spotify.play', uri: it.uri, ctx: true }), { right: '' })))
       if (!m.items.length && !more.length) L.push(note('Nothing found for "' + m.q + '".'))
     }
@@ -276,7 +299,7 @@ export function pill(S) {
   box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === box) { e.preventDefault(); sheet(true) } })
   function sheet(o) {
     if (st.sheet === o) return; st.sheet = o; st.open = o; devices(false)
-    if (o) { cur.song = st.title; body.scrollTop = 0; tab(cur.tab); if (st.full) send({ t: 'spotify.player' }); setTimeout(() => { if (st.sheet && !big.contains(document.activeElement)) big.focus({ preventScroll: true }) }, 380) }
+    if (o) { cur.song = st.title; body.scrollTop = 0; tab(cur.tab); if (st.full && !apple()) send({ t: 'spotify.player' }); setTimeout(() => { if (st.sheet && !big.contains(document.activeElement)) big.focus({ preventScroll: true }) }, 380) }
     else { st.focus = false; if (box.contains(document.activeElement)) document.activeElement.blur(); st.linger = true; clearTimeout(lt0); lt0 = setTimeout(() => { st.linger = false; size() }, 520) } /* back to medium first, then small */
     size(); loop()
   }

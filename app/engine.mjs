@@ -688,7 +688,7 @@ const monitors = new Map(), tellScreens = () => say({ t: 'screens', list: [...mo
 const upd = updater({ here: HERE, data: DATA, say, toast, auto: () => prefs.updateCheck !== false }) /* prefs.updateCheck: false stops the checks on its own; Check now still works */
 const view = viewer({ say })
 // Spotify's pill: what's playing and its buttons from Windows' media controls; Like and DJ through Spotify, once you sign in (spot.mjs)
-const spot = spotify({ here: HERE, data: DATA, say, toast, track, killTree, want: () => prefs?.spotify !== false && !FAKE && !bye, pauseFor: () => prefs?.musicPause !== false /* a video starts elsewhere: the music pauses, then resumes */, open: to => { try { spawn('explorer.exe', [to], { env: clean(), detached: true, stdio: 'ignore' }).unref() } catch { } } })
+const spot = spotify({ here: HERE, data: DATA, say, toast, track, killTree, which: () => prefs?.musicApp /* auto, spotify or apple */, want: () => prefs?.spotify !== false && !FAKE && !bye, pauseFor: () => prefs?.musicPause !== false /* a video starts elsewhere: the music pauses, then resumes */, open: to => { try { spawn('explorer.exe', [to], { env: clean(), detached: true, stdio: 'ignore' }).unref() } catch { } } })
 /* the task manager in This PC: Procs.exe runs only while that view is open (tasks.mjs) */
 const taskman = tasks({ here: HERE, say, toast, track, killTree, warm: () => !FAKE && prefs?.gfx !== 'lean' /* Lean: the task list reads only while it shows */ })
 /* Scan and optimise in This PC (pcscan.mjs): read-only queries and one Claude look with no tools, then each suggestion waits for your OK and runs only its own fixed action. Never offered or touched: this folder, its data, the brain, Claude's folders. Tests: nothing on the PC is read or changed */
@@ -770,11 +770,12 @@ function quit() {
   setInterval(() => { if (!stale.size || bye || voiceOn) return; if ([...chats.values()].some(c => c.busy || c.tasks || c.items.some(i => i.k === 'ask' && !i.done)) || asks.list().length || pcs.busy()) return /* a scan or an approved fix running: after it */
     const bad = [...stale].find(f => fs.existsSync(f) && spawnSync(process.execPath, ['--check', f], { windowsHide: true }).status !== 0); if (bad) { if (told !== bad) { told = bad; toast('An update to ' + path.basename(bad) + ' has a mistake in it, so the desktop keeps running the old one.') } return }
     say({ t: 'toast', text: 'Updating the desktop' }); quit() }, 3000) }
-// ---- the shape dances to your music: while Spotify plays, Beat.exe turns the PC's output into 24 note bands and kicks (numbers only; nothing is recorded or kept)
-const beat = { p: null, wait: 0 }
+// ---- the shape dances to your music: while Spotify or Apple Music plays, Beat.exe turns the PC's output into 24 note bands and kicks (numbers only; nothing is recorded or kept)
+const beat = { p: null, wait: 0, of: '' }
 function music() {
   const exe = path.join(HERE, 'Beat.exe'), want = prefs?.music !== false && prefs?.gfx !== 'lean' /* Lean: no film to dance */ && !FAKE && !bye && fs.existsSync(exe)
-  if (want && !beat.p && Date.now() > beat.wait) { const p = beat.p = track(spawn(exe, [], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })); readline.createInterface({ input: p.stdout }).on('line', l => { try { const m = JSON.parse(l); say({ t: 'beat', l: m.l, k: m.k ?? m.b, f: m.f }) } catch {} }); p.on('exit', () => { if (beat.p === p) { beat.p = null; beat.wait = Date.now() + 5000 } }); p.on('error', () => { if (beat.p === p) { beat.p = null; beat.wait = Date.now() + 60e3 } }) }
+  const of = spot.beat(); if (beat.p && beat.of !== of) { const old = beat.p; beat.p = null; killTree(old) } /* Spotify or Apple Music: it listens to the one in use */
+  if (want && !beat.p && Date.now() > beat.wait) { beat.of = of; const p = beat.p = track(spawn(exe, [of], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })); readline.createInterface({ input: p.stdout }).on('line', l => { try { const m = JSON.parse(l); say({ t: 'beat', l: m.l, k: m.k ?? m.b, f: m.f }) } catch {} }); p.on('exit', () => { if (beat.p === p) { beat.p = null; beat.wait = Date.now() + 5000 } }); p.on('error', () => { if (beat.p === p) { beat.p = null; beat.wait = Date.now() + 60e3 } }) }
   if (!want && beat.p) { killTree(beat.p); beat.p = null }
 }
 setTimeout(music, 1500); setInterval(music, 2000).unref?.()

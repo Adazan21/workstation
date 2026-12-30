@@ -1,3 +1,5 @@
+// Apple Music works from here too (Tunes.exe sees both apps; prefs.musicApp: auto, spotify or apple). It has no sign-in: Apple gives its library, queue
+// and Like only to paid developer accounts, so for it the player has the controls, volume, shuffle, repeat and a search of Apple's public catalogue.
 // Spotify on the desktop. What is playing, the cover, play/pause/skip and Spotify's volume come from Windows' own media controls
 // (Media.exe), so they work with no sign-in. Like and Spotify's AI DJ need Spotify's Web API: you sign in once, on Spotify's own page
 // (PKCE: no password or secret ever reaches the desktop). The key Spotify hands back stays in data/spotify.json on this PC and goes
@@ -17,9 +19,9 @@ const PORT = 47930, BACK = `http://127.0.0.1:${PORT}/spotify`, DJ = 'spotify:pla
 const OLD = 'user-library-read user-library-modify user-read-playback-state user-modify-playback-state user-read-currently-playing'
 const SCOPES = OLD + ' user-read-recently-played playlist-read-private playlist-read-collaborative'
 const b64u = b => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const DOS = new Set(['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'vol', 'mute', 'shuffle', 'repeat'])
+const DOS = new Set(['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'vol', 'mute', 'shuffle', 'repeat', 'hide', 'show'])
 /* covers come from Spotify's own picture servers only; the screen gets them as data: addresses, so it never reaches out itself */
-const ART_HOST = /^https:\/\/([a-z0-9-]+\.)*(scdn\.co|spotifycdn\.com)\//i
+const ART_HOST = /^https:\/\/([a-z0-9-]+\.)*(scdn\.co|spotifycdn\.com|mzstatic\.com)\//i
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 /// where the Spotify app is on this PC: the classic install, or the Microsoft Store one (its "Spotify.exe" alias, else its AppsFolder id)
@@ -29,11 +31,20 @@ export function findSpotify(env = process.env, exists = f => { try { fs.lstatSyn
   const pfn = env.LOCALAPPDATA && list(path.join(env.LOCALAPPDATA, 'Packages')).find(n => /^SpotifyAB\.SpotifyMusic_/i.test(n)); if (pfn) return { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + pfn + '!Spotify'] }
   return null
 }
+/// the Apple Music app (Microsoft Store only)
+export function findApple(env = process.env, list = d => { try { return fs.readdirSync(d) } catch { return [] } }) {
+  const pfn = env.LOCALAPPDATA && list(path.join(env.LOCALAPPDATA, 'Packages')).find(n => /^AppleInc\.AppleMusicWin_/i.test(n)); return pfn ? { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + pfn + '!App'], pfn } : null
+}
+/* what the installed app says it is: its real app id, and the kinds of link it opens itself */
+const ABOUT = `$p = Get-AppxPackage AppleInc.AppleMusicWin | Select-Object -First 1; if ($p) { $m = Get-AppxPackageManifest $p; $a = @($m.Package.Applications.Application)[0]; @{ id = $p.PackageFamilyName + '!' + $a.Id; links = @($a.Extensions.Extension | ForEach-Object { $_.Protocol.Name } | Where-Object { $_ }) } | ConvertTo-Json -Compress }`
+const aboutApple = () => new Promise(r => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ABOUT], { windowsHide: true, timeout: 15e3 }, (e, out) => { try { r(JSON.parse(out)) } catch { r(null) } }))
+const APPLE_URL = /^https:\/\/music\.apple\.com\/[^\s"'<>|^`\\]+$/
 /* minimises any Spotify window that shows up in the next 20 seconds, without bringing it forward (SW_SHOWMINNOACTIVE), each window once */
 const HIDE = `Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);'
 $done=@{}; $end=(Get-Date).AddSeconds(20); while((Get-Date) -lt $end){ Get-Process Spotify -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $h=$_.MainWindowHandle; if(-not $done[[string]$h] -and [U.W]::IsWindowVisible($h) -and -not [U.W]::IsIconic($h)){ [void][U.W]::ShowWindowAsync($h,7); $done[[string]$h]=1 } }; Start-Sleep -Milliseconds 120 }`
 
 /** A video or film starts in another app: the music pauses, and resumes when it stops, unless you changed the music meanwhile. */
+const hideFor = app => app === 'apple' ? HIDE.replace('Get-Process Spotify', 'Get-Process AppleMusic') : HIDE
 export function videoHold({ act, pauseFor = () => true, current, wait = 1500, mine = 2500, clock = Date.now, later = setTimeout, stop = clearTimeout }) {
   const hold = { on: false, at: 0, t: 0 }
   return m => {
@@ -46,39 +57,90 @@ export function videoHold({ act, pauseFor = () => true, current, wait = 1500, mi
   }
 }
 export function spotify({ here, data, say, toast, track, killTree, want, open, pauseFor = () => false, fetch: get = globalThis.fetch, nap = sleep, host = os.hostname(),
-  find = findSpotify,
+  find = findSpotify, findA = findApple, about = aboutApple, which = () => 'auto', region = () => { try { return /-([A-Z]{2})\b/.exec(Intl.DateTimeFormat().resolvedOptions().locale)?.[1] ?? 'US' } catch { return 'US' } },
   running = () => new Promise(r => execFile('tasklist.exe', ['/FI', 'IMAGENAME eq Spotify.exe', '/NH', '/FO', 'CSV'], { windowsHide: true, timeout: 5000 }, (e, out) => r(!e && /"Spotify\.exe"/i.test(out ?? '')))),
   launch = app => { const c = spawn(app.exe, app.args, { detached: true, stdio: 'ignore', windowsHide: true }); c.on('error', () => { }); c.unref() } /* not tracked: Spotify keeps playing if the desktop closes */,
-  hide = () => { const c = track(spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', HIDE], { windowsHide: true, stdio: 'ignore' })); c.on('error', () => { }) } }) {
+  hide = app => { const c = track(spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', hideFor(app)], { windowsHide: true, stdio: 'ignore' })); c.on('error', () => { }) } }) {
   const file = path.join(data, 'spotify.json')
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { }
   const keep = o => { cfg = { ...cfg, ...o }; for (const k in cfg) if (cfg[k] == null) delete cfg[k]; try { fs.writeFileSync(file + '.tmp', JSON.stringify(cfg)); fs.renameSync(file + '.tmp', file) } catch (e) { console.error('spotify keep', e.message) } }
-  let p = null, wait = 0, now = { on: false }, art = null, liked = null, songId = null, song = '', srv = null, pkce = null, looked = 0
+  let beatOf = null, p = null, wait = 0, now = { on: false }, art = null, liked = null, songId = null, song = '', srv = null, pkce = null, looked = 0
+  // ---- which app: the one you chose; on auto the one that is playing or played last, else the one that is installed (Spotify if both are)
+  let has = null, hasAt = 0, last = null, pinned = null, told = null, info = null, hold = 0
+  const pref = () => { const w = which(); return w === 'spotify' || w === 'apple' ? w : 'auto' }
+  const installed = () => { if (!has || Date.now() - hasAt > 15e3) { hasAt = Date.now(); has = { spotify: !!find(), apple: !!findA() } } return has }
+  const app = () => { const w = pref(); if (w !== 'auto') return w; if (now.on) return now.app === 'apple' ? 'apple' : 'spotify'; const h = installed(); if (last && h[last]) return last; return h.apple && !h.spotify ? 'apple' : 'spotify' }
   const linked = () => !!(cfg.client && cfg.refresh)
   /// signed in with every scope the full player needs (a sign-in from before the player has only the old ones: Like and DJ still work)
   const full = () => linked() && SCOPES.split(' ').every(s => (cfg.scope ?? OLD).split(' ').includes(s))
-  const tell = (extra = {}) => say({ t: 'media', ...now, linked: linked(), full: full(), liked, ...extra })
+  const tell = (extra = {}) => { told = app(); say({ t: 'media', ...now, app: told, has: installed(), linked: linked(), full: full(), liked, ...extra }) }
 
   // ---- Media.exe: Windows' media controls for Spotify
   function run() {
-    const exe = path.join(here, 'Media.exe'), on = want() && fs.existsSync(exe)
+    const both = path.join(here, 'Tunes.exe'), two = fs.existsSync(both), exe = two ? both : path.join(here, 'Media.exe') /* Media.exe knows Spotify only */, on = want() && fs.existsSync(exe), pin = two ? pref() : null
+    if (Date.now() < hold) return /* switching apps: the old one pauses first */
+    if (p && pinned !== pin && p.kill) { killTree(p); p = null; wait = 0; art = null; now = { on: false }; tell() } /* another app was chosen */
     if (on && !p && Date.now() > wait) {
-      const c = p = track(spawn(exe, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }))
-      readline.createInterface({ input: c.stdout }).on('line', l => { let m; try { m = JSON.parse(l) } catch { return } heard(m) })
+      const c = p = track(spawn(exe, pin ? [pin, ...(pinned && pinned !== pin ? ['back'] : [])] : [], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }))
+      pinned = pin
+      readline.createInterface({ input: c.stdout }).on('line', l => { if (p !== c) return; let m; try { m = JSON.parse(l) } catch { return } heard(m) })
       c.on('exit', () => { if (p === c) { p = null; wait = Date.now() + 5000 } }); c.on('error', () => { if (p === c) { p = null; wait = Date.now() + 60e3 } })
       c.stdin.on('error', () => { })
     }
     if (!on && p) { killTree(p); p = null; if (now.on) { now = { on: false }; tell() } }
+    else if (told && told !== app()) tell()
   }
   const forVideo = videoHold({ act: w => act(w), pauseFor, current: () => now })
   function heard(m) {
+    if (m.on && m.app && pref() !== 'auto' && m.app !== pref()) return /* a last word from the app you switched away from */
+    if (m.app === 'apple' && m.proc) beatOf = m.proc
     if (m.art) { art = m.art }
-    const { art: a, ...rest } = m; now = rest.on ? { ...rest } : { on: false }; try { forVideo(now) } catch (e) { console.error('spotify hold', e) }
-    const key = rest.on ? rest.title + '\u0001' + rest.artist : ''
-    if (key !== song) { song = key; liked = null; songId = null; if (key && linked()) look() }
+    const { art: a, ...rest } = m; now = rest.on ? { ...rest } : { on: false }
+    if (now.on) { last = now.app = now.app === 'apple' ? 'apple' : 'spotify'; if (last === 'apple') { const i = String(now.artist ?? '').indexOf(' \u2014 '); if (i > 0) { now.album ||= now.artist.slice(i + 3); now.artist = now.artist.slice(0, i) } } } /* Apple Music can put "artist \u2014 album" in the artist */ try { forVideo(now) } catch (e) { console.error('spotify hold', e) }
+    const key = rest.on ? now.app + '\u0001' + rest.title + '\u0001' + rest.artist : ''
+    if (key !== song) { song = key; liked = null; songId = null; if (key && now.app === 'spotify' && linked()) look() }
     tell(a ? { art: a } : {})
   }
   const act = (what, v) => { if (!DOS.has(what) || !p) return; const n = +v; p.stdin.write(what + (v != null && isFinite(n) ? ' ' + n : '') + '\n') }
+
+  // ---- Apple Music: a search of Apple's public catalogue (no account, no key); what you tap opens in the app, or on its website without the app
+  const APPLE = 'Apple Music', isApple = () => app() === 'apple'
+  async function searchApple({ what, q }) {
+    const out = { t: 'spotify.list', what, q, items: [], app: 'apple' }; if (what !== 'search') return say(out)
+    const w = String(q ?? '').trim().slice(0, 200); if (!w) return say(out)
+    const ask = async (entity, limit) => { try { const r = await get('https://itunes.apple.com/search?' + new URLSearchParams({ term: w, media: 'music', entity, limit, country: region() }), { signal: AbortSignal.timeout?.(12e3) }); return r.ok ? (await r.json()).results ?? [] : r.status } catch { return 0 } }
+    const [s, a] = await Promise.all([ask('song', 12), ask('album', 6)])
+    if (!Array.isArray(s) && !Array.isArray(a)) { toast(s === 403 || s === 429 ? 'Apple asked the desktop to slow down its searches. Try again in a minute.' : 'Apple Music did not answer. Check the connection and try again.'); return say({ ...out, fail: s || 1 }) }
+    const songs = Array.isArray(s) ? s : [], ok = x => APPLE_URL.test(x.uri ?? ''), seen = new Set()
+    out.items = songs.map(x => ({ uri: x.trackViewUrl, name: x.trackName ?? '', sub: x.artistName ?? '', img: x.artworkUrl100 ?? null, dur: Math.round((x.trackTimeMillis ?? 0) / 1000) })).filter(ok)
+    out.artists = songs.filter(x => x.artistViewUrl && !seen.has(x.artistId) && seen.add(x.artistId)).map(x => ({ uri: x.artistViewUrl, name: x.artistName ?? '', sub: 'Artist', img: null, ctx: true, round: true })).filter(ok).slice(0, 3)
+    out.albums = (Array.isArray(a) ? a : []).map(x => ({ uri: x.collectionViewUrl, name: x.collectionName ?? '', sub: 'Album · ' + (x.artistName ?? ''), img: x.artworkUrl100 ?? null, ctx: true })).filter(ok)
+    say(out); covers([out.items, out.albums].flat())
+  }
+  async function openApple({ uri } = {}) {
+    const a = findA(); act('show') /* if its window was hidden from the player */
+    if (uri == null) { if (a) { info ??= await about(); launch(info?.id ? { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + info.id] } : a) } else open?.('ms-windows-store://search/?query=Apple%20Music'); return }
+    if (!APPLE_URL.test(String(uri))) return
+    if (a) info ??= await about(); const kind = a && ['musics', 'music', 'itmss', 'itms'].find(k => [info?.links ?? []].flat().some(l => String(l).toLowerCase() === k))
+    open?.(kind ? kind + '://' + uri.slice(8) : uri); toast(kind ? 'Opened in Apple Music. Press play there to start it.' : 'Opened on the Apple Music website.')
+  }
+  /// its window goes out of sight and it plays on; a small guard brings the window back if Workstation closes
+  function hideApple() { const exe = path.join(here, 'Tunes.exe'); if (!p || !fs.existsSync(exe)) return; launch({ exe, args: ['guard'] }); act('hide') }
+  /// the switch in the player: what plays in the old app pauses, then the player follows the other one (the screen saves the choice itself)
+  function swap(to) {
+    if (to !== 'spotify' && to !== 'apple') return; const busy = now.on && now.playing && now.app !== to
+    if (busy) act('pause'); hold = busy ? Date.now() + 400 : 0; setTimeout(run, busy ? 450 : 60)
+    if (!installed()[to]) toast((to === 'apple' ? APPLE : 'Spotify') + ' is not installed on this PC yet.')
+  }
+  async function wakeApple() {
+    if (waking) return; waking = true
+    try {
+      const a = findA(); if (!a) { toast('Apple Music is not installed on this PC. Get it from the Microsoft Store.'); return }
+      say({ t: 'spotify.waking', on: true }); info ??= await about(); try { hide('apple') } catch { } launch(info?.id ? { exe: 'explorer.exe', args: ['shell:AppsFolder\\' + info.id] } : a)
+      for (let i = 0; i < 40; i++) { if (now.on && now.app === 'apple') { if (!now.playing) act('play'); return } await nap(500) }
+      toast('Apple Music is open but has nothing to play yet. Pick something in it first.')
+    } finally { waking = false; say({ t: 'spotify.waking', on: false }) }
+  }
 
   // ---- Spotify's Web API (only once you have signed in)
   async function token() {
@@ -273,13 +335,17 @@ export function spotify({ here, data, say, toast, track, killTree, want, open, p
 
   return {
     run, look,
+    /// the program whose sound the shape dances to: the one Tunes.exe heard Apple Music play from, else Spotify
+    beat: () => app() === 'apple' ? now.proc || last === 'apple' && beatOf || 'AppleMusic' : 'Spotify',
     hello: () => tell(art ? { art } : {}),
     act: {
       'media.do': ({ what, v }) => act(what, v),
-      'spotify.like': () => like(), 'spotify.dj': () => dj(), 'spotify.login': () => login(),
-      'spotify.list': m => list(m), 'spotify.play': m => play(m), 'spotify.queue': m => enqueue(m), 'spotify.mode': m => mode(m), 'spotify.transfer': m => transfer(m), 'spotify.player': () => tellPlayer(),
+      'spotify.like': () => isApple() ? undefined : like(), 'spotify.dj': () => isApple() ? undefined : dj(), 'spotify.login': () => login(),
+      'spotify.list': m => isApple() ? searchApple(m) : list(m), 'spotify.play': m => /^https:/.test(m?.uri ?? '') ? openApple(m) : isApple() ? undefined : play(m), 'spotify.queue': m => isApple() ? undefined : enqueue(m),
+      'spotify.mode': m => isApple() ? act(m?.shuffle != null ? 'shuffle' : 'repeat') : mode(m), 'spotify.transfer': m => isApple() ? undefined : transfer(m), 'spotify.player': () => isApple() ? undefined : tellPlayer(),
+      'music.app': ({ to }) => swap(to), 'apple.open': () => openApple(), 'apple.hide': () => hideApple(),
       /// play pressed with nothing playing: resumes, or starts Spotify hidden first
-      'spotify.start': () => now.on ? act('play') : wake(null),
+      'spotify.start': () => now.on ? act('play') : isApple() ? wakeApple() : wake(null),
       /// the Client ID of your own Spotify app (developer.spotify.com): public, not a secret, but it is what Spotify signs you in to
       'spotify.key': ({ client }) => { const c = String(client ?? '').trim(); if (!/^[0-9a-f]{32}$/i.test(c)) return toast('That does not look like a Spotify Client ID (32 letters and numbers).'); keep({ client: c, refresh: null, access: null, exp: null }); login() },
       'spotify.out': () => { keep({ refresh: null, access: null, exp: null, scope: null }); liked = null; songId = null; tell(); toast('Spotify is signed out of the desktop.') },
