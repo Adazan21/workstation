@@ -25,6 +25,8 @@ using(var m=new Bitmap(b.width,b.height,PixelFormat.Format32bppPArgb)){var d=m.L
 export const pictures = paths => new Promise(ok => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from("$ProgressPreference='SilentlyContinue';" + DRAW + paths.map(p => `[Console]::WriteLine([Pic]::Of('${p.replace(/['\u2018\u2019]/g, "$&$&")}'))`).join('\n'), 'utf16le').toString('base64')], { windowsHide: true, maxBuffer: 8e6, timeout: 25000 }, (e, o) => { const l = String(o ?? '').split(/\r?\n/); ok(new Map(paths.map((p, i) => [p, l[i]]).filter(([, x]) => x?.startsWith('data:image/png')))) }))
 // a removed launcher can leave its Start menu entry behind: when the entry names a program, the program has to be there
 const PLACES = { '{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}': process.env['ProgramFiles(x86)'], '{6D809377-6AF0-444B-8957-A3773F02200E}': process.env.ProgramW6432 ?? process.env.ProgramFiles }, there = id => { const f = id.replace(/^\{[\w-]+\}/, g => PLACES[g.toUpperCase()] ?? g); return !/^[a-z]:\\.*\.exe$/i.test(f) || fs.existsSync(f) }
+/// Is what a launcher opens still there? Some (Roblox) move to a new folder with every update.
+export const still = d => there(d.run?.replace('shell:AppsFolder\\', '') ?? d.exe)
 /// -> [{ id, name, from, icon, run | exe }]: run is a Start menu address, exe a program
 export function launchers(m) {
   const all = [m?.start ?? []].flat().filter(x => x?.id && x.name && there(x.id)), prism = [/^"([^"]+\.exe)"/i.exec(m?.prism ?? '')?.[1]].find(f => f && there(f))

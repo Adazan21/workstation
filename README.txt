@@ -39,6 +39,9 @@ Game mode:     press "Game mode" in the command bar, or say "Tiffany, game mode"
                All your Steam accounts are used through your one Steam. When several have a game, it asks who is playing, then
                Steam changes over by itself and starts the game. No password, as long as Steam remembers that account.
 
+Mods:          Roblox stands with your games, and the Mods tab opens CurseForge and the Steam Workshop. A Steam game that has a
+               Workshop has a Workshop button beside Play, straight to its own page.
+
 Game art:      give any game your own pictures: put cover, hero (the wide one) and logo, as png, jpg or webp, in
                data\game-art\ and the game's name in small letters with dashes, such as data\game-art\doom-eternal\cover.jpg.
 

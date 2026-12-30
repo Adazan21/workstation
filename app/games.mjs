@@ -27,7 +27,7 @@ export function names(steam, want) {
   const out = new Map(), D = path.join(steam, 'appcache/appinfo'); const need = want === true ? null : new Set([...want].map(Number)); if (need && !need.size) return out
   for (const e of list(D)) { if (!/^appinfo_[0-9a-f]+\.vdf$/i.test(e.name)) continue; try {
     const b = fs.readFileSync(path.join(D, e.name)); if (b.length < 45 || b.readUInt32LE(0) !== 0x0756442a) continue; const n = b.readUInt32LE(16), heads = b.readUInt32LE(20), strs = b.readUInt32LE(28), base = 44 + heads + strs, table = []; for (let i = 44 + heads; i < base;) { const z = b.indexOf(0, i); if (z < 0) break; table.push(b.toString('utf8', i, z)); i = z + 1 }
-    for (let i = 0; i < n; i++) { const h = 44 + i * 80, id = b.readUInt32LE(h); if (need && !need.has(id)) continue; try { const from = base + b.readUInt32LE(h + 4), c = bin(b, from + 20 /* a checksum comes first */, from + b.readUInt32LE(h + 8), table).appinfo?.common; if (c?.name) out.set(id, { name: c.name, type: String(c.type ?? '').toLowerCase() }) } catch { /* one app that does not read; the rest of the file still does */ } }
+    for (let i = 0; i < n; i++) { const h = 44 + i * 80, id = b.readUInt32LE(h); if (need && !need.has(id)) continue; try { const from = base + b.readUInt32LE(h + 4), c = bin(b, from + 20 /* a checksum comes first */, from + b.readUInt32LE(h + 8), table).appinfo?.common; if (c?.name) out.set(id, { name: c.name, type: String(c.type ?? '').toLowerCase(), ...c.workshop_visible || c.category?.category_30 ? { workshop: true } : {} /* the store's category alone misses some, such as Isaac */ }) } catch { /* one app that does not read; the rest of the file still does */ } }
   } catch { /* a newer format: those games show without a name until they are installed */ } }
   return out
 }
@@ -70,7 +70,7 @@ export function steamGames(steam, extra = {}) {
     const who = new Set(own.get(id) ?? []), p = played.get(id); if (g?.owner != null && accounts.some(a => a.id === g.owner)) who.add(g.owner)
     // an account whose list Steam has not stored here counts as an owner when it has played the game
     for (const a of p?.keys() ?? []) if (!known.has(a)) who.add(a)
-    const by = Object.fromEntries([...p ?? []]); out.push({ id: 'steam:' + id, from: 'Steam', app: id, name: i?.name ?? g.name, installed: !!g?.ready, update: !!g?.update, size: g?.size ?? 0, dir: g?.dir, lib: g?.lib, who: accounts.filter(a => who.has(a.id)).map(a => a.id), last: Math.max(0, g?.seen ?? 0, ...[...p?.values() ?? []].map(x => x.last)), min: [...p?.values() ?? []].reduce((s, x) => s + x.min, 0), two: [...p?.values() ?? []].reduce((s, x) => s + (x.two ?? 0), 0), ...g?.updated ? { updated: g.updated } : {}, by, art: art(steam, id) }) }
+    const by = Object.fromEntries([...p ?? []]); out.push({ id: 'steam:' + id, from: 'Steam', app: id, name: i?.name ?? g.name, installed: !!g?.ready, update: !!g?.update, size: g?.size ?? 0, dir: g?.dir, lib: g?.lib, who: accounts.filter(a => who.has(a.id)).map(a => a.id), last: Math.max(0, g?.seen ?? 0, ...[...p?.values() ?? []].map(x => x.last)), min: [...p?.values() ?? []].reduce((s, x) => s + x.min, 0), two: [...p?.values() ?? []].reduce((s, x) => s + (x.two ?? 0), 0), ...g?.updated ? { updated: g.updated } : {}, ...i?.workshop ? { workshop: true } : {} /* it has a Steam Workshop */, by, art: art(steam, id) }) }
   return { accounts: accounts.map(a => ({ ...a, known: known.has(a.id), games: out.filter(g => g.who.includes(a.id)).length })), games: out, libs }
 }
 
