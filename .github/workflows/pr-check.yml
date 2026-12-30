@@ -1,0 +1,51 @@
+# Checks every pull request's description against the form (.github/pull_request_template.md) and comments what is missing.
+# Safe for pull requests from forks: it reads only the description and the list of changed files through GitHub's API.
+# It never checks out, builds or runs the pull request's code.
+name: Pull request checklist
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  pull-requests: write
+  issues: write
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request, body = pr.body || '', { owner, repo } = context.repo
+            const files = await github.paginate(github.rest.pulls.listFiles, { owner, repo, pull_number: pr.number, per_page: 100 })
+            const names = files.map(f => f.filename)
+            /* code that runs changed (not only text, tests or this folder): then performance numbers are required */
+            const runs = names.some(n => !/\.(md|txt)$/i.test(n) && !n.startsWith('tests/') && !n.startsWith('.github/'))
+            const section = h => { const i = body.indexOf(h); if (i < 0) return null; const rest = body.slice(i + h.length), j = rest.search(/\n## /); return (j < 0 ? rest : rest.slice(0, j)).replace(/<!--[\s\S]*?-->/g, '').trim() }
+            const filled = s => s != null && s.replace(/[-*\s`]|before:|after:|\[[ x]\]/gi, '').length >= 3
+            const missing = []
+            for (const h of ['## What it does', '## Tests', '## Not checked', '## Safety and privacy']) if (!filled(section(h))) missing.push(`**${h.slice(3)}** is missing or empty.`)
+            const safety = section('## Safety and privacy') || ''
+            if (filled(safety) && /- \[ \]/.test(safety)) missing.push('**Safety and privacy**: tick each box, or replace a box with what applies (the addresses contacted, what leaves the PC, and so on).')
+            const tests = section('## Tests') || ''
+            if (filled(tests) && !/node tests|\.mjs|\.ps1|passed|failed/i.test(tests)) missing.push('**Tests** should list each test you ran (`node tests\\<name>.mjs`) with its last line, e.g. `35 passed, 0 failed`.')
+            if (runs) {
+              const perf = section('## Performance') || ''
+              const lines = (perf.match(/"label"\s*:/g) || []).length
+              if (lines < 2) missing.push('**Performance: before and after** needs at least two lines pasted whole from `powershell -File tests\\measure.ps1 -Label "..." -Seconds 30`, one before your change and one after, on the same PC.')
+              const pc = /\*\*PC:\*\*([^\n]*)/.exec(perf)?.[1]?.trim() ?? ''
+              if (!pc || /processor\s*·\s*graphics card\s*·\s*memory/i.test(pc)) missing.push('**PC** is not filled in: processor, graphics card, memory, screen resolution and scaling, Windows version.')
+            }
+            const notes = []
+            for (const n of names.filter(n => /\.(exe|dll)$/i.test(n))) {
+              const base = n.split('/').pop().replace(/\.(exe|dll)$/i, '')
+              if (!names.some(m => m === `src/${base}.cs` || /^build[\w-]*\.cmd$/.test(m))) notes.push(`\`${n}\` is a built program, but no \`src/${base}.cs\` or build file changed with it. Programs are always rebuilt from source before merging.`)
+            }
+            const mark = '<!-- pr-checklist -->', home = `https://github.com/${owner}/${repo}/blob/main`
+            const text = missing.length
+              ? `${mark}\n### Before this can be reviewed\n\n${missing.map(m => '- ' + m).join('\n')}\n${notes.length ? '\n' + notes.map(m => '- ' + m).join('\n') + '\n' : ''}\nPlease edit the description, using [the form](${home}/.github/pull_request_template.md). The rules and the reasons are in [CONTRIBUTING.md](${home}/CONTRIBUTING.md) (for AI agents: [AGENTS.md](${home}/AGENTS.md)). This check runs again when the description changes.`
+              : `${mark}\n### Checklist complete\n\nEvery required section is filled in${runs ? ', with performance numbers before and after' : ''}. Thank you. A person will now review and test it.${notes.length ? '\n\n' + notes.map(m => '- ' + m).join('\n') : ''}`
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr.number, per_page: 100 })
+            const mine = comments.find(c => c.user?.type === 'Bot' && c.body?.startsWith(mark))
+            if (mine) { if (mine.body !== text) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body: text }) }
+            else await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body: text })
+            if (missing.length) core.setFailed(missing.length + ' required part(s) of the pull request form are missing. See the comment on the pull request.')

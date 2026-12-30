@@ -2,6 +2,9 @@
 
 Thank you for helping. Every pull request is read in full and tested on a real PC before it is merged, so the more of the checking you have already done, the faster it goes in. The pull request form asks for all of this; this page explains why.
 
+- **The form is checked automatically.** A check reads every pull request's description and comments on what is missing (an empty section, no performance numbers, an unfilled PC line). It runs again whenever you edit the description. It only reads the text; it never runs your code.
+- **Using an AI coding agent?** Point it at [AGENTS.md](AGENTS.md), the same rules written for agents. Claude Code loads them by itself through `CLAUDE.md`. If the agent opens the pull request from the command line, have it fill in `.github/pull_request_template.md` as the description.
+
 ## The short version
 
 1. **One feature or fix per pull request**, based on the latest `main`. If it depends on another of your pull requests, say which one at the top and set that branch as the base.
