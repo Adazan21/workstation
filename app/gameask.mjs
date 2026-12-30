@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
 
-const KEY = /^(?:(?:Ctrl|Alt|Shift)\+)*(?:F(?:[1-9]|1\d|2[0-4])|[A-Z]|D\d|NumPad\d|Space|Pause|Scroll|Insert|Delete|Home|End|PageUp|PageDown|Oemtilde|Oem5)$/
+const KEY = /^(?:(?:Ctrl|Alt|Shift)\+)*(?:F(?:[1-9]|1\d|2[0-4])|[A-Z]|D\d|NumPad\d|Space|Pause|Scroll|Insert|Delete|Home|End|PageUp|PageDown|Oemtilde|Oem[1567]|OemMinus|Oemplus|OemOpenBrackets|Oemcomma|OemPeriod|OemQuestion|Up|Down|Left|Right)$/
 /* a key you type with would stop working everywhere, so it needs Ctrl or Alt beside it */
 export const goodKey = k => typeof k === 'string' && KEY.test(k) && (/^(?:Shift\+)?(?:F\d+|Pause|Scroll|Insert)$/.test(k) || /(?:Ctrl|Alt)\+/.test(k))
 const MODELS = ['sonnet', 'haiku', 'opus']
