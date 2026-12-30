@@ -88,3 +88,6 @@ body{--ease:cubic-bezier(.2,.75,.2,1);--soft:#c6cbd5;--dim:#a8afbc;--m:3.4rem;op
 .inside .case .spine{background:url(grain.png) 0 0/48px 48px,linear-gradient(90deg,#05070c,#0d1119 30%,#141a25 76%,#273042 93%,#46516a)}
 @keyframes riseCase{from{opacity:0;transform:translateY(2.4rem)}}
 .inside body.in .card.case{animation-name:riseCase}
+/* beside Play: update, update all, a launcher */
+.also{flex:none;padding:.8rem 1.35rem;border-radius:.75rem;background:rgba(255,255,255,.14);font-weight:600;font-size:1.06rem;white-space:nowrap;transition:background .2s}.also:hover,.pad .also:focus{background:rgba(255,255,255,.26)}.also:disabled{background:rgba(255,255,255,.07);color:var(--soft)}
+#sheet .door{object-fit:contain;border-radius:0;filter:none}#sheet .busy{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
