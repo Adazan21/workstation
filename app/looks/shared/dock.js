@@ -20,14 +20,18 @@ const CLYDE = 'M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-
 const STUDIO = n => /blender/i.test(n ?? '') ? 'blender' : /godot/i.test(n ?? '') ? 'godot' : null
 const COL = 340 /* Tiffany's column beside the window, in CSS pixels (the window is made that much narrower) */
 export function docks(S) {
-  const icons = S.icons ??= new Map(), ais = {}, panes = []; let free = 0
+  const icons = S.icons ??= new Map(), ais = {}, panes = []; let free = 0, seam = '', dragging = false, laid = 0, late = 0
   try { Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => free || document.documentElement.clientWidth }) } catch {} /* beside a panel the desktop is only its own part wide */
-  /* the desktop keeps what every panel leaves: none of it if one fills the screen */
+  /* the desktop keeps what every panel leaves: none of it if one fills the screen. While an edge is dragged its picture follows at once, but laying
+     everything in it out again is the slow part: that happens a few times a second, and once more when you let go */
+  const CALM = 110
   function settle() {
     const k = devicePixelRatio || 1, b = document.body.classList, live = panes.filter(p => p.st.on && p.st.rect), full = live.some(p => p.st.mode === 'full'), side = live.length > 0 && !full
-    const fs = live.map(p => p.st.free).filter(v => v > 0), nf = side && fs.length ? Math.min(...fs) / k : 0, moved = nf !== free || b.contains('docked') !== side || b.contains('dockfull') !== full; free = nf
-    document.body.style.setProperty('--dfree', nf ? nf + 'px' : '100%'); document.body.style.setProperty('--dright', nf ? document.documentElement.clientWidth - nf + 'px' : '0px')
-    b.toggle('docked', side); b.toggle('dockfull', full); b.toggle('dockon', live.length > 0); b.toggle('dockbusy', panes.some(p => p.st.busy)); if (moved) dispatchEvent(new Event('resize')) /* the desktop lays itself out in what it keeps: its panels glide there */
+    const fs = live.map(p => p.st.free).filter(v => v > 0), nf = side && fs.length ? Math.min(...fs) / k : 0, turned = b.contains('docked') !== side || b.contains('dockfull') !== full, right = nf ? document.documentElement.clientWidth - nf + 'px' : '0px'
+    if (seam !== nf + right) { seam = nf + right; document.body.style.setProperty('--dfree', nf ? nf + 'px' : '100%'); document.body.style.setProperty('--dright', right) }
+    b.toggle('docked', side); b.toggle('dockfull', full); b.toggle('dockon', live.length > 0); b.toggle('dockbusy', panes.some(p => p.st.busy))
+    const wait = nf !== free && dragging && !turned ? CALM - (performance.now() - laid) : 0; if (wait > 0) { late ||= setTimeout(() => { late = 0; settle() }, wait); return }
+    clearTimeout(late); late = 0; if (nf === free && !turned) return; free = nf; laid = performance.now(); dispatchEvent(new Event('resize')) /* the desktop lays itself out in what it keeps: its panels glide there */
   }
   /* one glass panel. o: id, label, ask(mode), shut(), focus(), room(w), what(name) -> whose Tiffany, mark() -> its picture, menu: [[words, fn, icon]], words.
      The browser adds: title (its tabs, in place of the name), bar (a second row under the header), foot (a strip under the hole), hole (its own views
@@ -54,11 +58,13 @@ export function docks(S) {
        says it can (resize in what it tells); the width is kept here, in CSS pixels, without Tiffany's column */
     const WIDE = 'panelWide.' + o.wide, wide = (w, live) => host({ t: 'dock.wide', id: o.wide, w: Math.round(w), live: !!live }), keepWide = w => { try { if (w) localStorage.setItem(WIDE, Math.round(w)); else localStorage.removeItem(WIDE) } catch {} }
     const now = () => st.area ? st.area.w / (devicePixelRatio || 1) - (st.room ? st.room + 10 : 0) : 0, set = w => { w = Math.max(360, w); keepWide(w); wide(w) }
-    let drag = null, tick = 0
-    const moveDrag = e => { if (!drag) return; if (e.buttons === 0) { endDrag(); return } if (!drag.moved && Math.abs(e.clientX - drag.x) < 3) return; drag.moved = true; drag.w = Math.max(360, drag.from + drag.x - e.clientX); if (!tick) tick = setTimeout(() => { tick = 0; if (drag) wide(drag.w, true) }, 30) }
-    const ends = ['pointerup', 'pointercancel', 'blur'], endDrag = () => { if (!drag) return; const d = drag; drag = null; removeEventListener('pointermove', moveDrag, true); for (const t of ends) removeEventListener(t, endDrag, true); clearTimeout(tick); tick = 0; grip.classList.remove('on'); if (d.moved) set(d.w); else wide(d.kept) }
+    /* one width a frame, and the next only once the window has answered the last (or took too long): widths never queue up behind the hand */
+    let drag = null, tick = 0; const next = () => { if (!tick) tick = requestAnimationFrame(push) }
+    function push() { tick = 0; if (!drag || !drag.moved || Math.round(drag.w) === drag.sent) return; if (drag.asked && performance.now() - drag.asked < 120) return next(); drag.sent = Math.round(drag.w); drag.asked = performance.now(); wide(drag.w, true) }
+    const moveDrag = e => { if (!drag) return; if (e.buttons === 0) { endDrag(); return } if (!drag.moved && Math.abs(e.clientX - drag.x) < 3) return; drag.moved = true; drag.w = Math.max(360, drag.from + drag.x - e.clientX); next() }
+    const ends = ['pointerup', 'pointercancel', 'blur'], endDrag = () => { if (!drag) return; const d = drag; drag = null; removeEventListener('pointermove', moveDrag, true); for (const t of ends) removeEventListener(t, endDrag, true); cancelAnimationFrame(tick); tick = 0; dragging = false; grip.classList.remove('on'); pane.classList.remove('drag'); settle(); if (d.moved) set(d.w); else wide(d.kept) }
     const grip = el('div', { class: 'dgrip', role: 'separator', tabindex: 0, 'aria-orientation': 'vertical', 'aria-label': 'Resize ' + (o.label || 'panel'), title: 'Drag to resize. Double-click for the usual width.',
-      onpointerdown: e => { if (e.button || !st.area) return; e.preventDefault(); let kept = 0; try { kept = +localStorage.getItem(WIDE) || 0 } catch {} drag = { x: e.clientX, from: now(), w: now(), moved: false, kept }; try { grip.setPointerCapture(e.pointerId) } catch {} addEventListener('pointermove', moveDrag, true); for (const t of ends) addEventListener(t, endDrag, true); grip.classList.add('on') }, /* followed over the whole page, and the capture keeps it coming over the windows on top */
+      onpointerdown: e => { if (e.button || !st.area) return; e.preventDefault(); let kept = 0; try { kept = +localStorage.getItem(WIDE) || 0 } catch {} drag = { x: e.clientX, from: now(), w: now(), moved: false, kept, sent: 0, asked: 0 }; dragging = true; pane.classList.add('drag'); try { grip.setPointerCapture(e.pointerId) } catch {} addEventListener('pointermove', moveDrag, true); for (const t of ends) addEventListener(t, endDrag, true); grip.classList.add('on') }, /* followed over the whole page, and the capture keeps it coming over the windows on top */
       ondblclick: () => { keepWide(0); wide(0) },
       onkeydown: e => { const by = e.key === 'ArrowLeft' ? 40 : e.key === 'ArrowRight' ? -40 : 0; if (by && now()) { e.preventDefault(); set(now() + by) } } }, el('i'))
     try { const w = +localStorage.getItem(WIDE); if (w > 0) wide(w) } catch {}
@@ -86,7 +92,7 @@ export function docks(S) {
       const cx = x + w + x; put(col, cx, y, W - cx - x, h); col.style.visibility = m.room ? '' : 'hidden'; o.lay?.({ x, y, w, h, W, H, foot: m.foot ?? 0 }, m)
     }
     function tell(m) {
-      const was = st.on; Object.assign(st, m); if (was && !m.on && app) engine({ t: 'studio.stop', app, closed: true }) /* you closed the app: its Tiffany stops, finished or not */; const f = !!m.on && m.mode === 'full'
+      const was = st.on; Object.assign(st, m); if (drag) drag.asked = 0; if (was && !m.on && app) engine({ t: 'studio.stop', app, closed: true }) /* you closed the app: its Tiffany stops, finished or not */; const f = !!m.on && m.mode === 'full'
       if (m.on && m.rect) {
         clearTimeout(out); studio(m.name); nm.textContent = m.name || ''; sub.textContent = m.title && m.title !== m.name ? m.title : ''; sub.title = m.title || ''; face()
         veil.lastChild.textContent = 'Opening ' + (m.name || 'the app'); pane.classList.toggle('veil', !!m.veil); pane.classList.toggle('full', f); pane.classList.toggle('sizes', !!m.resize && !f)
