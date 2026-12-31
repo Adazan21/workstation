@@ -50,6 +50,8 @@ static class Win {
     [DllImport("user32")] public static extern IntPtr SetWinEventHook(uint a, uint b, IntPtr mod, WinEvent fn, uint pid, uint tid, uint flags);
     [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
     [DllImport("gdi32")] public static extern bool DeleteObject(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] public struct DIB { public int size, width, height; public short planes, bpp; public int comp, bytes, x, y, used, important, c0, c1, c2, c3; }
+    [DllImport("gdi32")] public static extern int GetDIBits(IntPtr dc, IntPtr bmp, uint start, uint lines, IntPtr bits, ref DIB info, uint usage);
     [DllImport("gdi32", EntryPoint = "GetObjectW")] public static extern int GetObject(IntPtr h, int n, out BITMAP b);
     [DllImport("shell32", CharSet = CharSet.Unicode, PreserveSig = false)] public static extern void SHCreateItemFromParsingName(string path, IntPtr ctx, [MarshalAs(UnmanagedType.LPStruct)] Guid id, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
     [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -382,8 +384,10 @@ class Desk : Form {
             Win.IShellItemImageFactory f; Win.SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(Win.IShellItemImageFactory).GUID, out f);
             if (f.GetImage(new Win.SIZE { cx = 64, cy = 64 }, 0, out h) != 0) return null;
             Win.BITMAP b; Win.GetObject(h, Marshal.SizeOf(typeof(Win.BITMAP)), out b); if (b.bpp != 32 || b.bits == IntPtr.Zero) return null;
-            using (var raw = new Bitmap(b.width, b.height, b.stride, PixelFormat.Format32bppPArgb, b.bits)) using (var c = new Bitmap(raw)) using (var s = new MemoryStream()) {
-                c.RotateFlip(RotateFlipType.RotateNoneFlipY); c.Save(s, ImageFormat.Png); return "data:image/png;base64," + Convert.ToBase64String(s.ToArray());
+            using (var c = new Bitmap(b.width, b.height, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromHwnd(IntPtr.Zero)) using (var s = new MemoryStream()) {
+                // some icons come top row first, others bottom row first: Windows knows which, and gives the rows in the order asked for (a negative height: top first)
+                var info = new Win.DIB { size = 40, width = b.width, height = -b.height, planes = 1, bpp = 32 }; var to = c.LockBits(new Rectangle(0, 0, b.width, b.height), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb); var dc = g.GetHdc(); int rows = 0;
+                try { rows = Win.GetDIBits(dc, h, 0, (uint)b.height, to.Scan0, ref info, 0); } finally { g.ReleaseHdc(dc); c.UnlockBits(to); } if (rows == 0) return null; c.Save(s, ImageFormat.Png); return "data:image/png;base64," + Convert.ToBase64String(s.ToArray());
             }
         } catch { return null; } finally { if (h != IntPtr.Zero) Win.DeleteObject(h); }
     }
