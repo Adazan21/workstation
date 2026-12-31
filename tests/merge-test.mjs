@@ -28,7 +28,7 @@ check('a game Steam knows by name borrows Steam\'s public cover over a Store til
 // the choice, through game mode
 const calls = [], out = [], said = [], fake = (exe, args) => { const p = new EventEmitter(); p.unref = () => {}; p.pid = 3; calls.push({ exe, args }); return p }, saved = { v: {} }
 const lib = { steam: 'C:/Steam', accounts: [{ id: 5, sid: '1', login: 'main', name: 'Gaben', remembered: true }, { id: 6, sid: '2', login: 'second', name: 'Jeff', remembered: true }], libs: [], games: cards }
-const F = arcade({ data: '.', say: m => out.push(m), toast: t => said.push(t), speak: t => said.push(t), load: (f, d) => d, store: (f, v) => { saved.v = v }, env: () => ({}), launch: x => calls.push({ launch: x }), spawnIt: fake, find: async () => lib, probe: async () => ({}), make: () => ({ as: async () => 'on', follow: () => () => {}, now: () => 5 }) })
+const F = arcade({ data: '.', say: m => out.push(m), toast: t => said.push(t), speak: t => said.push(t), load: (f, d) => d, store: (f, v) => { if (f === 'games.json') saved.v = v }, env: () => ({}), launch: x => calls.push({ launch: x }), spawnIt: fake, find: async () => lib, probe: async () => ({}), make: () => ({ as: async () => 'on', follow: () => () => {}, now: () => 5 }) })
 await F.act.get(); const shown = out.findLast(m => m.t === 'games'), sw = shown.games.find(g => g.id === 'steam:292030')
 check('the screen gets each card\'s launchers, without programs or addresses', sw.via.length === 2 && sw.via.every(v => !('exe' in v) && !('run' in v) && !('dir' in v)) && sw.froms.length === 2, JSON.stringify(sw.via))
 check('and a "For you" row with a reason for each card', Array.isArray(shown.smart) && shown.smart.length && shown.smart.every(s => s.id && s.why), JSON.stringify(shown.smart))
