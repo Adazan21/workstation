@@ -14,7 +14,7 @@ export const HELP = {
   runs: 'Things set to happen later.\nScheduled jobs in your chats, and messages you chose to send later.\nThe clock shows the day; lit posts are hours with something due.',
   apps: 'The files on your desktop and the apps on this PC.\nClick one to open it, or find any app with the search box.\nPinned apps stay at the top.',
   term: 'Commands you ran from the bar.\nType > and a command in the bar to run it in this folder.\nBack closes it.',
-  games: 'Game mode: your games, ready to play with a controller or the mouse.\nPick a game and press Play. The tabs at the top sort them; Mods opens CurseForge and the Steam Workshop.\nAccounts switches Steam account; Workstation takes you back.',
+  games: 'Game mode: your games, ready to play with a controller or the mouse.\nPick a game and press Play. The tabs at the top sort them; Mods opens CurseForge and the Steam Workshop.\nAchievements, beside Play, shows what you have unlocked in a Steam or Xbox game.\nAccounts switches Steam account; Workstation takes you back.',
 }
 const CSS = `.qhelp{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;color:rgba(235,242,255,.7);font:600 calc(14px*var(--z,1))/1 'Segoe UI Variable Text','Segoe UI',sans-serif;background:rgba(10,14,22,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px rgba(255,255,255,.06),0 0 18px -6px rgba(120,170,255,.35);cursor:pointer;transition:color .25s,box-shadow .3s,background .3s}
 .qhelp:hover,.qhelp:focus-visible,.qhelp[aria-expanded=true]{color:#fff;background:rgba(20,28,44,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 1px rgba(140,185,255,.25),0 0 22px -2px rgba(120,170,255,.55)}

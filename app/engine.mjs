@@ -614,7 +614,7 @@ function share(m) {
 // ---- local first (router.mjs): the desktop's small model jobs go to a model on this PC when it does them just as well and the PC has power to spare. What you say in a chat always wins.
 const route = makeRouter({ load, store, say, team, snap: () => snap, prefs: () => prefs, chats: () => chats.values(), look: () => showTeam(false), every: FAKE ? 0 : undefined, game: id => fun.list().find(g => g.id === id)?.name,
   jobs: () => [...chats.values()].map(c => { const j = jobs.due(c); return j && !j.every && { at: j.at, title: c.title, local: team.get(c.now)?.maker === 'local' } }).filter(Boolean) })
-const fun = arcade({ data: DATA, load, store, toast, env: () => clean(), speak: t => { if (voiceOn) { ears.speak(t); ears.wake(30000) } }, launch: to => spawn('explorer.exe', [to], { env: clean(), detached: true, stdio: 'ignore' }).on('error', e => toast(e.message)).unref(), pic: p => view.serve(p) /* a game's own logo, through the file viewer's private address */, say: m => { if (m.t === 'games') ears.games(fun.list()); route.saw(m); say(m) } })
+const fun = arcade({ data: DATA, load, store, toast, env: () => clean(), xbox: !FAKE && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Packages/Microsoft.GamingApp_8wekyb3d8bbwe') : null /* where the Xbox app keeps your achievements */, speak: t => { if (voiceOn) { ears.speak(t); ears.wake(30000) } }, launch: to => spawn('explorer.exe', [to], { env: clean(), detached: true, stdio: 'ignore' }).on('error', e => toast(e.message)).unref(), pic: p => view.serve(p) /* a game's own logo, through the file viewer's private address */, say: m => { if (m.t === 'games') ears.games(fun.list()); route.saw(m); say(m) } })
 let voiceOn = false
 
 // ---- messages from the screen

@@ -15,7 +15,7 @@ export function vdf(text) {
   return root
 }
 // Valve's binary format. names: the file's own table of keys, when it has one
-function bin(b, at, end, names) {
+export function bin(b, at, end, names) {
   const root = {}, up = [root], str = () => { const e = b.indexOf(0, at), s = b.toString('utf8', at, e); at = e + 1; return s }
   while (at < end) { const t = b[at++]; if (t === 8) { if (up.length === 1) break; up.pop(); continue } let k; if (names) { k = names[b.readUInt32LE(at)]; at += 4 } else k = str(); k = String(k).toLowerCase(); const o = up.at(-1)
     if (t === 0) { const n = {}; o[k] = n; up.push(n) } else if (t === 1) o[k] = str(); else if (t === 2 || t === 3 || t === 4 || t === 6) { o[k] = b.readInt32LE(at); at += 4 } else if (t === 7 || t === 10) { o[k] = b.readBigUInt64LE(at); at += 8 } else throw Error('unknown type ' + t) }

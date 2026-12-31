@@ -41,6 +41,9 @@ Game mode:     press "Game mode" in the command bar, or say "Tiffany, game mode"
 
 Mods:          Roblox stands with your games, and the Mods tab opens CurseForge and the Steam Workshop. A Steam game that has a
                Workshop has a Workshop button beside Play, straight to its own page.
+Achievements:  pick a Steam or Xbox game, in All games or any other tab, and press Achievements beside Play to see what you have
+               unlocked and what is left. Read from what Steam and the Xbox app keep on this PC; only the
+               small pictures come from their public servers.
 
 Game art:      give any game your own pictures: put cover, hero (the wide one) and logo, as png, jpg or webp, in
                data\game-art\ and the game's name in small letters with dashes, such as data\game-art\doom-eternal\cover.jpg.
