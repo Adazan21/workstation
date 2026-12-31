@@ -274,7 +274,13 @@ body.sited #exit{display:none}
 .dockpane{--dk:var(--ga,#609cff);--dms:300ms;--de:cubic-bezier(.33,1,.68,1);position:fixed;z-index:58;box-sizing:border-box;border-radius:20px;background:linear-gradient(180deg,rgba(13,16,23,.92),rgba(4,5,8,.95) 120px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.7),0 40px 90px -30px rgba(0,0,0,.9),0 0 80px -30px color-mix(in srgb,var(--dk) 60%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);font-family:Bahnschrift,'Segoe UI',sans-serif;color:var(--text);opacity:0;transform:translateX(40px) scale(.985);transform-origin:100% 50%;transition:left var(--dms) var(--de),top var(--dms) var(--de),width var(--dms) var(--de),height var(--dms) var(--de),opacity calc(var(--dms) * .8) ease,transform var(--dms) var(--de),box-shadow .5s linear}
 .dockpane[hidden]{display:none}.dockpane.show{opacity:1;transform:none}.dockpane.full{transform-origin:50% 35%}.dockpane.full:not(.show){transform:scale(.97)}
 .dockpane.still,.dockpane.still *{transition:none!important}
+/* while its edge is dragged the panel keeps up with the hand: no glide, and no blur of what is behind (it barely shows through, and costs a lot every frame) */
+.dockpane.drag{transition:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.rgbon .dockpane{--dk:rgb(var(--rgb))}
+/* the edge you drag to resize it (dock.js): in the margin left of the window, which draws over anything further in */
+.dockpane .dgrip{display:none;position:absolute;left:-10px;top:20px;bottom:20px;width:19px;z-index:3;cursor:ew-resize;touch-action:none;outline:0}.dockpane.sizes .dgrip{display:block}
+.dockpane .dgrip i{position:absolute;left:12px;top:50%;width:4px;height:120px;margin-top:-60px;border-radius:4px;background:color-mix(in srgb,var(--dk) 60%,#fff);opacity:.4;transform:scaleY(.53);transition:opacity .3s ease-out,transform .4s cubic-bezier(.22,1,.36,1),box-shadow .3s ease-out}
+.dockpane .dgrip:is(:hover,:focus-visible,.on) i{transform:none;opacity:1;box-shadow:0 0 14px var(--dk)}
 .dockpane .dedge{position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(165deg,color-mix(in srgb,var(--dk) 75%,#fff) 0%,color-mix(in srgb,var(--dk) 32%,transparent) 22%,rgba(255,255,255,.05) 52%,color-mix(in srgb,var(--dk) 38%,transparent) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.8;transition:opacity .4s}
 .dockpane.busy .dedge{opacity:1}
 .dockpane .dhead{position:absolute;left:0;right:0;top:0;height:var(--hh,54px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;user-select:none}

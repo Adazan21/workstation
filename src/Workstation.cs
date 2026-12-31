@@ -206,13 +206,20 @@ class Desk : Form {
         var c = ClientRectangle; if (reels != null && reels.On) { var w = Math.Min((int)(c.Height * .54), (int)(c.Width * .36)); reels.Place(new Rectangle(c.Right - w, 0, w, c.Height)); c.Width -= w; }
         var all = c; Rectangle docked = Rectangle.Empty, dc = Rectangle.Empty, bc = Rectangle.Empty; /* an app's own window (Dock.cs), Discord (Discord.cs) and the web browser (Browser.cs): beside the desktop, or over it. The page keeps covering their places, to draw the glass round them */
         bool aFull = dock != null && dock.On && dock.Full, bOn = browser != null && browser.On && browserFrame, bFull = bOn && browser.Full && !aFull, dOn = discord != null && discord.On, dFull = dOn && discordFrame && discord.Full && !aFull && !bFull; /* Discord on the far right, then the browser; filled, one takes what a docked app leaves. A page with no panel: Discord's plain strip */
-        if (dOn && !dFull) { var w = discordFrame ? Math.Min(c.Width - 360, Discord.Width(c.Width) + discord.Extra) : Discord.Width(c.Width); dc = new Rectangle(c.Right - w, 0, w, c.Height); c.Width -= w; if (!discordFrame) all = c; }
-        if (bOn && !bFull) { var w = Math.Min(c.Width - 360, Browser.Width(c.Width) + browser.Extra); bc = new Rectangle(c.Right - w, 0, w, c.Height); c.Width -= w; }
-        if (dock != null && dock.On) { if (dock.Full) docked = c; else { var w = Math.Min(c.Width - 360, DockHost.Width(c.Width) + dock.Extra); docked = new Rectangle(c.Right - w, 0, w, c.Height); c.Width -= w; } }
+        if (dOn && !dFull) { var w = discordFrame ? DockHost.Wide(wideDiscord, Discord.Width(c.Width, DeviceDpi), discord.Extra, c.Width, DeviceDpi) : Discord.Width(c.Width, DeviceDpi); dc = new Rectangle(c.Right - w, 0, w, c.Height); c.Width -= w; if (!discordFrame) all = c; }
+        if (bOn && !bFull) { var w = DockHost.Wide(wideBrowser, Browser.Width(c.Width), browser.Extra, c.Width, DeviceDpi); bc = new Rectangle(c.Right - w, 0, w, c.Height); c.Width -= w; }
+        if (dock != null && dock.On) { if (dock.Full) docked = c; else { var w = DockHost.Wide(wideDock, DockHost.Width(c.Width), wideDock > 0 ? dock.Column : dock.Extra, c.Width, DeviceDpi, dock.Floor); docked = new Rectangle(c.Right - w, 0, w, c.Height); c.Width -= w; } }
         if (dFull) dc = c; if (bFull) bc = c;
         if (site != null && site.On) { if (site.Full) { var k = (int)(44 * DeviceDpi / 96.0); site.Place(new Rectangle(c.X + k, c.Y, c.Width - k, c.Height)); } else { var w = WebPane.Width(c.Width); site.Place(new Rectangle(c.Right - w, 0, w, c.Height)); c.Width -= w; } }
         var vb = docked.IsEmpty && bc.IsEmpty && (dc.IsEmpty || !discordFrame) ? c : all; if (view != null && view.Bounds != vb) view.Bounds = vb; if (watch != null) watch.Place(c);
         var free = aFull || dFull || bFull ? vb.Width : c.Right - vb.X; if (!docked.IsEmpty) dock.Place(docked, vb, free); if (discord != null) discord.Place(dc, vb, free, discordFrame); if (browser != null) browser.Place(bc, vb, free, browserFrame); /* last: they tell the page where the panels go and how much the desktop keeps */
+    }
+    /// You dragged a panel's edge ({t:'dock.wide', id: discord|browser|dock, w, live}): its width in 96-dpi pixels, 0 for its usual one. live: still dragging.
+    /// The page keeps the widths and sends them again when it loads. Nothing here opens a panel.
+    int wideDiscord, wideBrowser, wideDock;
+    void Widen(string id, int w, bool live) {
+        w = Math.Max(0, Math.Min(8000, w)); if (id == "discord") wideDiscord = w; else if (id == "browser") wideBrowser = w; else if (id == "dock") wideDock = w; else return;
+        DockHost.Live = live; Lay();
     }
     Discord discord; bool discordFrame; // beside whatever is on screen: the desktop, game mode or a film. discordFrame: the page draws its glass panel (dock.js)
     async Task UseDiscord(bool on, bool focus) {
@@ -310,6 +317,7 @@ class Desk : Form {
                 case "watch": if (index == 0) UseWatch(str("id"), str("url"), q.ContainsKey("tv") && (bool)q["tv"], q.ContainsKey("keep") && (bool)q["keep"], q.ContainsKey("far") && (bool)q["far"]).ContinueWith(x => Post(() => Say(new { t = "toast", text = "That could not open: " + x.Exception.GetBaseException().Message })), TaskContinuationOptions.OnlyOnFaulted); break;
                 case "site": if (index == 0) { if (q.ContainsKey("esc")) WebPane.EscOut = q["esc"] is bool && (bool)q["esc"]; /* the setup: Esc inside the page is its */ if (q.ContainsKey("out")) { if (site != null && site.Url != null) Route(site.Url); break; } if (q.ContainsKey("tell")) { if (site != null) site.Again(); break; } UseSite(str("url"), q.ContainsKey("full") ? (bool?)(bool)q["full"] : null, q.ContainsKey("on") ? (bool?)(bool)q["on"] : null, str("go")).ContinueWith(x => Post(() => Say(new { t = "toast", text = "That page could not open: " + x.Exception.GetBaseException().Message })), TaskContinuationOptions.OnlyOnFaulted); } break;
                 case "dock.room": if (index == 0 && dock != null) { object rw; dock.Room(q.TryGetValue("w", out rw) && rw is int ? (int)rw : 0); } break; /* the page's Ask column opened (its width) or closed (0): the app makes room */
+                case "dock.wide": if (index == 0) { object ww; Widen(str("id"), q.TryGetValue("w", out ww) && ww is int ? (int)ww : 0, q.ContainsKey("live") && q["live"] is bool && (bool)q["live"]); } break;
                 case "dock.focus": if (index == 0 && dock != null) dock.Focus(); break; /* the keyboard back to the docked app */
                 case "dock": if (index == 0) { if (q.ContainsKey("tell")) { if (dock != null) dock.Again(); break; } object dp; UseDock(q.TryGetValue("pid", out dp) && dp is int ? (int)dp : 0, str("mode"), str("name")); } break; /* {t:'dock', pid, mode: side|full|off, name}; it answers {t:'dock', pid, mode, name, on} */
                 case "discord.tint": if (index == 0 && discord != null) discord.Tint(q.ContainsKey("tint") ? q["tint"] as string : null); break; /* its own message, so older builds simply ignore it */
