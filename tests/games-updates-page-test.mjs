@@ -17,9 +17,9 @@ try {
   const list = games => js(`(window.__wvL||[]).forEach(f => f({ data: ${JSON.stringify({ t: 'games', games, accounts: [], states: {}, last: {}, smart: [] })} }))`), open = () => js(`[...document.querySelectorAll('#tabs button')].find(b => b.textContent.startsWith('Updates'))?.click()`), names = () => js('JSON.stringify(window.__g.list.map(g => g.id))')
   await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.chrome = window.chrome || {}; window.chrome.webview = { postMessage() {}, addEventListener: (t, f) => { if (t === 'message') (window.__wvL ??= []).push(f) } }` })
   await cdp('Page.navigate', { url: `http://127.0.0.1:${web.address().port}/games/index.html` }); await until(() => js('!!(window.__g && window.__wvL?.length)')); await nap(500); await list(GAMES); await nap(300)
-  const tab = await js(`[...document.querySelectorAll('#tabs button')].map(b => b.textContent).join('|')`); check('the tab is there and counts them', /Updates4/.test(tab ?? ''), tab)
-  await open(); await nap(500); check('waiting first (last played leads), then newest updates; old ones and games not installed are left out', await names() === '["b","a","d","c"]', await names())
-  const said = await js(`document.querySelector('#shelf').textContent`); check('each card says why it is there', /Update waiting/.test(said) && /Updated 1d ago/.test(said) && /Updated 7d ago/.test(said), said)
+  const tab = await js(`[...document.querySelectorAll('#tabs button')].map(b => b.textContent).join('|')`); check('the tab is there and counts them', /Updates2/.test(tab ?? ''), tab)
+  await open(); await nap(500); check('only games with an update waiting, last played first; those just updated and games not installed are left out', await names() === '["b","a"]', await names())
+  const said = await js(`document.querySelector('#shelf').textContent`); check('each card says why it is there', /Update waiting/.test(said) && !/Updated \d/.test(said), said)
   if (process.argv[2]) { await nap(900); fs.writeFileSync(process.argv[2], Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')) }
   await list([game('e', 'Updated long ago', { updated: now - 60 * DAY })]); await nap(200); await open(); await nap(300); const none = await js(`document.querySelector('#shelf').textContent`); check('nothing new: the tab stays and says so', /Every game is up to date/.test(none ?? ''), none)
   check('no page errors', !logs.length, logs.join('\n'))
