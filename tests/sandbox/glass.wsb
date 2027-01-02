@@ -1,0 +1,10 @@
+<Configuration>
+  <MappedFolders>
+    <MappedFolder><HostFolder>D:\Workstation-shell-trueglass\sandbox\kit-glass</HostFolder><SandboxFolder>C:\ws\kit</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>D:\Workstation-shell-trueglass\sandbox\results-glass</HostFolder><SandboxFolder>C:\ws\results</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+  </MappedFolders>
+  <Networking>Disable</Networking>
+  <vGPU>Enable</vGPU>
+  <MemoryInMB>6144</MemoryInMB>
+  <LogonCommand><Command>powershell -NoProfile -ExecutionPolicy Bypass -File C:\ws\kit\glass-run.ps1</Command></LogonCommand>
+</Configuration>

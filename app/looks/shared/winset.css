@@ -1,0 +1,157 @@
+/* Windows settings (winset.js): Workstation's own version of Windows' Settings app, in the same glass and rows as the desktop's
+   Settings sheet. Over the desktop it is #winset; in a window of its own the .winset element simply fills the window. */
+#winset{position:fixed;z-index:22;inset:28px 28px 104px;border:1px solid var(--edge);border-radius:18px;background:var(--solid);color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;animation:in .25s}
+#winset[hidden]{display:none}
+body.oled #winset{background:#000;border-color:rgba(255,255,255,.12)} /* solid: a page this big must not show the scene through it */
+.winset:not(#winset){position:fixed;inset:0;z-index:40;background:var(--solid);color:var(--text)}
+.winset .ws-frame{display:flex;flex-direction:column;height:100%;min-height:0}
+.winset .ws-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px 10px}
+.winset .ws-head h2{margin:0;font-size:calc(24px*var(--z,1));font-weight:600}
+.winset .ws-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(210px,250px) minmax(0,1fr)}
+.winset .ws-nav{overflow:auto;padding:4px 10px 20px 16px;scrollbar-width:thin;display:flex;flex-direction:column;gap:2px}
+.winset .ws-tab{display:block;flex:none;text-align:left;padding:9px 12px;border-radius:11px;color:var(--soft);border:1px solid transparent} /* flex:none: a long list scrolls instead of squeezing each page's line */
+.winset .ws-tab b{display:block;font-size:calc(14.5px*var(--z,1));font-weight:600;color:var(--text)}
+.winset .ws-tab small{display:block;font-size:calc(12.5px*var(--z,1));color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.winset .ws-tab:hover{background:rgba(255,255,255,.04)}
+.winset .ws-tab[aria-current=page]{background:rgba(255,255,255,.92);border-color:transparent}
+.winset .ws-tab[aria-current=page] b{color:#0a0d14}.winset .ws-tab[aria-current=page] small{color:#3b4252}
+.winset .ws-main{overflow:auto;padding:0 28px 28px 18px;scrollbar-width:thin;outline:0}
+.winset .ws-main>*{max-width:1040px} /* rows stay readable on a wide screen: the switch sits near its words */
+.winset .ws-title{font-size:calc(20px*var(--z,1));margin:6px 0 10px;font-weight:600}
+.winset h4{font-size:calc(15px*var(--z,1));margin:24px 0 6px;font-weight:600}
+.winset .ws-say{line-height:1.5;margin:4px 0 10px;color:var(--soft);font-size:calc(13.5px*var(--z,1))}
+.winset .ws-test{margin:0 0 10px;padding:6px 12px;border-radius:9px;background:color-mix(in srgb,var(--amber) 12%,transparent);color:var(--amber);font-size:calc(13px*var(--z,1))}
+.winset .ws-row>span{min-width:0}
+.winset .ws-row>span b{overflow-wrap:anywhere}
+.winset .ws-right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:62%}
+.winset .ws-sel{width:230px;max-width:100%;flex:none;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winset .ws-right .ws-sel.wide{width:400px} /* long names, like the time zones */
+.winset .ws-choose{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.winset .ws-choose button{text-align:left}
+.winset .btn[aria-pressed=true]{border-color:var(--blue);outline:1px solid var(--blue)}
+/* the screens, as they stand */
+.winset .ws-map{display:grid;place-items:center;margin:4px 0 6px;padding:12px;border-radius:14px;background:rgba(255,255,255,.025);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.winset .ws-mapin{position:relative}
+.winset .ws-screen{position:absolute;display:grid;place-content:center;justify-items:center;gap:2px;border-radius:8px;border:1.5px solid var(--edge2);background:linear-gradient(180deg,#232a3b,#161b27);color:var(--text)}
+.winset .ws-screen b{font-size:calc(20px*var(--z,1))}.winset .ws-screen small{font-size:calc(11px*var(--z,1));color:var(--soft)}
+.winset .ws-screen[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 0 22px -6px var(--blue)}
+/* the desktop picture */
+.winset .ws-preview{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:center;margin:4px 0 8px}
+.winset .ws-preview b{display:block;font-size:calc(15px*var(--z,1))}.winset .ws-preview>div>small{display:block;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winset .ws-pic{aspect-ratio:16/9;border-radius:12px;background:#0d1017 center/cover;border:1px solid var(--edge);display:grid;place-items:center;color:var(--dim)}
+.winset .ws-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:8px 0 6px}
+.winset .ws-thumb{aspect-ratio:16/9;border-radius:9px;background:#0d1017 center/cover;border:1.5px solid transparent;color:var(--soft)}
+.winset .ws-thumb:hover{border-color:var(--edge2)}.winset .ws-thumb[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.winset .ws-browse{border:1.5px dashed var(--edge);background:rgba(255,255,255,.02);display:grid;place-items:center}
+.winset .ws-swatches{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin:8px 0 4px;max-width:520px}
+.winset .ws-swatch{aspect-ratio:1;border-radius:7px;background:var(--c);border:2px solid transparent}
+.winset .ws-swatch:hover{transform:scale(1.08)}.winset .ws-swatch[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--c)}
+/* apps */
+.winset .ws-tools{display:flex;gap:10px;align-items:center;margin:0 0 6px}
+.winset .ws-search{margin:0;flex:1;min-width:0;height:36px}
+.winset .ws-tools .ws-sel{width:170px}
+.winset .ws-app{display:grid;grid-template-columns:minmax(0,1fr) 82px auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line2)}
+.winset .ws-name{min-width:0}.winset .ws-name b,.winset .ws-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winset .ws-name b{font-size:calc(14.5px*var(--z,1));font-weight:600}.winset .ws-name small{color:var(--dim);font-size:calc(12.5px*var(--z,1))}
+.winset .ws-size{color:var(--soft);font-size:calc(13px*var(--z,1));text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Windows Update */
+.winset .ws-status{padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);--lc:var(--green)}
+.winset .ws-status.need{--lc:var(--amber)}.winset .ws-status.off{--lc:var(--dim)}
+.winset .ws-status{background:radial-gradient(60% 160% at 0% 50%,color-mix(in srgb,var(--lc) 14%,transparent),transparent 70%),rgba(255,255,255,.02)}
+.winset .ws-status b{display:block;font-size:calc(18px*var(--z,1));font-weight:600}.winset .ws-status small{display:block;color:var(--soft);margin-top:3px;overflow-wrap:anywhere;font-size:calc(13.5px*var(--z,1))}
+/* meters (Storage) */
+.winset .ws-bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;display:flex;margin:6px 0 4px}
+.winset .ws-bar i{display:block;height:100%;background:var(--blue)}
+@media (max-width:900px){.winset .ws-body{grid-template-columns:1fr}.winset .ws-nav{flex-direction:row;overflow:auto;padding:4px 12px}.winset .ws-tab small{display:none}}
+/* ---- weight (refinement pass 3): motion with mass in every small part. The springs come from motion.js as CSS easings (own.js sets
+   --w-key, --w-pane, --w-glide and their lengths); a press sinks quickly and comes back up with a small overshoot. Nothing here runs
+   while nothing happens: every one is a transition or a one-off animation that ends by itself. */
+/* the light behind the page you are on: its own element, gliding between pages (winset.js), the page's own row stays clear */
+.winset .ws-nav{position:relative}
+.winset .ws-glide{position:absolute;left:0;top:0;z-index:0;border-radius:11px;pointer-events:none;background:linear-gradient(180deg,#fff,rgba(232,237,247,.94));box-shadow:0 8px 22px -10px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.4) inset,0 -1px 0 rgba(10,20,40,.12) inset;will-change:transform}
+.winset .ws-tab{position:relative;z-index:1;overflow:hidden;transition:background .2s,transform var(--w-key-t,.3s) var(--w-key,ease)}
+.winset .ws-tab b,.winset .ws-tab small{transition:color .28s}
+.winset .ws-tab[aria-current=page]{background:transparent}
+.winset .ws-tab[aria-current=page]:hover{background:transparent}
+.winset .ws-tab:active{transform:scale(.975);transition-duration:.07s;transition-timing-function:ease-out}
+/* buttons and choices: sink under the finger with a soft light where it pressed, come back up with a pop */
+.winset :is(.btn,.ws-choose button),.ws-keep .btn{position:relative;overflow:hidden;transition:background .15s,border-color .2s,box-shadow .2s,transform var(--w-key-t,.3s) var(--w-key,ease)}
+.winset :is(.btn,.ws-choose button,.ws-tab)::after,.ws-keep .btn::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(90px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.22),transparent 70%);transition:opacity .55s}
+.winset :is(.btn,.ws-choose button,.ws-tab):active::after,.ws-keep .btn:active::after{opacity:1;transition-duration:.05s}
+.winset :is(.btn,.ws-choose button):active:not(:disabled),.ws-keep .btn:active{transform:translateY(1px) scale(.965);transition-duration:.07s;transition-timing-function:ease-out}
+.winset .ws-choose button[aria-pressed=true]{transition:background .25s,border-color .25s,box-shadow .35s,transform var(--w-key-t,.3s) var(--w-key,ease)}
+/* pictures, colours and screens: lift a little under the pointer, press down, settle */
+.winset :is(.ws-thumb,.ws-swatch,.ws-screen){transition:transform var(--w-key-t,.3s) var(--w-key,ease),border-color .2s,box-shadow .25s}
+.winset .ws-thumb:hover{transform:translateY(-2px)}.winset .ws-swatch:hover{transform:scale(1.1)}
+.winset :is(.ws-thumb,.ws-swatch,.ws-screen):active{transform:scale(.94);transition-duration:.07s;transition-timing-function:ease-out}
+/* switches: the knob is moved by winset.js on a spring (own.js knob: it stretches, squashes, overshoots, settles), so the stylesheet
+   only puts it at rest; the track's colour follows it across */
+.winset .set input[role=switch]{transition:background-color .32s ease-out,box-shadow .32s;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+.winset .set input[role=switch]::after{transition:none;background:linear-gradient(#fff,#e3e7ef);box-shadow:0 1px 3px rgba(0,0,0,.45),0 0 0 .5px rgba(0,0,0,.08)}
+.winset .set input[role=switch]:checked{box-shadow:inset 0 1px 3px rgba(0,0,0,.25),0 0 14px -4px var(--blue)}
+/* sliders (own.js sliders): the thumb grows while held, the fill follows it a moment behind (--vf), a bubble says the value */
+.winset input[type=range]{-webkit-appearance:none;appearance:none;height:24px;margin:0;background:none;cursor:pointer;--f:var(--vf,var(--v,0%))}
+.winset input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--f),rgba(255,255,255,.16) var(--f))}
+.winset input[type=range][data-ticks]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--blue) var(--f),transparent var(--f)),repeating-linear-gradient(90deg,rgba(255,255,255,.32) 0 1px,transparent 1px calc(100% / var(--ticks,10))),rgba(255,255,255,.14)}
+.winset input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:linear-gradient(#fff,#dfe4ee);box-shadow:0 2px 6px rgba(0,0,0,.55);transition:transform var(--w-key-t,.3s) var(--w-key,ease),box-shadow .25s}
+.winset input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+.winset input[type=range].held::-webkit-slider-thumb{transform:scale(1.32);box-shadow:0 3px 10px rgba(0,0,0,.6),0 0 0 6px color-mix(in srgb,var(--blue) 26%,transparent)}
+.w-bubble{position:fixed;z-index:120;translate:-50% -100%;padding:3px 9px;border-radius:8px;background:rgba(14,18,28,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 18px -8px #000;color:#eef1f7;font:600 12px/1.4 'Segoe UI Variable Text','Segoe UI',sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .18s}
+.w-bubble.on{opacity:1}
+/* "Keep these display settings?": the ring that drains, the number in it, amber for the last five seconds */
+.ws-keep .dlg{transition:transform var(--w-pane-t,.3s) var(--w-pane,ease)}
+.ws-keep .ws-krow{display:flex;align-items:center;gap:16px;margin:6px 0 16px}
+.ws-keep .ws-krow p{margin:0}
+.ws-kring{position:relative;flex:none;width:56px;height:56px;display:grid;place-items:center;--kc:var(--blue,#5b9bff)}
+.ws-kring i{position:absolute;inset:0}.ws-kring svg{width:100%;height:100%;overflow:visible}
+.ws-kring .ws-k0{fill:none;stroke:rgba(255,255,255,.1);stroke-width:4}
+.ws-kring .ws-k1{fill:none;stroke:var(--kc);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--kc) 60%,transparent));transition:stroke .6s}
+.ws-kring .ws-kn{position:relative;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text,#eef1f7);transition:color .6s}
+.ws-keep.late .ws-kring{--kc:var(--amber,#f5b544)}.ws-keep.late .ws-kn{color:var(--amber,#f5b544)}
+body.still #winset{animation:none}
+body.still .winset *{transition:none!important;animation:none!important}
+body.still .ws-keep,body.still .ws-keep .dlg{transition:none!important}
+body.winset-open #toast{z-index:30} /* its notes show above the pages */
+/* Accounts */
+.winset .ws-who{display:flex;align-items:center;gap:18px;margin:6px 0 4px}
+.winset .ws-who b{display:block;font-size:calc(19px*var(--z,1));font-weight:600}.winset .ws-who small{display:block;color:var(--dim);font-size:calc(13.5px*var(--z,1));overflow-wrap:anywhere}
+.winset .ws-face{flex:none;width:84px;height:84px;border-radius:50%;background:#1c2230 center/cover;display:grid;place-items:center;font-size:34px;font-weight:600;color:var(--soft);border:1px solid var(--edge)}
+.winset .ws-drive b{display:block;font-size:calc(15px*var(--z,1));font-weight:600}
+.winset label.set:has(input:disabled){opacity:.55;cursor:default}
+/* ---- refinement pass 5: a choice's ring glides over to the one tapped (winset.js travel). It is its own element in the page, drawn only
+   while it moves: a ring of the blue with a soft inner light, the pick's own ring held back under it until it lands, then it fades as that
+   one takes over. Less motion (both classes) stills every movement here; colours still change */
+.winset .ws-main{position:relative}
+.winset .ws-travel{position:absolute;left:0;top:0;z-index:3;border-radius:11px;pointer-events:none;box-sizing:border-box;box-shadow:0 0 0 1.5px var(--blue),inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent),0 0 22px -6px var(--blue),inset 0 1px 0 rgba(255,255,255,.18);background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--blue) 12%,transparent),transparent 70%);transition:opacity .24s ease-out;will-change:transform}
+.winset .ws-travel.off{opacity:0}
+.winset .ws-choose.ws-going button[aria-pressed=true]{outline-color:transparent;border-color:var(--line)}
+.winset .ws-choose button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 18%,transparent)}
+.winset .ws-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+body.lessmotion .winset *{transition-property:color,background-color,border-color,opacity,outline-color!important;animation:none!important}
+body.lessmotion .winset .ws-travel{display:none}
+/* ---- clear glass (glassart.css, the same as Files' window), over the desktop and in a window of its own: clear glass with a slight dark
+   tint and crystal facets inside it (winset.js glassLayer), in every look. Nothing frosted and nothing white (the page you are on is a lit
+   pill of the accent, no longer a white one): the list of pages and the page itself sit on panes of twice the window's tint, buttons,
+   choices and fields are tinted pills, every edge is drawn twice (light inside, a dark hairline outside) and the words carry a tight dark
+   contour, so it reads over a white page as over a night sky */
+html body .winset.gx{--text:#fff;--soft:#f1f4f9;--dim:#dfe4ee;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.12);--raise:var(--gx-pill);--solid:transparent;background:var(--gx-win)!important;color:var(--text);color-scheme:dark}
+html body #winset.gx{border-color:transparent;box-shadow:var(--gx-rim),0 0 28px -10px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 45%,transparent),0 24px 70px -12px rgba(0,0,0,.5)}
+body.appwin .winset.gx{background:transparent!important} /* a window of its own: the page's own back carries the window's tint (appwin.css) */
+.winset.gx .ws-body{gap:12px;padding:0 14px 14px}
+.winset.gx .ws-nav{padding:8px;border-radius:20px;background:var(--gx-pane);box-shadow:var(--gx-rim)}
+.winset.gx .ws-main{padding:6px 24px 24px 20px;border-radius:20px;background:var(--gx-pane);box-shadow:var(--gx-rim)}
+.winset.gx .ws-glide{background:linear-gradient(180deg,color-mix(in srgb,var(--e3,var(--ga,#609cff)) 56%,var(--gx-pill)),color-mix(in srgb,var(--e3,var(--ga,#609cff)) 38%,var(--gx-pill)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 86%,#fff),inset 0 1px 0 rgba(255,255,255,.26),0 0 0 1px rgba(0,0,0,.44),0 0 18px -6px var(--e3,var(--ga,#609cff))}
+.winset.gx .ws-tab[aria-current=page] b{color:#fff}.winset.gx .ws-tab[aria-current=page] small{color:color-mix(in srgb,#fff 80%,var(--e3,var(--ga,#609cff)))}
+.winset.gx .ws-tab:hover:not([aria-current=page]){background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 1px rgba(0,0,0,.2)}
+.winset.gx :is(.btn:not(.main),.choose button,select,input[type=text],input[type=search],input[type=number],textarea){background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim);color:var(--text)}
+.winset.gx :is(.choose button[aria-pressed=true]){box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue,#609cff) 86%,#fff),0 0 0 1px rgba(0,0,0,.44),0 0 18px -6px var(--blue,#609cff)}
+.winset.gx :is(.ws-status,.ws-map,.ws-browse){background:rgba(12,16,26,min(.92,calc(.34*var(--glass-k,1))));box-shadow:var(--gx-rim);border-color:transparent}
+.winset.gx .set input[role=switch]:not(:checked){background-color:rgba(12,16,26,min(.92,calc(.7*var(--glass-k,1))));box-shadow:inset 0 0 0 1px rgba(255,255,255,.26),0 0 0 1px rgba(0,0,0,.3)}
+.winset.gx input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--blue) var(--f),rgba(12,16,26,min(.92,calc(.72*var(--glass-k,1)))) var(--f));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 0 1px rgba(0,0,0,.35)}
+.winset.gx :is(.btn.main,.ws-screen,.ws-swatch){text-shadow:none}
+body.appwin .winset.gx .ws-body{padding-top:8px}
+.winset.gx :is(.ws-nav,.ws-main){scrollbar-color:rgba(255,255,255,.34) transparent}
+/* the island's page (island-settings.js): its two text boxes */
+.winset .isl-in{box-sizing:border-box;width:230px;max-width:100%;height:32px;border:0;border-radius:8px;padding:0 10px;background:rgba(255,255,255,.07);color:inherit;font:inherit;font-size:12.5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);outline:none}
+.winset .isl-in:focus{box-shadow:inset 0 0 0 1.5px var(--accent,#609cff)}
+.winset .isl-set h4{margin:18px 0 6px}

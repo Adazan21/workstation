@@ -1,0 +1,38 @@
+/* ==== quickmore.js: Safely remove rows in quick settings, and Windows Update's restart reminder card (on AutoPlay's shelf, #ap3d).
+   The same glass as the panel (quick.css); small things move with weight: a press sinks, the hour chips drop in one after another and
+   settle, a drive that is safe to remove gets its tick with a little pop. Less motion (body.still): no movement at all. ==== */
+.qrow.qeject{gap:10px;margin-top:10px;padding:6px 8px 6px 0;border-radius:11px;position:relative;isolation:isolate}
+.qrow.qeject>.qcut{flex:1}
+.qrow.qeject>.qcut b{font-size:calc(13.5px*var(--z,1));font-weight:600}
+.qrow.qeject>.qcut small{font-size:calc(12px*var(--z,1));color:var(--dim)}
+.qrow.qeject.used>.qcut small{color:color-mix(in srgb,#ffb35c 78%,var(--text))}
+.qrow.qeject.safe>.qcut small{color:color-mix(in srgb,#7ee2a8 80%,var(--text))}
+.qrow.qeject .btn.qchip{flex:none}
+/* while Windows is asked: a slow light passing along the row (only then) */
+.qrow.qeject.busy::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--q3) 22%,transparent) 50%,transparent 80%) 0 0/250% 100%;animation:qejbusy 1.3s linear infinite}
+@keyframes qejbusy{from{background-position:120% 0}to{background-position:-120% 0}}
+.qrow.qeject .qok{width:22px;height:22px;-webkit-mask-size:22px 22px;mask-size:22px 22px;color:#7ee2a8;margin-right:6px;animation:qokpop .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes qokpop{0%{scale:.3;opacity:0}60%{opacity:1}}
+.qrow.qeject .qok{filter:drop-shadow(0 0 6px rgba(126,226,168,.55))}
+/* safe to remove: once, a green light washes along the row (quickmore.js react) */
+.qrow.qeject.wash::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 15%,rgba(126,226,168,.26) 48%,transparent 80%) 0 0/260% 100% no-repeat;animation:qejwash .9s cubic-bezier(.25,.6,.3,1) both}
+@keyframes qejwash{from{background-position:130% 0;opacity:1}to{background-position:-130% 0;opacity:.2}}
+/* night light is warm light: its tile glows amber when it is on, and its light floods amber from under the finger */
+.qtile:has(>.qt[data-k=night]){--q3:#ff9f45}
+.qtile.on:has(>.qt[data-k=night]) .qt .qi{color:#ffe3c2}
+
+/* the restart reminder: the AutoPlay card's glass, with three answers in a row and the hours to tap */
+#ap3d .ap.qupd .aphead .qi{color:color-mix(in srgb,var(--q3) 82%,#fff)}
+#ap3d .ap.qupd .btns.three{grid-template-columns:1.25fr 1fr 1fr}
+#ap3d .ap.qupd .btns.three .btn:first-child{grid-column:auto}
+#ap3d .ap.qupd .qhours{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+#ap3d .ap.qupd .qhours .btn{text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums;animation:qhrin .34s cubic-bezier(.34,1.4,.64,1) both;animation-delay:calc(var(--i,0) * 28ms)}
+@keyframes qhrin{from{opacity:0;translate:0 8px;scale:.94}}
+#ap3d .ap.qupd.busy{opacity:.75;pointer-events:none;transition:opacity .2s}
+/* every answer sinks a little under the finger and springs back */
+:is(#ap3d .ap.qupd,.qrow.qeject) .btn{transition:scale .32s cubic-bezier(.34,1.56,.64,1),background-color .15s,box-shadow .2s}
+:is(#ap3d .ap.qupd,.qrow.qeject) .btn:active:not(:disabled){scale:.955;transition-duration:.06s}
+
+:is(body.still:not(.awake3d),body.lessmotion) :is(.qrow.qeject.busy::before,.qrow.qeject.wash::after),:is(body.still:not(.awake3d),body.lessmotion) :is(.qrow.qeject .qok,#ap3d .ap.qupd .qhours .btn){animation:none!important}
+:is(body.still:not(.awake3d),body.lessmotion) :is(#ap3d .ap.qupd,.qrow.qeject) .btn{transition:none!important}
+@media (prefers-reduced-motion:reduce){.qrow.qeject.busy::before,.qrow.qeject.wash::after,.qrow.qeject .qok,#ap3d .ap.qupd .qhours .btn{animation:none}}

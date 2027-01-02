@@ -3,6 +3,7 @@
 import { steer } from '../shared/intent.js'
 import { world, YAW } from './world.js'
 import { facts } from '../shared/facts.js'
+import { all } from '../shared/use.js'
 const K = { clay: '#d2603a', ochre: '#e3a92f', moss: '#6f9455', cobalt: '#3f69d0', plum: '#8d5c88', stone: '#ece7dc', sand: '#d8cfbf', ink: '#2c313c', white: '#fbf8f0', green: '#35c98a', amber: '#ffb32e', red: '#e2493c', skin: '#e58a63' }
 const PAINT = [K.clay, K.cobalt, K.ochre, K.moss, K.plum, '#3e8f92', '#c9798b']
 const hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''), fade = (h, k) => hex(mix3(rgb(h), rgb('#a8a297'), k))
@@ -72,7 +73,7 @@ export default ctx => {
 
   // ---- labels
   const tags = {}, plotTags = [], pics = []
-  const NOTE = { pc: () => S.snap ? `CPU ${S.snap.cpu.pct}%  GPU ${S.snap.gpu?.pct ?? '–'}%` : '', chat: () => { const n = mine().filter(c => c.needs).length, w = mine().filter(c => c.busy).length + elsewhere().filter(s => s.status === 'busy').length; return n ? `${n} waiting for you` : w ? `${w} working` : 'all quiet' }, files: () => S.dir ? nameFor(S.dir.path) : '', runs: () => { const j = S.snap?.jobs.find(j => j.at); return j ? clock(j.at) : 'nothing due' }, apps: () => '', use: () => S.tok ? big(S.tok.today.out) + ' today' : '', studio: () => TELL.studio?.()?.[0] ?? '', skills: () => '' }
+  const NOTE = { pc: () => S.snap ? `CPU ${S.snap.cpu.pct}%  GPU ${S.snap.gpu?.pct ?? '–'}%` : '', chat: () => { const n = mine().filter(c => c.needs).length, w = mine().filter(c => c.busy).length + elsewhere().filter(s => s.status === 'busy').length; return n ? `${n} waiting for you` : w ? `${w} working` : 'all quiet' }, files: () => S.dir ? nameFor(S.dir.path) : '', runs: () => { const j = S.snap?.jobs.find(j => j.at); return j ? clock(j.at) : 'nothing due' }, apps: () => '', use: () => S.tok ? big(all(S.tok.today) + (S.flow?.n ?? 0)) + ' today' : '', studio: () => TELL.studio?.()?.[0] ?? '', skills: () => '' }
   let peek = null, leave = 0
   const showPeek = id => { clearTimeout(leave); if (peek === id || S.focus !== 'core' && S.focus === id) return; peek = id; arrange() }, hidePeek = () => { clearTimeout(leave); leave = setTimeout(() => { peek = null; arrange() }, 220) }
   for (const id of owned) { const t = tags[id] = el('button', { class: 'tag', onclick: () => { peek = null; focus(id) } }); labels.append(t);  }

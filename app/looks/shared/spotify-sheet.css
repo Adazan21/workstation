@@ -1,0 +1,88 @@
+/* The Spotify sheet, compact (spotify-sheet.js), as the island's Music tab shows it: the island's glass, its type and its springs */
+.ssheet{--g:#1ed760;--dim:rgba(235,238,245,.58);display:flex;flex-direction:column;gap:8px;font:400 12.5px/1.3 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#f4f5f8}
+.ssheet.apple{--g:#ff6d80}
+.ssheet [hidden]{display:none!important}
+.ssctl{display:flex;align-items:center;gap:6px;height:34px;flex:none}
+.ssb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#e6e9f0;font:600 12px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;transition:background .18s,color .18s,box-shadow .25s,scale .3s linear(0,.18,.5,.82,1.02,1.06,1.04,1.01,1,1)}
+.ssb svg{width:15px;height:15px;fill:currentColor;flex:none}
+.ssb:hover{background:rgba(255,255,255,.15);color:#fff}
+.ssb:active{scale:.92;transition-duration:.08s}
+.ssb:focus-visible,.ssheet .srow:focus-visible,.sstabs button:focus-visible,.ssgo:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.ssdev span{max-width:104px;overflow:hidden;text-overflow:ellipsis}
+.ssdev.on{background:rgba(255,255,255,.2);color:#fff}
+.ssdj{font-weight:800;letter-spacing:.04em}
+.ssdj.on{background:var(--g);color:#000;box-shadow:0 0 16px rgba(30,215,96,.45)}
+.ssic{width:30px;padding:0;justify-content:center;background:transparent}
+.sslike.on{color:var(--g)}
+.ssb.sspop{animation:ssbump .42s linear(0,.3,.75,1.08,1.12,1.04,1,1)}
+@keyframes ssbump{0%{scale:.8}60%{scale:1.14}100%{scale:1}}
+.ssvolw{display:flex;align-items:center;gap:2px;margin-left:auto;width:132px;flex:none}
+.ssheet input.ssvol{flex:1;min-width:0}
+.ssheet input.ssvol:disabled{opacity:.4;cursor:default}
+.sstabs{display:flex;align-items:center;gap:5px;height:30px;flex:none}
+.sstabs button{height:26px;border:0;border-radius:999px;padding:0 11px;background:rgba(255,255,255,.08);color:#e6e9f0;font:600 11.5px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;cursor:pointer;transition:background .2s,color .2s,scale .3s linear(0,.18,.5,.82,1.02,1.06,1.04,1.01,1,1)}
+.sstabs button:hover{background:rgba(255,255,255,.16)}
+.sstabs button:active{scale:.92;transition-duration:.08s}
+.sstabs button.on{background:var(--g);color:#000}
+.ssbrand{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font:600 11px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--dim)}
+.ssheet svg.mark{width:16px;height:16px;fill:#1ed760;flex:none}
+.sslist{position:relative;height:206px;flex:none;overflow-y:auto;overflow-x:hidden;margin:0 -8px;padding:0 8px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;-webkit-mask:linear-gradient(#000 calc(100% - 14px),transparent)}
+.ssfindbox{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:32px;margin-bottom:4px;padding:0 12px;border-radius:999px;background:rgba(40,42,50,.92);color:var(--dim)}
+.ssfindbox svg{width:15px;height:15px;fill:currentColor;flex:none}
+.ssfind{flex:1;min-width:0;border:0;outline:0;background:none;color:#fff;font:400 12.5px/1 "Segoe UI Variable Text","Segoe UI",sans-serif}
+.ssfind::placeholder{color:var(--dim)}
+.ssfind::-webkit-search-cancel-button{filter:invert(1);opacity:.6}
+.ssrows{display:flex;flex-direction:column;padding-bottom:10px}
+.ssheet .srow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:42px;padding:4px 8px;border:0;border-radius:9px;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit;transition:background .15s}
+.ssheet .srow:hover{background:rgba(255,255,255,.08)}
+.ssheet .srow:active{background:rgba(255,255,255,.13)}
+.ssheet .srow:disabled{opacity:.45;cursor:default}
+.ssheet .ri{width:34px;height:34px;border-radius:5px;object-fit:cover;background:#23262d;display:block}
+.ssheet .ri.round{border-radius:50%}
+.ssheet .ri.liked,.ssheet .ri.dvi{display:grid;place-items:center;background:linear-gradient(135deg,#450af5,#8e8ee5 60%,#c4efd9)}
+.ssheet .ri.dvi{background:rgba(255,255,255,.1)}
+.ssheet .ri.liked svg,.ssheet .ri.dvi svg{width:15px;height:15px;fill:#fff}
+.ssheet .srow.dv.on .rt b,.ssheet .srow.dv.on .ri.dvi svg{color:var(--g);fill:var(--g)}
+.ssheet .rt{display:flex;flex-direction:column;min-width:0}
+.ssheet .rt b{font:600 12.5px/1.25 "Segoe UI Variable Text","Segoe UI",sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ssheet .rt small{font:400 11px/1.3 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ssheet .rd{font:500 11px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}
+.ssheet .srow.snow .rt b{color:var(--g)}
+.ssheet svg.schev{width:16px;height:16px;fill:var(--dim);transform:rotate(180deg)}
+.ssheet .srow.canq .rd{position:relative;display:flex;align-items:center;justify-content:flex-end;min-width:34px;min-height:28px}
+.ssheet .rdur{transition:opacity .16s}
+.ssheet .qadd{position:absolute;right:-4px;top:50%;width:28px;height:28px;margin-top:-14px;display:grid;place-items:center;border-radius:50%;color:#dfe4ee;opacity:0;transform:scale(.8);transition:opacity .16s,transform .22s cubic-bezier(.2,.8,.2,1),background .16s,color .2s,filter .2s}
+.ssheet .qadd svg{grid-area:1/1;width:17px;height:17px;fill:currentColor;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+.ssheet .qadd .qok{opacity:0;transform:scale(.5)}
+.ssheet .srow.canq:hover .qadd,.ssheet .srow.canq:focus-visible .qadd,.ssheet .srow.qd .qadd,.ssheet .srow.qing .qadd{opacity:1;transform:none}
+.ssheet .qadd{pointer-events:none}.ssheet .srow.canq:hover .qadd,.ssheet .srow.canq:focus-within .qadd,.ssheet .srow.qd .qadd,.ssheet .srow.qing .qadd{pointer-events:auto} /* unseen, it takes no clicks: a tap there plays the row */
+.ssheet .srow.canq:hover .rdur,.ssheet .srow.canq:focus-visible .rdur,.ssheet .srow.qing .rdur,.ssheet .srow.qd .rdur{opacity:0}
+.ssheet .qadd:hover{color:#fff;background:rgba(255,255,255,.1)}
+.ssheet .srow.qing .qadd{opacity:.5;transform:scale(.92)}
+.ssheet .srow.qd .qadd{color:#1ed760;background:none;filter:drop-shadow(0 0 6px rgba(30,215,96,.75))}
+.ssheet .srow.qd .qadd svg:first-child{opacity:0;transform:scale(.5)}
+.ssheet .srow.qd .qadd .qok{opacity:1;transform:none}
+.ssheet .srow.ghost{cursor:default;pointer-events:none}
+.ssheet .srow.ghost i{width:34px;height:34px;border-radius:5px;background:rgba(255,255,255,.07)}
+.ssheet .srow.ghost b,.ssheet .srow.ghost small{display:block;height:9px;width:60%;margin:3px 0;border-radius:4px;background:rgba(255,255,255,.08)}
+.ssheet .srow.ghost small{width:38%}
+.ssheet .rh{font:700 10.5px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#99a0ae;margin:10px 8px 4px}
+.ssheet .rh:first-child{margin-top:4px}
+.ssheet .rn{font-size:12px;line-height:1.45;color:#a3aab8;padding:8px}
+.ssheet .rback{display:inline-flex;align-items:center;gap:4px;margin:2px 0 0;padding:4px 10px 4px 4px;border:0;border-radius:999px;background:none;color:#e6e9f0;font:600 12px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;cursor:pointer}
+.ssheet .rback:hover{background:rgba(255,255,255,.08)}
+.ssheet .rback svg{width:16px;height:16px;fill:currentColor}
+.ssheet .eqs{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.ssheet .eqs i{width:3px;height:100%;border-radius:1px;background:var(--g);transform-origin:bottom;transform:scaleY(.5)}
+#island[data-view=panel] .ssheet .eqs i{animation:sseq .9s ease-in-out infinite alternate}
+#island[data-view=panel] .ssheet .eqs i:nth-child(2){animation-delay:-.3s}#island[data-view=panel] .ssheet .eqs i:nth-child(3){animation-delay:-.6s}
+@keyframes sseq{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}
+.ssconn{display:flex;align-items:center;gap:14px;height:104px;flex:none;padding:0 16px;border-radius:16px;background:rgba(30,215,96,.08);box-shadow:inset 0 0 0 1px rgba(30,215,96,.18)}
+.ssconn svg.mark{width:30px;height:30px}
+.ssconn p{flex:1;margin:0;font-size:12px;line-height:1.45;color:#c8ced9}
+.ssgo{flex:none;height:32px;padding:0 16px;border:0;border-radius:999px;background:#1ed760;color:#000;font:700 12.5px/1 "Segoe UI Variable Text","Segoe UI",sans-serif;cursor:pointer;transition:scale .3s linear(0,.18,.5,.82,1.02,1.06,1.04,1.01,1,1),filter .2s}
+.ssgo:hover{filter:brightness(1.08)}.ssgo:active{scale:.94;transition-duration:.08s}
+.ssconn.nudge{animation:ssnudge .5s linear(0,.4,1,1.2,1.1,1,1)}
+@keyframes ssnudge{0%{scale:1}40%{scale:1.03;box-shadow:inset 0 0 0 2px #1ed760}100%{scale:1}}
+body.lessmotion .ssheet *,body.lessmotion .ssheet{animation:none!important;transition-duration:.01s!important}
+body.lessmotion #island[data-view=panel] .ssheet .eqs i{animation:none!important}

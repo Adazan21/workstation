@@ -1,8 +1,8 @@
 // The setup's connections, opened and closed (openfor.js): the real engine (temp data, stand-in Claude) and the real page in headless Edge, muted and
 // signed out, as in ear-page-test.mjs. Nothing real opens: the window's side is played here (its messages answered by hand), and the engine never
-// gets a sign-in to start (signin, spotify.login are held back). Each connection's opener has its close; Discord already signed in counts without
-// opening; what opened for a sign-in closes by itself once it worked, on the band's Close, on Esc (in the page or inside the window), and when the
-// setup moves on; Discord's own panel takes clicks under the setup.   node tests/connect-page-test.mjs  (needs Microsoft Edge)
+// gets a sign-in to start (signin, spotify.login are held back). Each connection's opener has its close; Discord is the person's own app, found and
+// ready with nothing opened; what opened for a sign-in closes by itself once it worked, on the band's Close, on Esc (in the page or inside the window),
+// and when the setup moves on; Spotify's own rail takes clicks under the setup.   node tests/connect-page-test.mjs  (needs Microsoft Edge)
 import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import readline from 'node:readline'; import { fileURLToPath } from 'node:url'
 if (typeof WebSocket === 'undefined') { const r = spawnSync(process.execPath, ['--experimental-websocket', ...process.argv.slice(1)], { stdio: 'inherit' }); process.exit(r.status ?? 1) }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(HERE, '..', 'app'), LOOKS = path.join(APP, 'looks')
@@ -45,50 +45,40 @@ try {
     const O = openers({ S, on, host: m => out.push(['host', m]), engine: m => out.push(['engine', m]), apply: () => out.push(['apply']) })
     const r = { kinds: Object.keys(KINDS), each: {} }
     for (const id in KINDS) { const k = KINDS[id]; out.length = 0; const h = O.openFor(id, { t: id === 'settings' ? 'Browser' : 'x' }, null); const opened = out.length + (id === 'settings' ? 1 : 0); out.length = 0; h.close('test'); r.each[id] = { open: typeof k.open === 'function', close: typeof k.close === 'function', done: typeof k.done === 'function', quiet: !!k.quiet, opened, closed: out.length + (id === 'settings' ? 1 : 0), live: O.live().length } }
-    const st = { id: 'connect-claude' }; O.apply(st, { action: { t: 'signin' } }); O.openFor('discord', {}); r.held = O.held(st); r.twoOpen = O.live().length; let why = ''; O.settle().then(w => { why = w }); out.length = 0; O.closeAll('step'); await new Promise(r => setTimeout(r, 0))
+    const st = { id: 'connect-claude' }; O.apply(st, { action: { t: 'signin' } }); O.openFor('spotify', {}); r.held = O.held(st); r.twoOpen = O.live().length; let why = ''; O.settle().then(w => { why = w }); out.length = 0; O.closeAll('step'); await new Promise(r => setTimeout(r, 0))
     r.afterStep = O.live().length; r.why = why; r.closes = out.map(([to, m]) => to + ':' + m.t + (m.on === false ? ':off' : '')).join(); out.length = 0
     O.apply(st, { action: { to: 'host', t: 'discord', on: true, then: true } }); r.thenOpensNothing = O.live().length === 0 && out.length === 1 && out[0][0] === 'apply'
-    out.length = 0; S.discord = { on: false, count: 0, signed: true }; const pk = await O.peek('discord'), h2 = O.openFor('discord', {}); r.silent = pk === true && h2.ok === true && O.live().length === 0 && out.length === 0
+    out.length = 0; const pk = await O.peek('discord'), h2 = O.openFor('discord', {}); r.noDiscord = !KINDS.discord && pk === null && h2 === null && O.live().length === 0 && out.length === 0
     return r })()`).catch(e => ({ err: String(e.message) }))
-  check('every connection has an opener, a close, a real success check and a word on how it is found silently', unit?.kinds?.length >= 4 && Object.values(unit.each).every(e => e.open && e.close && e.done && e.quiet), JSON.stringify(unit))
+  check('every connection has an opener, a close, a real success check and a word on how it is found silently', unit?.kinds?.length >= 3 && Object.values(unit.each).every(e => e.open && e.close && e.done && e.quiet), JSON.stringify(unit))
   check('opening each sends something, closing each sends something, and nothing is left open', unit?.each && Object.values(unit.each).every(e => e.opened > 0 && e.closed > 0 && e.live === 0), JSON.stringify(unit?.each))
-  check('a step\'s sign-in holds its own advance; a step change closes everything left open', unit?.held === true && unit?.twoOpen === 2 && unit?.afterStep === 0 && unit?.why === 'step' && /signin\.close/.test(unit?.closes) && /host:discord:off/.test(unit?.closes), JSON.stringify(unit))
+  check('a step\'s sign-in holds its own advance; a step change closes everything left open', unit?.held === true && unit?.twoOpen === 2 && unit?.afterStep === 0 && unit?.why === 'step' && /signin\.close/.test(unit?.closes) && /host:site:off/.test(unit?.closes), JSON.stringify(unit))
   check('a choice kept for after the setup opens nothing now', unit?.thenOpensNothing === true, JSON.stringify(unit))
-  check('Discord already signed in here: connected silently, nothing opened, nothing sent', unit?.silent === true, JSON.stringify(unit))
+  check('Discord is no connection to open any more (it is your own app): nothing opens, nothing is sent', unit?.noDiscord === true, JSON.stringify(unit))
   const covered = await js(`(async () => { const { SERVICES } = await import('/shared/connect.js'); const { KINDS } = await import('/shared/openfor.js'); return SERVICES.filter(s => s.act && !s.later).map(s => [s.id, Object.keys(KINDS).find(k => KINDS[k].match(s.act)) ?? null]) })()`).catch(e => [[String(e.message), null]])
-  check('each found app that opens something now has its opener (and so its close)', covered.length >= 3 && covered.every(([id, k]) => k === id), JSON.stringify(covered))
+  check('each found app that opens something now has its opener (and so its close)', covered.length >= 2 && covered.every(([id, k]) => k === id), JSON.stringify(covered))
   const script = JSON.parse(fs.readFileSync(path.join(LOOKS, 'setup/script.json'), 'utf8')), opensNow = []
-  for (const c of script.chapters) for (const s of c.steps) for (const ch of s.choices ?? []) { const x = ch.action; if (x && !x.then && (['signin', 'spotify.login'].includes(x.t) || (x.to === 'host' && x.t === 'discord') || x.to === 'settings')) opensNow.push([s.id, x]) }
+  for (const c of script.chapters) for (const s of c.steps) for (const ch of s.choices ?? []) { const x = ch.action; if (x && !x.then && (['signin', 'spotify.login'].includes(x.t) || x.to === 'settings')) opensNow.push([s.id, x]) }
   const routedNow = await js(`(async () => { const { KINDS } = await import('/shared/openfor.js'); return ${JSON.stringify(opensNow)}.every(([, x]) => Object.values(KINDS).some(k => k.match(x))) })()`)
   check('every script step that opens a window now goes through an opener', routedNow === true, JSON.stringify(opensNow))
 
   /* ---- the real setup: skip along to the Connecting chapter */
   await js(`document.querySelector('#setup .su-go')?.click()`); await nap(800)
-  const pane0 = await js(`document.querySelector('#discordpane')?.inert === true`)
-  check('under the setup, the desktop (Discord\'s panel too) is held inert: why its × did nothing', pane0 === true)
+  check('the old web Discord panel is gone from the page', await js(`!document.querySelector('#discordpane')`))
   let scene = false; for (let i = 0; i < 140 && !scene; i++) { await js(`document.querySelector('#setup .su-nav .su-ghost:nth-child(2)')?.click()`); await nap(180); scene = await js(`!!document.querySelector('#setup .su-found .su-app')`) }
   check('the Connecting chapter opens on the apps found', scene)
-  const peeked = await until(`1`, 400) && hostSaid.some(m => m.t === 'discord' && m.peek === true); check('Discord is asked about silently first (made out of sight), nothing opened', peeked && !saidHost(m => m.t === 'discord' && m.on === true), JSON.stringify(hostSaid.filter(m => m.t === 'discord')))
-  await toPage({ t: 'discord', on: false, count: 0, signed: false }); await nap(300)
   const tile = name => `[...document.querySelectorAll('#setup .su-app')].find(b => b.querySelector('.su-name')?.textContent === '${name}')`
+  check('Discord (your own app) is found and counts at once, with nothing opened and nothing asked of the window', await until(`${tile('Discord')}?.classList.contains('won') ? 1 : 0`, 8000) && !saidHost(m => m.t === 'discord'), JSON.stringify(hostSaid.filter(m => m.t === 'discord')))
+  check('and it says so: ready, opens your Discord app', await js(`/Ready, opens your Discord app/.test(${tile('Discord')}?.textContent ?? '')`))
 
-  /* Discord, not signed in: it opens, its panel takes clicks, the band has Close; Esc closes it and nothing else */
-  let h0 = hostSaid.length; await js(`${tile('Discord')}?.click()`); await until(`${tile('Discord')}?.classList.contains('wait') && !document.querySelector('#setup .su-shut')?.hidden ? 1 : 0`, 8000)
-  check('Connect Discord opens its panel, with Esc handed to the setup', saidHost(m => m.t === 'discord' && m.on === true, h0) && saidHost(m => m.t === 'discord' && m.esc === true, h0), JSON.stringify(hostSaid.slice(h0)))
-  check('while it shows: its own panel takes clicks again', await js(`document.querySelector('#discordpane')?.inert === false`))
-  check('while it shows: the band says Close Discord', await js(`(b => !!b && !b.hidden && /Close Discord/.test(b.textContent))(document.querySelector('#setup .su-shut'))`), await js(`document.querySelector('#setup .su-shut')?.outerHTML`))
-  await toPage({ t: 'discord', on: true, count: 0, signed: false }); await nap(200); h0 = hostSaid.length
+  /* Spotify, closed with Esc pressed in the page: it closes, and the setup stays */
+  let h0 = hostSaid.length; await js(`${tile('Spotify')}?.click()`); await until(`!document.querySelector('#setup .su-shut')?.hidden ? 1 : 0`, 8000)
+  await toPage({ t: 'site', on: true, full: false, url: 'https://accounts.spotify.com/authorize', title: 'Spotify' }); await nap(200); h0 = hostSaid.length
+  check('while it shows: the band says Close Spotify', await js(`(b => !!b && !b.hidden && /Close Spotify/.test(b.textContent))(document.querySelector('#setup .su-shut'))`), await js(`document.querySelector('#setup .su-shut')?.outerHTML`))
   await js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await nap(400)
-  check('Esc closes it (and does not start leaving the setup)', saidHost(m => m.t === 'discord' && m.on === false, h0) && saidHost(m => m.t === 'discord' && m.esc === false, h0) && await js(`!!document.querySelector('#setup') && !document.querySelector('#setup .su-out.sure')`), JSON.stringify(hostSaid.slice(h0)))
-  check('closed: the band\'s Close goes, the panel is inert again, and Connect is back', await js(`document.querySelector('#setup .su-shut').hidden && document.querySelector('#discordpane').inert === true && !${tile('Discord')}.classList.contains('wait')`))
-  await toPage({ t: 'discord', on: false, count: 0, signed: false })
-
-  /* again, and this time the sign-in works: it closes by itself and counts */
-  h0 = hostSaid.length; await js(`${tile('Discord')}?.click()`); await until(`!document.querySelector('#setup .su-shut')?.hidden ? 1 : 0`, 8000)
-  await toPage({ t: 'discord', on: true, count: 0, signed: false }); await nap(300); const still = !saidHost(m => m.t === 'discord' && m.on === false, h0)
-  check('the sign-in page (count 0, not signed in) is not counted as connected', still && !(await js(`${tile('Discord')}.classList.contains('won')`)))
-  await toPage({ t: 'discord', on: true, count: 0, signed: true }); const won = await until(`${tile('Discord')}?.classList.contains('won') ? 1 : 0`, 8000)
-  check('signed in: Discord closes by itself, and it counts', !!won && saidHost(m => m.t === 'discord' && m.on === false, h0) && await js(`document.querySelector('#setup .su-shut').hidden`), JSON.stringify(hostSaid.slice(h0)))
+  check('Esc closes it (and does not start leaving the setup)', saidHost(m => m.t === 'site' && m.on === false, h0) && await js(`!!document.querySelector('#setup') && !document.querySelector('#setup .su-out.sure')`), JSON.stringify(hostSaid.slice(h0)))
+  check('closed: the band\'s Close goes, and Connect is back', await js(`document.querySelector('#setup .su-shut').hidden && !${tile('Spotify')}.classList.contains('wait')`))
+  await toPage({ t: 'site', on: false }); await nap(300)
 
   /* Spotify: its page opens beside; Esc pressed inside it (the window tells) closes it */
   h0 = hostSaid.length; const e0 = held.length; await js(`${tile('Spotify')}?.click()`); await until(`!document.querySelector('#setup .su-shut')?.hidden ? 1 : 0`, 8000)

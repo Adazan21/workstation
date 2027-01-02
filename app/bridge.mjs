@@ -1,4 +1,4 @@
-// Lets Claude or Codex, when leading, call the other AIs. Speaks MCP on its own input and output, and passes each request to the desktop's
+// Lets Claude, Codex or Grok, when leading, call the other AIs. Speaks MCP on its own input and output, and passes each request to the desktop's
 // engine through a private named pipe. The file named on the command line holds the pipe's name and a secret for this one conversation.
 import net from 'node:net'
 import fs from 'node:fs'

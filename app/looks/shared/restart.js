@@ -17,7 +17,7 @@ export function restarter(S) {
     const ok = await sure({ title: 'Restart Workstation', text: `Still working: ${names}. Restarting now stops what ${b.length === 1 ? 'it is' : 'they are'} doing this moment; the conversations stay and you can carry on after.`, ok: 'Restart anyway', no: 'Wait for them' })
     if (ok) go(); else if (ok === false) waitFor()
   }
-  on('restart.ask', ask)
+  on('restart.ask', () => { if (S.nobar) return; ask() }) /* with the bar in its own window, the bar's page asks (in front of apps), never both */
   window.__restart = ask
   return { ask }
 }

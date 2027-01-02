@@ -3,16 +3,17 @@
 // is built again by her cubes, flies into orbit round her ring with a snap and a chime, a segment of the meter fills, and the part it unlocks comes in.
 // Nothing here types a password, and Later is always there. What opens for a sign-in opens through openfor.js: an account already here counts without
 // opening anything, and what opened closes by itself once it worked (and on Close, Esc, or the setup moving on).
-import { KINDS, discordSignedIn } from './openfor.js'
+import { KINDS } from './openfor.js'
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x
 const LAUNCH = [['epic', 'Epic Games', /^Epic Games/i, 'Epic'], ['battle', 'Battle.net', /^Battle\.net/i, 'Battle.net'], ['riot', 'Riot Games', /^Riot (Client|Games)/i, 'Riot'], ['xbox', 'Xbox', /^Xbox$/i, 'Xbox'], ['gog', 'GOG Galaxy', /^GOG Galaxy/i, 'GOG'], ['ea', 'EA app', /^EA( app)?$/i, 'EA'], ['ubisoft', 'Ubisoft Connect', /^Ubisoft Connect/i, 'Ubisoft']]
 /// what she can connect: how she finds it, whether it is connected now, the one click (as a setup action), and what it unlocks on the desktop
 export const SERVICES = [
   { id: 'claude', name: 'Claude', app: /^Claude$/i, found: () => true, done: x => KINDS.claude.done(x.S), act: { t: 'signin' }, page: true, unlock: { hi: '#ask' } },
-  { id: 'spotify', name: 'Spotify', app: /^Spotify/i, found: x => !!x.app || !!window.__pill?.state?.on, done: x => KINDS.spotify.done(x.S), act: { t: 'spotify.login' }, page: true, unlock: { g: 'pill' } },
+  { id: 'spotify', name: 'Spotify', app: /^Spotify/i, found: x => !!x.app || !!window.__pill?.state?.on && window.__pill.state.app !== 'apple', done: x => KINDS.spotify.done(x.S), act: { t: 'spotify.login' }, page: true, unlock: { g: 'pill' } },
+  { id: 'applemusic', name: 'Apple Music', app: /^Apple Music/i, found: x => !!x.app, done: x => !!x.app, unlock: { g: 'pill' }, note: () => 'Ready, no sign-in needed' },
   { id: 'steam', name: 'Steam', app: /^Steam$/i, found: x => !!x.app || x.acc() > 0, done: x => x.acc() > 0, act: { to: 'look', t: 'games', then: true }, later: true, unlock: { hi: '#shelf3d #play' }, note: x => x.acc() ? `${x.acc()} account${x.acc() > 1 ? 's' : ''}, ready` : '' },
   ...LAUNCH.map(([id, name, app, from]) => ({ id, name, app, found: x => !!x.app || x.games(from) > 0, done: x => x.games(from) > 0, unlock: { hi: '#shelf3d #play' }, note: x => x.games(from) ? `${x.games(from)} game${x.games(from) > 1 ? 's' : ''} found` : 'Sign in in its own app' })),
-  { id: 'discord', name: 'Discord', app: /^Discord$/i, found: x => !!x.app, done: x => discordSignedIn(x.S) /* signed in, not just open: the sign-in page says count 0 too */, act: { to: 'host', t: 'discord', on: true }, page: true, unlock: { hi: '#shelf3d #chat2' } },
+  { id: 'discord', name: 'Discord', app: /^Discord$/i, found: x => !!x.app, done: x => !!x.app /* your own Discord app: it signs itself in, and its key on the bar brings it up (Discord.cs) */, unlock: { hi: '#shelf3d #chat2' }, note: () => 'Ready, opens your Discord app' },
   { id: 'brave', name: 'Brave', app: /^Brave/i, found: x => !!x.app, done: x => x.S.prefs?.browser !== false, pref: ['browser', true], unlock: { g: 'webs' } },
   { id: 'rgb', name: 'PC lights', app: /^OpenRGB/i, found: x => !!x.app || x.rgb === true, done: x => x.rgb === true && x.S.prefs?.rgbSync !== false, pref: ['rgbSync', true] },
 ]
@@ -73,7 +74,7 @@ export function connectScene(ctx) {
     h?.settled.then(why => { if (why === 'done') return check(); if (open && !it.won && why !== 'step' && why !== 'setup') failed(it, why !== 'timeout') }) /* closed without signing in: Connect again */
   }
   function check() { if (!open) return; for (const it of items) if (!it.won) { const x = ctxFor(it.svc); if (it.svc.done(x)) won(it) } }
-  for (const t of ['snap', 'games', 'discord', 'engine', 'prefs']) on(t, () => setTimeout(check, 60))
+  for (const t of ['snap', 'games', 'engine', 'prefs']) on(t, () => setTimeout(check, 60))
   on('spotify.linked', m => { if (!open) return; const it = items.find(i => i.svc.id === 'spotify'); if (!it) return; if (m.ok) { S.spotifyLinked = true; won(it) } else failed(it) })
   on('rgb.state', m => { rgbOk = !!m.ok; if (open) check() })
   function close() { open = false; run(false); clearTimeout(closing); box?.remove(); box = null; orbit = []; items = []; waiting = null }

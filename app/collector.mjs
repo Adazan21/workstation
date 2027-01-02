@@ -12,7 +12,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ONCE = process.argv.includes('--once')
 const ROOT = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
 const PROJECTS = path.join(ROOT, 'projects')
+const GROK = process.env.GROK_HOME || path.join(os.homedir(), '.grok')
+const GROK_SESSIONS = path.join(GROK, 'agent-host', 'sessions')
+const CODEX = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
+const CODEX_SESSIONS = path.join(CODEX, 'sessions')
 const DATA = process.env.CLAUDE_PLUGIN_DATA || path.join(os.tmpdir(), 'mission-control')
+const LOCAL_USAGE = path.join(DATA, 'local-usage.jsonl')
 const HOME = path.resolve(DATA, '..').toLowerCase() // the desktop's own short questions run here; they are not conversations of yours
 const CACHE = path.join(DATA, 'scan-v1.json')
 const DAY = 86400e3
@@ -112,6 +117,91 @@ async function readFile(file, folder) {
   } finally { fs.closeSync(fd) }
   return true
 }
+let grokKeys = [], codexKeys = [], localKeys = []
+const grokUse = (row, model) => { const inn = row.inputTokens ?? 0, cached = row.cachedReadTokens ?? 0; return { model: row.primaryModelId || model || 'grok-4.7', usage: { input_tokens: Math.max(0, inn - cached), cache_read_input_tokens: cached, cache_creation_input_tokens: row.cacheCreationTokens ?? 0, output_tokens: row.outputTokens ?? 0 } } }
+function takeGrok(file, session) {
+  delete scan.tok.ctx[session] /* an earlier count put a whole turn here as the memory size */
+  const st = stat(file); if (!st) return false
+  let rec = scan.files[file]
+  if (rec && rec.at === st.size && rec.mtime === st.mtimeMs) { grokKeys.push(session); return false }
+  const j = readJson(file); if (!j) return false
+  scan.files[file] = { at: st.size, mtime: st.mtimeMs }
+  grokKeys.push(session)
+  let changed = false, inn = 0, cached = 0, kept = 0, out = 0
+  for (const turn of j.turns ?? []) {
+    inn += turn.inputTokens ?? 0; cached += turn.cachedReadTokens ?? 0; kept += turn.cacheCreationTokens ?? 0; out += turn.outputTokens ?? 0
+    if (tok.take({ timestamp: turn.endedAt, noCtx: true, message: { id: turn.turnId ?? session + ':turn' + turn.turnNumber, ...grokUse(turn, j.session?.primaryModelId) } }, session)) changed = true /* noCtx: a turn adds up every model call in it, so it says nothing about how full the memory is */
+  }
+  const s = j.session ?? {}, live = 'live:' + session, dIn = (s.inputTokens ?? 0) - inn, dCache = (s.cachedReadTokens ?? 0) - cached, dKept = (s.cacheCreationTokens ?? 0) - kept, dOut = (s.outputTokens ?? 0) - out
+  if (dIn > 0 || dCache > 0 || dKept > 0 || dOut > 0) { if (tok.take({ timestamp: j.updatedAt || new Date().toISOString(), noCtx: true, message: { id: live, ...grokUse({ inputTokens: Math.max(0, dIn), cachedReadTokens: Math.max(0, dCache), cacheCreationTokens: Math.max(0, dKept), outputTokens: Math.max(0, dOut), primaryModelId: s.primaryModelId }, s.primaryModelId) } }, session)) changed = true }
+  else if (tok.drop(live)) changed = true
+  return changed
+}
+function scanGrok() {
+  grokKeys = []
+  let changed = false
+  for (const id of ls(GROK_SESSIONS)) if (takeGrok(path.join(GROK_SESSIONS, id, 'usage.json'), id)) changed = true
+  return changed
+}
+function takeCodex(file) {
+  const st = stat(file); if (!st) return false
+  let rec = scan.files[file]
+  if (!rec || st.size < rec.at || !rec.dd) rec = scan.files[file] = { at: 0, dd: 1 } /* dd: read with repeats left out. A record read before that is read once more from the start, and the repeats it counted are taken out */
+  if (!rec.session) rec.at = 0
+  if (rec.at === st.size) { if (rec.session) codexKeys.push(rec.session); return false }
+  const fd = fs.openSync(file, 'r'); let carry = Buffer.alloc(0), pos = rec.at, changed = false
+  try {
+    while (pos < st.size) {
+      const chunk = Buffer.allocUnsafe(Math.min(8 << 20, st.size - pos)); const n = fs.readSync(fd, chunk, 0, chunk.length, pos); if (!n) break
+      pos += n
+      const b = carry.length ? Buffer.concat([carry, chunk.subarray(0, n)]) : chunk.subarray(0, n)
+      let a = 0, i; while ((i = b.indexOf(10, a)) >= 0) {
+        const line = b.subarray(a, i); a = i + 1
+        if (line.length < 20) continue
+        let j; try { j = JSON.parse(line) } catch { continue }
+        if (j.type === 'session_meta' && j.payload?.session_id) rec.session = j.payload.session_id
+        if (j.payload?.model) rec.model = j.payload.model
+        const info = j.payload?.type === 'token_count' ? j.payload.info : null, u = info?.last_token_usage, session = rec.session
+        if (!u || !session) continue
+        const id = session + ':' + (j.ordinal ?? j.timestamp), T = info.total_token_usage, sum = T ? [T.input_tokens, T.cached_input_tokens, T.output_tokens, T.total_tokens].join() : null
+        if (sum && sum === rec.sum) { if (tok.drop(id)) changed = true; continue } /* Codex now and then writes the same count twice: the running total has not moved, so nothing new was used */
+        if (sum) rec.sum = sum
+        const cached = u.cached_input_tokens ?? 0, model = rec.model || 'codex'
+        if (tok.take({ timestamp: j.timestamp, message: { id, model: /^(gpt|codex)/i.test(model) ? model : 'codex-' + model, usage: { input_tokens: Math.max(0, (u.input_tokens ?? 0) - cached), cache_read_input_tokens: cached, cache_creation_input_tokens: u.cache_write_input_tokens ?? 0, output_tokens: u.output_tokens ?? 0 } } }, session)) changed = true
+      }
+      carry = b.subarray(a)
+    }
+    rec.at = pos - carry.length
+  } finally { fs.closeSync(fd) }
+  if (rec.session) codexKeys.push(rec.session)
+  return changed
+}
+function scanCodex() {
+  codexKeys = []
+  let changed = false
+  const walk = dir => { for (const name of ls(dir)) { const p = path.join(dir, name), st = stat(p); if (!st) continue; if (st.isDirectory()) walk(p); else if (/^rollout-.*\.jsonl$/.test(name) && takeCodex(p)) changed = true } }
+  if (fs.existsSync(CODEX_SESSIONS)) walk(CODEX_SESSIONS)
+  return changed
+}
+function scanLocal() {
+  localKeys = []
+  const st = stat(LOCAL_USAGE); if (!st) return false
+  let rec = scan.files[LOCAL_USAGE]
+  if (!rec || st.size < rec.at) rec = scan.files[LOCAL_USAGE] = { at: 0, ids: [] }
+  rec.ids ??= []
+  if (rec.at === st.size && rec.ids.length) { localKeys = [...new Set(rec.ids)]; return false }
+  if (rec.at === st.size) rec.at = 0
+  localKeys = [...new Set(rec.ids)]
+  if (rec.at === st.size) return false
+  let b; try { b = fs.readFileSync(LOCAL_USAGE).subarray(rec.at) } catch { return false } /* bytes, as the size is */
+  const end = b.lastIndexOf(10) + 1; if (!end) return false; rec.at += end /* a line still being written waits for its end */
+  let changed = false
+  for (const line of b.subarray(0, end).toString('utf8').split('\n')) { if (!line) continue; let j; try { j = JSON.parse(line) } catch { continue } if (!j.id || !j.at) continue
+    if (!rec.ids.includes(j.id)) rec.ids.push(j.id)
+    if (tok.take({ timestamp: new Date(j.at).toISOString(), message: { id: j.id + ':' + j.at + (j.k ? ':' + j.k : ''), model: 'local-' + (j.model || 'model'), usage: { input_tokens: j.in ?? 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: j.out ?? 0 } } }, j.id)) changed = true }
+  localKeys = [...new Set(rec.ids)]
+  return changed
+}
 async function scanAll() {
   let changed = false
   for (const folder of ls(PROJECTS)) {
@@ -121,6 +211,7 @@ async function scanAll() {
       else for (const s of ls(path.join(dir, f, 'subagents'))) if (s.endsWith('.jsonl')) changed = (await readFile(path.join(dir, f, 'subagents', s), f)) || changed
     }
   }
+  const others = [scanGrok(), scanCodex(), scanLocal()].some(Boolean); if (others) counted = true; changed ||= others
   if (changed) unsaved = true; tok.fold(); keep(scanning); scanning = false; tellTokens()
 }
 // The place reached is written down once a minute; after a crash the last minute is simply read again.
@@ -132,7 +223,7 @@ async function readDue() { dueAt = null; if (reading || scanning) return void (d
 const noticed = f => { if (!f || !f.endsWith('.jsonl') || due.size > 200) return; due.add(f); dueAt ??= setTimeout(readDue, awake ? 350 : 3000) }
 let toldAt = 0
 let mine = {} // the desktop's own chats that are answering now: session -> when this answer began (engine.mjs, tellMine)
-function tellTokens(force) { if (ONCE || scanning || !force && !counted) return; counted = false; toldAt = Date.now(); const rows = sessions().rows, n = new Set([...rows.map(r => r.key), ...slow.projects.slice(0, 16).map(p => p.key), ...Object.keys(mine)]); process.stdout.write(JSON.stringify(tok.tell([...n], Date.now(), { ...Object.fromEntries(rows.filter(r => r.status === 'busy').map(r => [r.key, r.since - 6e4])), ...mine })) + '\n') }
+function tellTokens(force) { if (ONCE || scanning || !force && !counted) return; counted = false; toldAt = Date.now(); const rows = sessions().rows, n = new Set([...rows.map(r => r.key), ...slow.projects.slice(0, 16).map(p => p.key), ...grokKeys, ...codexKeys, ...localKeys, ...Object.keys(mine)]); process.stdout.write(JSON.stringify(tok.tell([...n], Date.now(), { ...Object.fromEntries(rows.filter(r => r.status === 'busy').map(r => [r.key, r.since - 6e4])), ...mine })) + '\n') }
 
 // ---------- Claude Code state ----------
 const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
@@ -214,7 +305,7 @@ function snapshot() {
   const { rows, ids } = sessions(), now = Date.now(), byId = {}; for (const f in scan.files) if (scan.files[f].model) byId[path.basename(f, '.jsonl')] = scan.files[f].model; for (const r of rows) r.model = byId[r.key]
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - 6 + i); return { day: dayKey(d), out: 0, all: 0 } })
   const byDay = Object.fromEntries(days.map(d => [d.day, d])), todayBy = {}, slotsBy = {}, slot0 = Math.floor(now / 6e5) - 96, mid = new Date(now).setHours(0, 0, 0, 0)
-  for (const id in scan.tok.msgs) { const [min, f, , a, b, c, out] = scan.tok.msgs[id], t = min * 6e4, at = Math.floor(min / 10); if (at > slot0) { const s = slotsBy[f] ??= {}; s[at] = (s[at] || 0) + out } const d = byDay[keyOf(min)]; if (d) { d.out += out; d.all += a + b + c + out } if (t >= mid) todayBy[f] = (todayBy[f] || 0) + out }
+  for (const id in scan.tok.msgs) { const [min, f, , a, b, c, out] = scan.tok.msgs[id], t = min * 6e4, at = Math.floor(min / 10), n = a + b + c + out; if (at > slot0) { const s = slotsBy[f] ??= {}; s[at] = (s[at] || 0) + n } const d = byDay[keyOf(min)]; if (d) { d.out += out; d.all += n } if (t >= mid) todayBy[f] = (todayBy[f] || 0) + n }
   const jobs = []
   for (const f in scan.files) {
     const s = ids.get(path.basename(f, '.jsonl')); if (!s || !scan.files[f].crons) continue
@@ -239,6 +330,11 @@ const wake = () => { for (const n of [...naps]) if (n.long) { clearTimeout(n.t);
 // Windows says when anything under the projects folder changes, so nothing is re-read while nothing happens. A full look every two minutes covers a missed notice.
 let touched = true, watched = false, fullAt = 0, slowAt = 0
 try { const w = fs.watch(PROJECTS, { recursive: true }, (_, f) => { touched = slowTouched = true; noticed(f) }); watched = true; w.on('error', () => { watched = false }) } catch {}
+const soon = fn => { let t = null; return () => { t ??= setTimeout(() => { t = null; if (fn()) { unsaved = true; counted = true; tellTokens() } }, awake ? 350 : 3000) } }
+const grokSoon = soon(() => scanGrok()), codexSoon = soon(() => scanCodex()), localSoon = soon(() => scanLocal())
+try { fs.watch(GROK_SESSIONS, { recursive: true }, (_, f) => { if (!f || /usage\.json$/i.test(f)) { touched = true; grokSoon() } }) } catch {}
+try { fs.watch(CODEX_SESSIONS, { recursive: true }, (_, f) => { if (!f || /\.jsonl$/i.test(f)) { touched = true; codexSoon() } }) } catch {}
+try { fs.watch(DATA, (_, f) => { if (!f || /local-usage\.jsonl$/i.test(f)) localSoon() }) } catch {}
 var slowTouched = true
 const scanIf = async () => { if (watched && !touched && Date.now() - fullAt < 120e3) return; touched = false; fullAt = Date.now(); const first = scanning; await scanAll(); if (first) slowTouched = true }
 const slowIf = async () => { if (watched && !slowTouched && Date.now() - slowAt < 30e3) return; slowTouched = false; slowAt = Date.now(); await pollSlow() }
@@ -246,7 +342,7 @@ process.stdout.on('error', () => process.exit(0))
 const sensing = startSensors().catch(() => {})
 if (ONCE) {
   await Promise.all([sensing, scanAll(), pollBackground(), pollAuth(), pollDisks(), pollCoreTemp(), new Promise(r => setTimeout(r, 4000))]); await pollSlow()
-  console.log(JSON.stringify(snapshot())); if (process.argv.includes('--tokens')) console.log(JSON.stringify(tok.tell(sessions().rows.map(r => r.key)))); process.exit(0)
+  console.log(JSON.stringify(snapshot())); if (process.argv.includes('--tokens')) console.log(JSON.stringify(tok.tell([...sessions().rows.map(r => r.key), ...grokKeys, ...codexKeys, ...localKeys]))); process.exit(0)
 }
 loop(scanIf, 45e3, 90e3); loop(() => { keep(); if (Date.now() - toldAt > 60e3) tellTokens(true) }, 15e3, 60e3); loop(slowIf, 6e3, 30e3)
 // These two start the whole Claude program each time, so they run rarely; the engine asks again right after a sign-in or a new agent.

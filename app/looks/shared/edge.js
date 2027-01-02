@@ -9,6 +9,7 @@ export function edge({ S, el, out }) {
   const hide = () => { drop(); b.classList.remove('near'); trail.length = 0 }
   const go = () => { hide(); if (S.focus !== 'core') out() }
   const slam = x => { if (trail.length < 2) return false; const far = trail.reduce((a, p) => p[1] > a[1] ? p : a), run = far[1] - x, last = trail.at(-1); return run > Math.max(SLAM.min, innerWidth * SLAM.part) && Math.abs(far[2] - last[2]) < run }
+  b.querySelector('.r').addEventListener('transitionend', e => { if (e.propertyName === 'stroke-dashoffset' && b.classList.contains('hold') && held) go() }) /* its ring full: back, even if the page's timers are slowed (a covered page) */
   b.onclick = go; b.onpointerenter = e => { if (!open() || e.buttons || held) return; b.classList.add('hold'); held = setTimeout(go, HOLD) }; b.onpointerleave = drop
   addEventListener('pointermove', e => {
     if (!open()) return hide()

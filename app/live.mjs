@@ -76,7 +76,10 @@ const like = (a, b) => { const x = a.replace(/ /g, ''), y = b.replace(/ /g, '');
 
 export function live({ fire, think, now = Date.now, awakeFor = 9000 }) {
   let apps = [], games = [], places = [], shapes = [], awake = 0, u = null, asked = 0, busy = () => false
-  const begin = () => ({ at: 0, on: now() < awake, called: false, seen: '', times: 0, typed: null, held: null, did: [], lost: false, spoke: false, anchor: '' })
+  /* voice typing (Win+H, typing.js): every word is typed as it is said, with no wake word, until "stop typing" or it is switched off; gap:
+     something was typed already, so the next sentence starts with a space */
+  let dict = false, gap = false
+  const begin = () => dict ? { at: 0, on: true, called: true, seen: '', times: 0, typed: 0, held: null, did: [], lost: false, spoke: false, anchor: '', dict: true } : ({ at: 0, on: now() < awake, called: false, seen: '', times: 0, typed: null, held: null, did: [], lost: false, spoke: false, anchor: '' })
   const set = o => { if (o.apps) apps = o.apps.map((a, i) => ({ ...a, i, say: plain(a.name) })).filter(a => a.say.length > 1); if (o.games) games = o.games.map((a, i) => ({ ...a, i, say: plain(a.name) })).filter(a => a.say.length > 1); places = o.places ?? places; shapes = (o.shapes ?? shapes).map(s => s.toLowerCase()); busy = o.busy ?? busy }
   // the best program for some spoken words, or null
   function app(words, apps_ = apps) {
@@ -101,6 +104,8 @@ export function live({ fire, think, now = Date.now, awakeFor = 9000 }) {
     if (w[0] === 'play' && left > 1 && games.length && !/^(music|video|song|next)$/.test(w[1])) { let hit = null; for (let n = 1; n <= 6 && 1 + n <= left; n++) { const a = app(w.slice(1, 1 + n), games); if (a && (!hit || a.score > hit.score)) hit = { ...a, n } } if (hit) return { do: 'play:' + hit.id, n: 1 + hit.n, slow: true }; if (left < 4) return 'wait' }
     if (best) return best
     if (w[0] === 'type') return { do: 'type', n: 1, rest: true }
+    // "find the pdf I downloaded last week", "search my files for taxes": Files' own search, which reads the sentence (FilesSearch.cs)
+    if ((w[0] === 'find' || w[0] === 'search' && w[1] === 'my') && left > 1 && /^(my|the|a|an|that|those|file|files|folder|folders|document|documents|photo|photos|picture|pictures|pdf|pdfs|video|videos|song|songs|screenshot|screenshots)$/.test(w[1] ?? '')) return { do: 'files', n: 1, rest: true }
     const s = w[0] === 'search' ? 1 : w[0] === 'google' ? 1 : w[0] === 'look' && w[1] === 'up' ? 2 : 0; if (s) { const yt = w[1] === 'youtube'; return { do: yt ? 'findyt' : 'find', n: s + yt, rest: true } }
     if (/^(ask|tell)$/.test(w[0]) && /^(claude|cloud|clod|claud)$/.test(w[1] ?? '')) return { do: 'ask', n: 2 + (w[2] === 'to'), rest: true }
     if (begun || (open || go || shut) && left <= (go || 1) + 1 || left === 1 && [...STARTERS].some(x => x.startsWith(w[0]))) return 'wait'
@@ -160,11 +165,15 @@ export function live({ fire, think, now = Date.now, awakeFor = 9000 }) {
   // dictation: a word is typed once the next one, or a pause, shows it is complete
   function typing(raw, pause, end) {
     const w = raw.slice(u.at); let upto = pause || end ? w.length : w.length - 1; const tail = w.map(clean), stop = tail.findIndex((x, i) => x === 'press' && tail[i + 1] === 'enter' || x === 'stop' && tail[i + 1] === 'typing'); if (stop >= 0) { let s = stop; while (s && JOIN.has(tail[s - 1])) s--; upto = Math.min(upto, s) } else if (!pause && !end) while (upto && /^(press|stop|and|then)$/.test(tail[upto - 1])) upto--
-    for (; u.typed < upto; u.typed++) { u.spoke = true; fire('type:' + (u.typed ? ' ' : '') + w[u.typed]); awake = now() + awakeFor }
+    for (; u.typed < upto; u.typed++) { u.spoke = true; fire('type:' + (u.typed || u.dict && gap ? ' ' : '') + w[u.typed]); if (u.dict) gap = true; awake = now() + awakeFor }
+    if (stop >= 0 && tail[stop + 1] && u.dict) { /* voice typing goes on after a new line, and ends on "stop typing" (nothing after it is acted on) */
+      if (tail[stop] === 'press') { fire('keys:enter'); gap = false; u.at += stop + 2; u.typed = 0; return typing(raw, pause, end) }
+      dict = false; gap = false; u.typed = null; u.lost = true; fire('dictate:off'); return
+    }
     if (stop >= 0 && tail[stop + 1]) { if (tail[stop] === 'press') fire('keys:enter'); u.at += stop + 2; u.typed = null; if (!end) return step(raw.join(' '), pause, end) }
   }
   return {
-    set, app: s => app(s.toLowerCase().split(' ')), awake: () => now() < awake, wake: ms => { awake = Math.max(awake, now() + ms) }, asleep: () => { awake = 0; u = null }, // also forgets half a sentence
+    set, app: s => app(s.toLowerCase().split(' ')), awake: () => now() < awake, dictate: on => { dict = !!on; gap = false; u = null }, dictating: () => dict, wake: ms => { awake = Math.max(awake, now() + ms) }, asleep: () => { awake = 0; u = null }, // also forgets half a sentence
     words(m) { step(m.text, !!m.pause, false) },
     end(m) { if (u && m.was && m.was !== m.text) { if (u.typed != null) m = { ...m, text: m.was } /* typing as you speak: what is typed stays as it was */; else u.at = realign(m.was, m.text, u.at) } step(m.text, true, true); const only = u && u.called && !u.spoke && u.typed == null && !u.did.some(d => d !== 'wake:') && u.at >= read(m.text).raw.length; if (only) fire('hello:'); u = null; return only },
   }

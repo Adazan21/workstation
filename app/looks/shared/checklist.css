@@ -41,5 +41,11 @@
 @keyframes crewbloom{0%{opacity:1}100%{opacity:.45}}
 body.still .plan .hrow,body.still .plan .hline::after,body.still .plan .hglow,body.still .plan .hsub li i{animation:none!important}
 @media (prefers-reduced-motion:reduce){.plan .hrow,.plan .hline::after,.plan .hglow,.plan .hsub li i{animation:none!important}}
+/* this turn's steps sit under the plan, the list the chat used to show one row at a time */
+.plan .planbody{max-height:42vh;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.plan .planbody>ol.steps{padding-top:2px;border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+.plan .planbody>ol.steps li{font-size:calc(13px*var(--z,1))}
+.plan .planbody>ol.steps li.bad{color:color-mix(in srgb,var(--red) 55%,var(--soft))} /* a step that failed: a warm light, not a tick */
+.plan .planbody>ol.steps li.earlier{color:var(--dim);font-style:italic;list-style:none}
 /* helpers as items of the main list */
 .plan .hitem .hwho{color:var(--blue,#5b9bff);font-weight:600}.plan .hitem em{font-style:normal;color:var(--soft);font-size:.92em}.plan .hitem em.bg{opacity:.75}.plan .hitem.x{opacity:.6}.plan .hitem .hsub{margin:4px 0 2px 14px;padding:0;list-style:none;font-size:.94em}.plan .hitem .hsub li{color:var(--soft)}.plan .hitem .hsub li.done{opacity:.6;text-decoration:line-through}.plan .hitem .hsub li.on{color:var(--text)}

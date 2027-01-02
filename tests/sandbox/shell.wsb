@@ -1,0 +1,8 @@
+<Configuration>
+  <MappedFolders>
+    <MappedFolder><HostFolder>D:\Workstation-shell\sandbox\kit</HostFolder><SandboxFolder>C:\ws\kit</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>D:\Workstation-shell\sandbox\results</HostFolder><SandboxFolder>C:\ws\results</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+  </MappedFolders>
+  <Networking>Disable</Networking>
+  <LogonCommand><Command>powershell -NoProfile -ExecutionPolicy Bypass -File C:\ws\kit\run.ps1</Command></LogonCommand>
+</Configuration>

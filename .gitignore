@@ -23,3 +23,8 @@ app/*.new.exe
 __pycache__/
 # Workstation Engine has its own repository (engine\.git)
 /engine/
+/sandbox/
+app/WorkstationShell.exe
+/shots/
+app/WorkstationNotes.exe
+/data-tests/

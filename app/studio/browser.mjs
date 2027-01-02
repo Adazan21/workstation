@@ -154,5 +154,5 @@ export function browser({ say, data, wait = 20e3, decide = 125e3, now = Date.now
   return { tools: TOOLS, has: n => NAMES.has(n), call, act, places }
 }
 
-/* the door lists and routes several panels' tools as one (engine.mjs): Discord's and the browser's */
+/* the door lists and routes several panels' tools as one (engine.mjs): the browser's, and any panel's added beside it */
 export const panels = (...xs) => ({ tools: xs.flatMap(x => x.tools), has: n => xs.some(x => x.has(n)), call: (n, q) => xs.find(x => x.has(n)).call(n, q), act: Object.assign({}, ...xs.map(x => x.act)) })

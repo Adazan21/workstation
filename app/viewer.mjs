@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 export const KINDS = { video: /\.(mp4|m4v|webm|mov|ogv)$/i, audio: /\.(mp3|wav|ogg|oga|m4a|flac|aac|opus)$/i, image: /\.(png|jpe?g|gif|webp|bmp|ico|avif|svg)$/i, pdf: /\.pdf$/i, text: /\.(txt|md|markdown|log|csv|tsv|json|jsonl|ya?ml|toml|ini|cfg|conf|xml|html?|css|s?js|mjs|cjs|ts|tsx|jsx|py|cs|c|h|cpp|hpp|java|go|rs|rb|php|sh|ps1|bat|cmd|sql|lua)$/i }
-const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', aac: 'audio/aac', opus: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif', svg: 'image/svg+xml', pdf: 'application/pdf' }
+const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', aac: 'audio/aac', opus: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif', svg: 'image/svg+xml', pdf: 'application/pdf', jfif: 'image/jpeg', weba: 'audio/webm', mkv: 'video/x-matroska' }
 export const kindOf = p => Object.keys(KINDS).find(k => KINDS[k].test(p)) ?? 'other'
 /// full Windows paths in a reply that point at real files, newest mention last
 export const pathsIn = text => [...new Set([...String(text).matchAll(/(?<![\w/\\])([A-Za-z]:\\(?:[^\\\n\r`'"<>|*?]+\\)*[^\\\n\r`'"<>|*?]+\.[A-Za-z0-9]{1,6})/g)].map(m => m[1].replace(/[).,;:\]]+$/, '')))].filter(p => { try { return fs.statSync(p).isFile() } catch { return false } })
@@ -20,7 +20,10 @@ export function viewer(o) {
     o.say({ t: 'view', chat, path: p, name: path.basename(p), kind: kindOf(p), size: st.size, url: `http://127.0.0.1:${port}/${key}/${encodeURIComponent(path.basename(p))}` }); return true }
   /// A picture a screen shows by itself, such as a game's own logo: its private address, opened nowhere. Pictures only; null until the address is up.
   function serve(p) { if (!port || !KINDS.image.test(p)) return null; let key = picKey.get(p); if (!key) { try { if (!fs.statSync(p).isFile()) return null } catch { return null } key = crypto.randomBytes(16).toString('hex'); picKey.set(p, key); pics.set(key, p); if (pics.size > 5000) { const [k, v] = pics.entries().next().value; pics.delete(k); picKey.delete(v) } } return `http://127.0.0.1:${port}/${key}/${encodeURIComponent(path.basename(p))}` }
-  return { show, serve, close: () => server.close() }
+  /// A picture, song or video for Workstation's own Photos, Music and Videos (ownapps.mjs): its private address, opened nowhere; null if it isn't one.
+  const MEDIA = /\.(png|jpe?g|jfif|gif|webp|bmp|ico|avif|svg|mp3|m4a|aac|wav|ogg|oga|opus|flac|weba|mp4|m4v|webm|mov|mkv|ogv)$/i
+  function link(p) { if (!port || !MEDIA.test(p)) return null; let key = picKey.get(p); if (!key) { try { if (!fs.statSync(p).isFile()) return null } catch { return null } key = crypto.randomBytes(16).toString('hex'); picKey.set(p, key); pics.set(key, p); if (pics.size > 5000) { const [k, v] = pics.entries().next().value; pics.delete(k); picKey.delete(v) } } return `http://127.0.0.1:${port}/${key}/${encodeURIComponent(path.basename(p))}` }
+  return { show, serve, link, close: () => server.close() }
 }
 
 /// finds files by name in the person's usual folders, fast: the newest best match first. A budget in milliseconds keeps it quick.

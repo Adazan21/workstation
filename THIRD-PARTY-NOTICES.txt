@@ -28,6 +28,10 @@ Workstation Engine (tools\engine; built from Godot Engine 4.8 source, see engine
   Godot Engine: MIT. Copyright (c) 2014-present Godot Engine contributors; (c) 2007-2014 Juan Linietsky, Ariel Manzur.
   https://godotengine.org. Its bundled third-party code is listed in its own COPYRIGHT.txt and in the About box.
 
+Unicode emoji data (app\looks\shared\emoji-data.js: the emoji picker's list, names and search words)
+  Made from Unicode's emoji-test.txt and CLDR's English annotations. Copyright (c) 1991-2026 Unicode, Inc.
+  Licence: Unicode License V3. https://www.unicode.org/license.txt
+
 Node.js (runs the engine; installed separately)
   Licence: MIT. https://nodejs.org
 

@@ -4,12 +4,9 @@
 // is left, whether it worked, failed or was skipped. setup.js makes one (openers) and routes its choices through apply; connect.js asks it too.
 const fr = q => (q && document.querySelector(q)) || null
 const shutSettings = () => { const s = fr('#settings'); if (s && !s.hidden) s.querySelector('.btn')?.click() }
-/* Discord's last word on its sign-in: {t:'discord', signed} (Discord.cs, read from the address only). An older window never says it: then an unread
-   count, or a channel's name in the panel's header, is as good a sign. A window that has just gone says nothing either way: what it said before stands (kept on S) */
-export const discordSignedIn = S => { const d = S.discord, p = S.discordPane; if (typeof d?.signed === 'boolean') S.discordSigned = d.signed; if (typeof S.discordSigned === 'boolean') return S.discordSigned
-  return !!(d?.count > 0 || (p?.on && p.title && !/log ?in|sign ?in|register|verify|qr/i.test(p.title))) }
 /// each connection: whether it is connected now (only a real result), how it opens and closes, the page-drawn frame round what opens (made clickable
 /// while it shows: the setup makes the rest of the desktop inert), how to find out silently, and the host's word that Esc was pressed inside it
+/// (Discord is not one: it is the person's own Discord app now, which signs itself in. There is nothing to connect here.)
 export const KINDS = {
   claude: { name: 'Claude', done: S => S.snap?.signedIn === true, match: x => (x.to ?? 'engine') === 'engine' && x.t === 'signin',
     open: o => o.engine({ t: 'signin' }), close: o => { o.engine({ t: 'signin.close' }); o.host({ t: 'front' }) } /* the console window goes, and the desktop comes to the front */,
@@ -20,12 +17,6 @@ export const KINDS = {
     close: o => { o.host({ t: 'site', on: false }); o.host({ t: 'site', esc: false, tell: true }); [...document.querySelectorAll('.dlg-wrap .dlg')].filter(d => /Spotify/.test(d.getAttribute('aria-label') ?? '')).forEach(d => d.querySelector('.btn:not(.main)')?.click()) } /* and its key question, if it asked */,
     gone: m => m.t === 'site' && m.on === false, shown: m => m.t === 'site' && m.on === true, esc: 'site.esc',
     quiet: 'the engine keeps its link (the player says linked), with no window' },
-  discord: { name: 'Discord', frame: '#discordpane', done: discordSignedIn, match: x => x.to === 'host' && x.t === 'discord' && x.on === true,
-    open: o => { o.host({ t: 'discord', esc: true, tell: true }); o.host({ t: 'discord', on: true }) },
-    close: o => { o.host({ t: 'discord', on: false }); o.host({ t: 'discord', esc: false, tell: true }) },
-    gone: m => m.t === 'discord' && m.on === false, shown: m => m.t === 'discord' && m.on === true, esc: 'discord.esc',
-    peek: o => o.host({ t: 'discord', peek: true, tell: true }) /* made out of sight, asked, let go (Discord.cs Peek) */, peeked: S => typeof S.discord?.signed === 'boolean' || typeof S.discordSigned === 'boolean',
-    quiet: 'Discord is loaded out of sight in its own profile and its address says channel page or sign-in' },
   settings: { name: 'Settings', frame: '#settings', done: () => false, match: x => x.to === 'settings', open: (o, x) => o.S.showSettings?.(x.t), close: () => shutSettings(),
     gone: () => false, quiet: 'nothing to find: it is a part of the desktop' },
 }
@@ -46,7 +37,7 @@ export function openers({ S, host, engine, on, apply, focus, changed }) {
   function check(m) {
     for (const h of list()) { const k = KINDS[h.id]; if (k.done(S)) { wins.add(h.id); h.close('done'); continue } if (m && k.shown?.(m)) h.seen = true; else if (m && h.seen && k.gone(m)) h.close('user') /* put away by its own × */ }
   }
-  for (const t of ['snap', 'discord', 'discord.dock', 'site', 'media', 'spotify.linked', 'signin.state']) on(t, m => setTimeout(() => check(m), 0)) /* after the desktop's own listeners have kept what it said */
+  for (const t of ['snap', 'site', 'media', 'spotify.linked', 'signin.state']) on(t, m => setTimeout(() => check(m), 0)) /* after the desktop's own listeners have kept what it said */
   on('spotify.linked', m => { const h = live.get('spotify'); if (!h) return; if (m.ok) { S.spotifyLinked = true; wins.add('spotify'); h.close('done') } else setTimeout(() => h.close('failed'), 1400) }) /* its page says why first */
   for (const id in KINDS) if (KINDS[id].esc) on(KINDS[id].esc, () => live.get(id)?.close('esc')) /* Esc pressed inside it (the window forwards it while the setup shows) */
   /** silently: whether it is connected, without opening anything. Resolves true or false, or null when it cannot be told this way */

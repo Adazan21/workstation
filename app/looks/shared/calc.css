@@ -1,0 +1,131 @@
+/* ==== The Calculator (calc.js): what is inside its window. It fills whatever it is put in: the desktop's floating glass window (.twin,
+   whose colours it takes: --text --soft --dim --edge and the accent --q3) or a small window of its own, where it brings the same dark
+   glass itself. Keys are soft glass tiles; operators carry a little of the accent light, = is filled with it. ==== */
+.calc{--c-text:var(--text,#eef1f7);--c-soft:var(--soft,#b6bdcc);--c-dim:var(--dim,#939cb0);--c-edge:var(--edge,#3a4358);--c-acc:var(--q3,var(--e3,#609cff));
+  position:relative;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;padding:6px 12px 12px;
+  color:var(--c-text);color-scheme:dark;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;font-size:calc(14px*var(--z,1));line-height:1.3;user-select:none;-webkit-user-select:none;overflow:hidden}
+.calc *{box-sizing:border-box}
+/* outside the floating window (its own small window): its own dark glass */
+.calc:not(.twin .calc){background:radial-gradient(120% 80% at 50% 0%,rgba(40,52,80,.35),transparent 70%),rgba(6,8,12,.94)}
+.calc button{font:inherit;color:inherit;margin:0}
+.calc :is(button,[tabindex]):focus-visible{outline:2px solid color-mix(in srgb,var(--c-acc) 80%,#fff);outline-offset:1px}
+
+/* ---- the top row: Standard / Scientific / Programmer, and degrees or radians (scientific) or "64-bit" (programmer) */
+.calc .ctop{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+.calc .cmodes{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);min-width:0}
+.calc .cmode{border:0;background:none;text-align:center;color:var(--c-soft);font-size:calc(12.5px*var(--z,1));padding:4px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:background .12s,color .12s}
+.calc .cmode:hover{background:rgba(255,255,255,.07);color:var(--c-text)}
+.calc .cmode[aria-checked=true]{background:color-mix(in srgb,var(--c-acc) 30%,rgba(255,255,255,.06));color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-acc) 60%,transparent)}
+.calc .cangle{margin-left:auto;flex:none;border:0;border-radius:8px;padding:4px 10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--c-text);font-size:calc(12px*var(--z,1));font-weight:650;letter-spacing:.06em;cursor:pointer}
+.calc .cangle:hover{background:rgba(255,255,255,.12)}
+.calc .cbits{margin-left:auto;flex:none;font-size:calc(11.5px*var(--z,1));color:var(--c-dim);letter-spacing:.04em}
+.calc [hidden]{display:none!important}
+/* narrow: the three kinds share the row evenly */
+.calc:is([data-lay=narrow],[data-mode=standard]) .cmodes{flex:1}.calc:is([data-lay=narrow],[data-mode=standard]) .cmode{flex:1 1 0;min-width:0;padding:4px 4px;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- the display: the sum so far, small and soft; the answer big beneath it */
+.calc .cdisp{flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:4px 4px 0;text-align:right;min-width:0}
+.calc .cexpr{min-height:calc(19px*var(--z,1));max-height:calc(38px*var(--z,1));overflow-y:auto;scrollbar-width:none;color:var(--c-soft);font-size:calc(14px*var(--z,1));line-height:calc(19px*var(--z,1));overflow-wrap:anywhere;word-break:break-word;font-variant-numeric:tabular-nums}
+.calc .cexpr::-webkit-scrollbar{display:none}
+.calc .cexpr.note{color:#ffd29a}
+.calc .cbig{min-height:calc(56px*var(--z,1));display:flex;align-items:flex-end;justify-content:flex-end;white-space:nowrap;overflow:hidden;min-width:0}
+.calc .cbigt{display:inline-block;flex:none;white-space:nowrap;font-size:calc(46px*var(--z,1));font-weight:600;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--c-text)}
+.calc .cbig.live .cbigt{color:color-mix(in srgb,var(--c-text) 78%,var(--c-acc))}
+.calc .cbig.err .cbigt{font-size:calc(26px*var(--z,1));font-weight:550;color:#ffc0b8;white-space:normal}
+.calc .cbig.wrap{white-space:normal}
+.calc .cbig.wrap .cbigt{display:block;flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;line-height:1.12;text-align:right;max-width:100%;text-wrap:balance}
+/* programmer mode: the same number in all four bases, the one you type in picked out */
+.calc .cbases{display:grid;gap:1px;margin-top:4px;text-align:left}
+.calc .cbase{display:grid;grid-template-columns:calc(40px*var(--z,1)) 1fr;align-items:baseline;gap:6px;width:100%;border:0;background:none;border-radius:7px;padding:3px 8px;color:var(--c-soft);cursor:pointer;text-align:left}
+.calc .cbase:hover{background:rgba(255,255,255,.05)}
+.calc .cbase b{font-size:calc(11px*var(--z,1));font-weight:650;letter-spacing:.07em;color:var(--c-dim)}
+.calc .cbase .cbv{min-width:0;font-family:'Cascadia Mono',Consolas,ui-monospace,monospace;font-size:calc(12.5px*var(--z,1));line-height:1.35;overflow-wrap:anywhere}
+.calc .cbase[aria-checked=true]{background:rgba(255,255,255,.07);color:var(--c-text);box-shadow:inset 3px 0 0 var(--c-acc)}
+.calc .cbase[aria-checked=true] b{color:var(--c-text)}
+
+/* ---- memory: quiet words in a row */
+.calc .cmem{flex:none;display:flex;gap:4px}
+.calc .cm{flex:1;min-width:0;height:calc(28px*var(--z,1));border:0;border-radius:8px;background:none;color:var(--c-soft);font-size:calc(12.5px*var(--z,1));font-weight:600;cursor:pointer;text-align:center;transition:background .12s,color .12s}
+.calc .cm:hover:not(:disabled){background:rgba(255,255,255,.08);color:var(--c-text)}
+.calc .cm:disabled{opacity:.38;cursor:default}
+
+/* ---- the keys: rows share the height there is, columns the width */
+.calc .cpad{flex:1;min-height:0;display:grid;gap:4px;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(var(--rows,6),minmax(0,1fr))}
+.calc .ck{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;gap:1px;padding:0 2px;border:0;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:var(--c-text);
+  font-size:calc(15px*var(--z,1));line-height:1;white-space:nowrap;overflow:hidden;cursor:pointer;transition:background .12s,box-shadow .12s,transform .08s}
+.calc .ckl{display:inline;white-space:nowrap}
+.calc .ck sup{font-size:.68em;line-height:0;position:relative;top:-.05em;margin-left:1px;vertical-align:super}
+.calc .ck svg{width:calc(20px*var(--z,1));height:calc(20px*var(--z,1));fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.calc .ck.num,.calc .ck.hex{background:rgba(255,255,255,.1);font-size:calc(19px*var(--z,1));font-weight:600}
+.calc .ck.hex{font-size:calc(17px*var(--z,1))}
+.calc .ck.fn{color:#dfe4ee}
+.calc .ck.op{background:color-mix(in srgb,var(--c-acc) 18%,rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-acc) 38%,transparent);font-size:calc(21px*var(--z,1))}
+.calc .ck.eq{background:color-mix(in srgb,var(--c-acc) 82%,#fff 6%);box-shadow:none;color:#04070d;font-size:calc(22px*var(--z,1));font-weight:700}
+.calc .ck.tog{color:var(--c-soft);font-weight:600}
+.calc .ck.tog[aria-pressed=true]{background:color-mix(in srgb,var(--c-acc) 34%,rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-acc) 70%,transparent);color:#fff}
+.calc .ck:hover:not(:disabled){background:rgba(255,255,255,.15)}
+.calc .ck.op:hover:not(:disabled){background:color-mix(in srgb,var(--c-acc) 30%,rgba(255,255,255,.07))}
+.calc .ck.eq:hover:not(:disabled){background:color-mix(in srgb,var(--c-acc) 90%,#fff 14%)}
+/* weight (refinement pass 3): a key sinks and squashes under the finger, quickly, and comes back up on a spring with a small
+   overshoot (--w-key: motion.js's spring as an easing, set by own.js); a soft light blooms where the finger pressed (--lx, --ly) and
+   fades as it is let go. A key pressed on the keyboard does the same (.hit), its light from the middle */
+.calc .ck,.calc .cm,.calc .cmode{position:relative;transition:background .12s,box-shadow .12s,color .12s,transform var(--w-key-t,.3s) var(--w-key,cubic-bezier(.2,.9,.25,1.18))}
+.calc .ck::after,.calc .cm::after,.calc .cmode::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(70px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.26),transparent 70%);transition:opacity .5s}
+.calc .ck.eq::after{background:radial-gradient(80px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.5),transparent 70%)}
+.calc :is(.ck,.cm,.cmode):active:not(:disabled)::after,.calc .ck.hit::after{opacity:1;transition-duration:.04s}
+.calc .ck{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.25)}
+.calc .ck:active:not(:disabled),.calc .ck.hit{transform:translateY(1px) scale(.955,.91);background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 2px 4px rgba(0,0,0,.25);transition-duration:.06s;transition-timing-function:ease-out}
+.calc .ck.eq:active:not(:disabled),.calc .ck.eq.hit{background:color-mix(in srgb,var(--c-acc) 70%,#fff 30%)}
+.calc :is(.cm,.cmode):active:not(:disabled){transform:scale(.93);transition-duration:.06s;transition-timing-function:ease-out}
+/* the big number: a digit typed rolls up from just below (calc.js), so it is drawn as its own piece */
+.calc .croll{display:inline-block}
+.calc .ck:disabled{opacity:.3;cursor:default}
+/* the narrow scientific pad has eight rows: a touch smaller writing */
+.calc[data-mode=scientific][data-lay=narrow] .ck{font-size:calc(14px*var(--z,1))}
+.calc[data-mode=scientific][data-lay=narrow] .ck.num{font-size:calc(17px*var(--z,1))}
+.calc[data-mode=scientific][data-lay=narrow] .cbigt{font-size:calc(40px*var(--z,1))}
+.calc[data-mode=programmer] .cbigt{font-size:calc(38px*var(--z,1))}
+.calc[data-mode=programmer][data-lay=narrow] .cbase .cbv{font-size:calc(11px*var(--z,1))}
+.calc[data-mode=programmer] .cbig{min-height:calc(48px*var(--z,1))}
+
+/* ---- history: over the keys, newest first; pick one to bring its answer back */
+.calc .chist{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;flex-direction:column;min-height:0;border-radius:12px;background:#0c0f16;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 12px 30px rgba(0,0,0,.5);overflow:hidden}
+.calc .chhead{flex:none;display:flex;align-items:baseline;gap:8px;padding:10px 14px 6px}
+.calc .chhead b{font-size:calc(14px*var(--z,1));font-weight:650}
+.calc .chcount{font-size:calc(12px*var(--z,1));color:var(--c-dim)}
+.calc .chlist{flex:1;min-height:0;overflow-y:auto;padding:2px 6px 6px;scrollbar-width:thin;scrollbar-color:var(--c-edge) transparent}
+.calc .chi{display:block;width:100%;text-align:right;border:0;background:none;border-radius:9px;padding:7px 10px;cursor:pointer}
+.calc .chi:hover{background:rgba(255,255,255,.07)}
+.calc .che{display:block;color:var(--c-soft);font-size:calc(12.5px*var(--z,1));line-height:1.35;overflow-wrap:anywhere;word-break:break-word}
+.calc .chr{display:block;margin-top:2px;font-size:calc(19px*var(--z,1));font-weight:600;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--c-text)}
+.calc .chempty{margin:14px 10px;color:var(--c-dim);font-size:calc(13px*var(--z,1));line-height:1.45;text-align:left}
+.calc .chfoot{flex:none;display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid rgba(255,255,255,.08)}
+.calc .chclear{border:0;border-radius:8px;padding:6px 12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:calc(12.5px*var(--z,1));cursor:pointer}
+.calc .chclear:hover:not(:disabled){background:rgba(255,255,255,.13)}
+.calc .chclear:disabled{opacity:.4;cursor:default}
+
+/* ---- its two title-bar buttons (they sit in the window's header, outside .calc): copy the answer, history */
+.calchb{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:none;color:var(--soft,#b6bdcc);cursor:pointer;transition:background .12s,color .12s}
+.calchb:hover:not(:disabled){background:rgba(255,255,255,.09);color:var(--text,#eef1f7)}
+.calchb:disabled{opacity:.4;cursor:default}
+.calchb:focus-visible{outline:2px solid color-mix(in srgb,var(--q3,#609cff) 80%,#fff);outline-offset:1px}
+.calchb[aria-pressed=true]{background:color-mix(in srgb,var(--q3,#609cff) 28%,rgba(255,255,255,.05));color:#fff}
+.calchb.done{color:#7ff0c0}
+.calchb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Less motion: nothing slides, fades or springs */
+body.still .calc,body.still .calc *,body.still .calchb{transition:none!important;animation:none!important}
+body.still .calc .ck:active,body.still .calc .ck.hit{transform:none}
+/* ---- clear glass (appwin.css, glassart.css): in its window on Windows 11, a prism grid inside clear glass; the keys are tinted pills (the
+   numbers a little deeper, the operators in the accent), the history a pane, every edge drawn twice, nothing white */
+body.glass.app-art .calc :is(.cmodes,.cangle,.chclear){background:var(--gx-pill);box-shadow:var(--gx-rim)}
+body.glass.app-art .calc .ck{background:rgba(12,16,26,min(.92,calc(.62*var(--glass-k,1))));box-shadow:var(--gx-rim)}
+body.glass.app-art .calc :is(.ck.num,.ck.hex){background:rgba(12,16,26,min(.92,calc(.78*var(--glass-k,1))))}
+body.glass.app-art .calc .cdisp{padding:6px 10px 4px;border-radius:16px;background:var(--gx-pane);box-shadow:var(--gx-rim)} /* the answer on a pane, so it reads over a page of words */
+body.glass.app-art .calc .ck.op{background:color-mix(in srgb,var(--c-acc) 30%,rgba(12,16,26,min(.92,calc(.62*var(--glass-k,1)))))}
+body.glass.app-art .calc .ck.tog[aria-pressed=true]{background:color-mix(in srgb,var(--c-acc) 42%,rgba(12,16,26,min(.92,calc(.6*var(--glass-k,1)))))}
+body.glass.app-art .calc .ck:hover:not(:disabled){background:color-mix(in srgb,rgba(12,16,26,min(.92,calc(.7*var(--glass-k,1)))),#fff 14%)}
+body.glass.app-art .calc .ck.op:hover:not(:disabled){background:color-mix(in srgb,var(--c-acc) 44%,rgba(12,16,26,min(.92,calc(.6*var(--glass-k,1)))))}
+body.glass.app-art .calc .ck.eq{text-shadow:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.3),0 0 18px -6px var(--c-acc)}
+body.glass.app-art .calc .chist{background:rgba(12,16,26,min(.92,calc(.86*var(--glass-k,1))));box-shadow:var(--gx-rim),0 18px 40px -12px rgba(0,0,0,.6)}
+body.glass.app-art .calc .cbase[aria-checked=true]{background:var(--gx-pill);box-shadow:var(--gx-rim)}

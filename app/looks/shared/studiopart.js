@@ -60,7 +60,7 @@ export function studioPart(o) {
     return true
   }
   /* asked when the section opens (at most once a minute): the edit open in Video, and from its file where the studio folder is */
-  const wake = () => { if (S.screen || Date.now() - st.asked < 6e4) return; st.asked = Date.now(); engine({ t: 'studio.video.hello' }); if (st.root) list(st.root) }
+  const wake = () => { if (S.screen || S.barwin || Date.now() - st.asked < 6e4) return; st.asked = Date.now(); engine({ t: 'studio.video.hello' }); if (st.root) list(st.root) }
 
   // ---- what was opened in each, newest first: kept on this PC, plus pictures, videos, scenes and games in the folder open in Files
   const kept = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(l) ? l.filter(x => x && STUDIOS.some(s => s.k === x.k) && typeof x.path === 'string') : [] } catch { return [] } }

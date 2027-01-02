@@ -1,0 +1,9 @@
+<Configuration>
+  <MappedFolders>
+    <MappedFolder><HostFolder>D:\Workstation-shell-bench\sandbox\kit-bench-ours</HostFolder><SandboxFolder>C:\ws\kit</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>D:\Workstation-shell-bench\sandbox\results-bench-ours</HostFolder><SandboxFolder>C:\ws\results</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+  </MappedFolders>
+  <Networking>Disable</Networking>
+  <MemoryInMB>6144</MemoryInMB>
+  <LogonCommand><Command>powershell -NoProfile -ExecutionPolicy Bypass -File C:\ws\kit\bench-run.ps1</Command></LogonCommand>
+</Configuration>

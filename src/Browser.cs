@@ -1,6 +1,6 @@
-// The desktop's own web browser: real tabs, an address bar, a blocker and Tiffany, in the same glass panel as Discord and docked apps (GlassPane, Dock.cs).
-// It runs on the browser the desktop already runs (WebView2): one browser process for the desktop, Discord and this, so it costs little more than its
-// pages. It has a profile of its own ("browser"): its own sign-ins, history and storage, apart from the desktop's and Discord's. If this PC's WebView2
+// The desktop's own web browser: real tabs, an address bar, a blocker and Tiffany, in the same glass panel as docked apps (GlassPane, Dock.cs).
+// It runs on the browser the desktop already runs (WebView2): one browser process for the desktop and this, so it costs little more than its
+// pages. It has a profile of its own ("browser"): its own sign-ins, history and storage, apart from the desktop's. If this PC's WebView2
 // cannot do profiles, it gets a browser of its own instead (data/browsing/own): heavier, still apart.
 // The page draws the panel (dock.js, browser.js): tabs in the header, back, forward, reload and the address bar under them, the downloads strip below the
 // page. This keeps one WebView2 per tab in the hole. A new tab has no page at all until you go somewhere: the desktop page draws its start view there, so

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sparse package that gives WorkstationNotes.exe (and only it) a package identity, so Windows asks about notification access
+     for "Workstation notifications" by name (for a PC where Windows won't let a plain program read notifications). A sparse package ("packaging
+     with external location") holds no program: Executable is found in the folder given when it is registered (the app folder).
+     notes-package.ps1 builds it from this file ({PUBLISHER} and {VERSION} filled in), signs and registers it. Nothing here is listed
+     in Start (AppListEntry none). -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 uap10 rescap">
+  <Identity Name="Workstation.Notes" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Workstation notifications</DisplayName>
+    <PublisherDisplayName>Workstation</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Resources><Resource Language="en-us"/></Resources>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+    <uap3:Capability Name="userNotificationListener"/>
+  </Capabilities>
+  <Applications>
+    <Application Id="Notes" Executable="WorkstationNotes.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements DisplayName="Workstation notifications" Description="Shows your apps' notifications on Workstation's desktop"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" AppListEntry="none"/>
+    </Application>
+  </Applications>
+</Package>

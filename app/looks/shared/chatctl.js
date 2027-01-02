@@ -3,29 +3,32 @@
 import { el, engine, on, md } from './link.js'
 const PLAN = [['default', 'Go, ask before changes', 'Claude starts, and asks before each change'], ['acceptEdits', 'Go, accept edits', 'Claude starts, and edits files without asking'], ['auto', 'Go, fully auto', 'Claude starts and just does it. It asks only when something looks risky.']]
 const AFTER = { default: 'Claude asks before changes.', acceptEdits: 'Claude edits files freely.', auto: 'Claude goes fully auto.' }
-const fam = id => /opus|sonnet|haiku|fable/.exec(id ?? '')?.[0] ?? 'other'
+const fam = id => /opus|sonnet|haiku|fable|codex|grok/.exec(id ?? '')?.[0] ?? 'other'
 const rules = sug => (sug ?? []).filter(s => s?.type === 'addRules' && s.behavior === 'allow').flatMap(s => s.rules ?? [])
 const said = r => r.ruleContent ? (/^(Bash|PowerShell)$/.test(r.toolName) ? r.ruleContent.replace(/ ?\*$/, ' …') : `${r.toolName}(${r.ruleContent})`) : r.toolName
 
 export function chatControls({ S, act, effortSel, modeSel, setMode }) {
-  const all = () => S.team?.models ?? [], claudes = () => all().filter(m => m.kind === 'claude'), get = id => all().find(m => m.id === id), nm = m => m.name.replace(/^Claude /, '')
-  // the model this chat uses: the one picked for it, else the Claude that led it last, else your lead
-  const modelOf = c => c.chosen ?? (get(c.lead)?.kind === 'claude' ? c.lead : get(S.team?.lead)?.kind === 'claude' ? S.team.lead : c.lead ?? S.team?.lead ?? 'claude-opus')
-  const levels = c => S.can.models?.[get(modelOf(c))?.model] ?? S.can.efforts ?? []
-  const want = c => [c.id, !!c.see, c.see ? S.mode : c.mode, c.see ? '' : modelOf(c), (c.see ? S.prefs?.effort : c.effort) ?? '', levels(c), c.see ? '' : claudes().map(m => m.id + m.ready).join()]
+  const all = () => S.team?.models ?? [], speakers = () => all().filter(m => m.kind === 'claude' || m.kind === 'codex' || m.kind === 'grok'), get = id => all().find(m => m.id === id), nm = m => m.kind === 'claude' ? m.name.replace(/^Claude /, '') : m.name
+  // the AI this chat's next message goes to, as the engine picks it: the one picked for this chat, else your lead. While it works, the one working;
+  // a chat open in the Claude app, the Claude it runs on there.
+  const claudeOf = x => { const f = /opus|sonnet|haiku|fable/.exec(x ?? '')?.[0]; return f ? 'claude-' + f : null }
+  const modelOf = c => c.chosen ?? (c.see ? claudeOf(S.snap?.sessions?.find(s => s.key === c.session)?.model) ?? 'claude-opus' : c.busy && c.now ? c.now : S.team?.lead ?? c.lead ?? 'claude-opus')
+  const levels = c => get(modelOf(c))?.kind === 'claude' ? S.can.models?.[get(modelOf(c))?.model] ?? S.can.efforts ?? [] : []
+  const want = c => [c.id, !!c.see, c.see ? S.mode : c.mode, modelOf(c), (c.see ? S.prefs?.effort : c.effort) ?? '', levels(c), speakers().map(m => m.id + m.ready).join()]
   let box = null, at = [], id = null, note = null, fade = 0
   // what the header shows, rebuilt only when the chat itself changed (Claude left plan mode, another model, other effort levels); your own moves are already on screen
   function fill(c) { at = want(c); id = c.id; const list = levels(c)
-    box.replaceChildren(...[modeSel(c.see ? S.mode : c.mode, m => { setMode(m); at[2] = m; if (!c.see) engine({ t: 'chat.mode', id: c.id, mode: m }) }), !c.see && pill(c), note, list.length > 0 && effortSel(c.see ? S.prefs?.effort : c.effort, v => { S.prefs = { ...S.prefs, effort: v }; at[4] = v ?? ''; engine({ t: 'prefs', prefs: { effort: v } }); if (!c.see) engine({ t: 'chat.effort', id: c.id, effort: v }) }, list)].filter(Boolean)) }
-  // a small glass pill: which Claude answers in this chat. New chats keep starting with your lead.
-  function pill(c) { const now = modelOf(c), list = claudes(); if (!list.length) return null; const here = list.some(m => m.id === now)
-    return el('select', { class: 'model fam-' + fam(now), 'aria-label': 'Model for this chat', title: 'Which Claude answers in this chat. New chats still start with your lead.', onchange: e => { const v = e.target.value; if (v && v !== modelOf(c)) engine({ t: 'chat.model', id: c.id, model: v }) } },
+    box.replaceChildren(...[modeSel(c.see ? S.mode : c.mode, /* every AI here keeps to it: Claude, Codex and Grok ask or plan as it says */ m => { setMode(m); at[2] = m; if (!c.see) engine({ t: 'chat.mode', id: c.id, mode: m }) }), pill(c), note, list.length > 0 && effortSel(c.see ? S.prefs?.effort : c.effort, v => { S.prefs = { ...S.prefs, effort: v }; at[4] = v ?? ''; engine({ t: 'prefs', prefs: { effort: v } }); if (!c.see) engine({ t: 'chat.effort', id: c.id, effort: v }) }, list)].filter(Boolean)) }
+  // a small glass pill: which AI answers in this chat. New chats keep starting with your lead, or with the model tab you are on.
+  function pill(c) { const now = modelOf(c), list = speakers(); if (!list.length) return null; const here = list.some(m => m.id === now)
+    return el('select', { class: 'model fam-' + fam(now), 'aria-label': 'Model for this chat', title: 'Which AI answers in this chat. New chats still start with your lead.', onchange: e => { const v = e.target.value; if (v && v !== modelOf(c)) engine({ t: 'chat.model', id: c.id, model: v }) } },
       !here && el('option', { value: '', selected: true }, get(now)?.name ?? 'Another AI'), list.map(m => el('option', { value: m.id, selected: m.id === now, disabled: !m.ready }, nm(m)))) }
   const top = c => { box = el('span', { class: 'ctl' }); note = el('small', { class: 'mnote', 'aria-live': 'polite' }); fill(c); return box }
   const sync = c => { if (box?.isConnected && c && c.id === id && JSON.stringify(want(c)) !== JSON.stringify(at)) fill(c) }
   const again = () => sync(S.chats.get(id))
   on('team', () => setTimeout(again)); on('can', () => setTimeout(again)); on('engine', () => setTimeout(again))
   on('chat.model', m => { if (m.id !== id || !note) return; const n = m.name?.replace(/^Claude /, '') ?? 'It'; note.textContent = m.now ? 'Switched to ' + n : n + ' from your next message'; note.classList.add('on'); clearTimeout(fade); fade = setTimeout(() => note.classList.remove('on'), 4200) })
+  on('chat.show', m => { if (m.id) id = m.id })
 
   // the reason Claude Code gave, small and dim, when it says more than the card already shows
   function why(i) { const inp = i.input ?? {}, t = String(i.why || i.said || '').trim(), f = String(inp.file_path ?? inp.notebook_path ?? '').replace(/\\/g, '/'); if (!t || t === inp.description || f && f.endsWith(t.replace(/\\/g, '/'))) return null; return el('div', { class: 'askwhy' }, t) }

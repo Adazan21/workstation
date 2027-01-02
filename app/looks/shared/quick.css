@@ -1,0 +1,281 @@
+/* ==== The whole-desktop edition's tray corner (quick.js): the quick settings and clock keys at the end of the 3D bar, their glass panels,
+   the volume pop-up and AutoPlay's question. This sheet is only added once the whole-desktop edition says so, so the Alongside edition
+   never has it. The glass is the bar's own (the tray row's): dark, blurred, a thin light rim and the bar's edge light (--e3) round it, and dark in
+   every look (its own light words), as the bar's rows are. ==== */
+.glass3d{--q3:var(--e3,var(--ga,#609cff));--text:#eef1f7;--soft:#b6bdcc;--dim:#939cb0;--edge:#3a4358;color-scheme:dark;color:var(--text);background:rgba(6,8,12,.82);-webkit-backdrop-filter:blur(20px) saturate(1.45);backdrop-filter:blur(20px) saturate(1.45);border-radius:32px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14),0 0 24px -6px color-mix(in srgb,var(--q3) 60%,transparent),0 16px 40px rgba(0,0,0,.6)}
+
+/* ---- the two keys: wider than the bar's own keys (several drawings, or the time and date), the same glass and springs */
+body.bar3d #ask #shelf3d>.sys3d{flex:none}
+body.bar3d #ask #shelf3d>:is(#quick3dkey,#clock3dkey){width:var(--w,72px)}
+body.bar3d #ask #shelf3d.tight>:is(#quick3dkey,#clock3dkey){width:var(--wt,50px)}
+body.bar3d #ask #shelf3d.tight>.sys3d::before,body.bar3d #ask #shelf3d.tight>.sys3d::after{left:3px;width:calc(100% - 6px)}
+body.bar3d #ask #shelf3d>.sys3d:not([data-on],[aria-expanded=true]){background-size:calc(100% - 4px + var(--m) * 14px) 14px}
+body.bar3d.keysfloat #ask #shelf3d>.sys3d:not([data-on],[aria-expanded=true]){background-size:calc(100% - 8px + var(--m) * 12px) 12px}
+body.bar3d #ask #shelf3d>.sys3d::before,body.bar3d #ask #shelf3d>.sys3d::after{left:6px;width:calc(100% - 12px)}
+body.bar3d #ask #shelf3d>#quick3dkey::after,body.bar3d #ask #shelf3d.tight>#quick3dkey::after{-webkit-mask:var(--ico) center/var(--icw,22px) 22px no-repeat;mask:var(--ico) center/var(--icw,22px) 22px no-repeat}
+body.bar3d #ask #shelf3d.tight>#quick3dkey::after{-webkit-mask-size:calc(var(--icw,22px) * 17 / 22) 17px;mask-size:calc(var(--icw,22px) * 17 / 22) 17px}
+body.bar3d #ask #shelf3d>#clock3dkey::after{display:none}
+/* the time and date ride the key's face as it lifts and straightens, exactly as its glass does */
+body.bar3d #ask #shelf3d>#clock3dkey .face3d{position:absolute;left:6px;right:6px;bottom:7px;height:var(--k3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:none;transform-origin:50% 100%;
+  transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32)) perspective(520px) rotateX(calc(var(--kt) * (1 - var(--u) * var(--ks))));line-height:1.05;white-space:nowrap;color:inherit}
+body.bar3d.keysfloat #ask #shelf3d>#clock3dkey .face3d{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
+body.bar3d #ask #shelf3d>#clock3dkey .face3d b{font-size:calc(13.5px*var(--z,1));font-weight:650;letter-spacing:.01em;color:var(--text);font-variant-numeric:tabular-nums}
+body.bar3d #ask #shelf3d>#clock3dkey .face3d small{font-size:calc(10.5px*var(--z,1));color:var(--soft);letter-spacing:.02em}
+body.bar3d #ask #shelf3d>#clock3dkey:is([data-hot],:hover,:focus-visible,[aria-expanded=true]) .face3d small{color:var(--text)}
+body.bar3d #ask #shelf3d.tight>#clock3dkey .face3d{left:3px;right:3px}body.bar3d #ask #shelf3d.tight>#clock3dkey .face3d b{font-size:calc(11.5px*var(--z,1));letter-spacing:0}body.bar3d #ask #shelf3d.tight>#clock3dkey .face3d small{display:none} /* a full row: the time only; the date is in its label and the calendar */
+body.still.bar3d:not(.awake3d) #ask #shelf3d>#clock3dkey .face3d,body.full3d.bar3d #ask #shelf3d>#clock3dkey .face3d{--m:0!important;--u:0!important}
+
+/* ---- the panels */
+:is(#qs3d,.qs3dx),:is(#cal3d,.cal3dx){position:fixed;z-index:50;box-sizing:border-box;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;outline:0;font-size:calc(14px*var(--z,1))}
+:is(#qs3d,.qs3dx){width:min(408px,calc(100vw - 24px));padding:14px}
+:is(#cal3d,.cal3dx){width:min(352px,calc(100vw - 24px));padding:16px 16px 12px}
+:is(#qs3d,#cal3d)[hidden]{display:none}
+.qs3dx,.cal3dx{position:fixed;z-index:49}
+.qs3dpk{pointer-events:none} /* quick settings parked, drawn ready out of sight (quick.js park) */
+.qs3drise>:not(.gxa){opacity:0} /* parked in the first pose of its rise: its rows are not in yet */
+.qs3dpk :is(button,input).pkring{outline:2px solid color-mix(in srgb,var(--q3) 80%,#fff);outline-offset:2px}.qs3dpk .qtile :is(.qt,.qmore).pkring{outline-offset:-3px;border-radius:10px}.qs3dpk .qtile .qmore.pkring{border-radius:0 10px 10px 0} /* the copy wears the keyboard's ring where the real panel will have it (quick.js ring) */
+#ap3d>.qfx{position:fixed;left:0;top:0;width:0;height:0} /* holds those afterimages; takes no room among AutoPlay's cards */
+/* while its height follows its contents on a spring (motion.js grow), the insides are clipped, never scrolled */
+:is(#qs3d,#cal3d).growing{overflow:hidden}
+.qi{display:inline-block;flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--ico) center/20px 20px no-repeat;mask:var(--ico) center/20px 20px no-repeat}
+.qi.small{width:16px;height:16px;-webkit-mask-size:16px 16px;mask-size:16px 16px;opacity:.7}
+.qi.big{width:30px;height:30px;-webkit-mask-size:30px 30px;mask-size:30px 30px}
+.qcut{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qcut>b,.qcut>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glass3d .btn{font-size:calc(13.5px*var(--z,1));background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:var(--text)}
+.glass3d .btn:hover{background:rgba(255,255,255,.12)}
+.glass3d .btn.main{background:color-mix(in srgb,var(--q3) 78%,#fff 6%);border-color:transparent;color:#04070d;font-weight:650}
+.glass3d .btn.main:hover{background:color-mix(in srgb,var(--q3) 88%,#fff 12%)}
+.glass3d .btn:disabled{opacity:.45;cursor:default}
+.glass3d .btns{margin-top:10px}
+.glass3d :is(button,input):focus-visible{outline:2px solid color-mix(in srgb,var(--q3) 80%,#fff);outline-offset:2px}
+/* the focus ring (the keyboard is here) is a crisp ring of light with a dark gap, never just a lighter fill, so it never looks like hover;
+   inside a tile, which clips what spills over its edge, it is drawn just inside */
+.glass3d .qtile :is(.qt,.qmore):focus-visible{outline-offset:-3px;border-radius:10px}
+.glass3d .qtile .qmore:focus-visible{border-radius:0 10px 10px 0}
+.glass3d .muted{color:var(--dim)}
+
+/* the tiles: each is a switch (lit when on); a tile with a list has its own arrow beside it */
+.qtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qtile{position:relative;display:flex;min-width:0;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.35);overflow:hidden;transition:box-shadow .18s,background-color .18s}
+:is(#qs3d,#cal3d){border-radius:32px}
+/* the light a tile floods with when it comes on, spreading from under the finger (quick.js changedLooks); still and unseen otherwise */
+.qtile::before{content:'';position:absolute;left:calc(var(--px,50%) - 170px);top:calc(var(--py,50%) - 170px);width:340px;height:340px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle closest-side,color-mix(in srgb,var(--q3) 65%,#fff) 0,color-mix(in srgb,var(--q3) 45%,transparent) 28%,color-mix(in srgb,var(--q3) 12%,transparent) 60%,transparent 100%);mix-blend-mode:screen}
+.qtile>*{position:relative}
+.qtile:not(.dis):hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),inset 0 1px 0 rgba(255,255,255,.1),0 4px 12px -4px rgba(0,0,0,.6)}
+.qtile .qt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border:0;background:none;color:var(--soft);text-align:left;cursor:pointer}
+.qtile .qt>span{min-width:0}
+.qtile .qt b{display:block;font-size:calc(14px*var(--z,1));font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qtile .qt small{display:block;font-size:calc(12px*var(--z,1));color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qtile .qmore{flex:none;width:34px;border:0;border-left:1px solid rgba(255,255,255,.08);background:none;color:var(--soft);display:grid;place-items:center;cursor:pointer}
+.qtile :is(.qt,.qmore):not(:disabled):hover{background:rgba(255,255,255,.07)}
+.qtile.on{background:linear-gradient(180deg,color-mix(in srgb,var(--q3) 38%,rgba(255,255,255,.06)),color-mix(in srgb,var(--q3) 24%,rgba(255,255,255,.02)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 70%,transparent),inset 0 1px 0 color-mix(in srgb,var(--q3) 30%,rgba(255,255,255,.25)),0 0 18px -6px color-mix(in srgb,var(--q3) 85%,transparent),0 1px 2px rgba(0,0,0,.35)}
+.qtile.on:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 85%,#fff 10%),inset 0 1px 0 color-mix(in srgb,var(--q3) 30%,rgba(255,255,255,.3)),0 0 22px -5px color-mix(in srgb,var(--q3) 90%,transparent),0 4px 12px -4px rgba(0,0,0,.6)}
+.qtile.on .qt .qi{color:color-mix(in srgb,var(--q3) 30%,#fff);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--q3) 80%,transparent))}
+.qtile.on .qt{color:#fff}.qtile.on .qt small{color:color-mix(in srgb,#fff 72%,var(--q3))}
+.qtile.on .qmore{border-left-color:color-mix(in srgb,var(--q3) 45%,transparent)}
+.qtile.dis .qt{cursor:default;opacity:.55}
+
+/* a row: a round button (mute, the microphone), a slider, its number, an arrow */
+.qrow{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:36px}
+.qrow.note{gap:10px;color:var(--soft);font-size:calc(13px*var(--z,1));flex-wrap:wrap}
+.qrow.note>span{flex:1;min-width:150px}
+.qrow.note .btn{margin-left:auto}
+.qrow.mic>.qcut b{font-size:calc(13.5px*var(--z,1));font-weight:600}
+.qrow.mic>.qcut small{font-size:calc(12px*var(--z,1));color:var(--dim)}
+.qicon{flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:var(--text);cursor:pointer}
+.qicon:hover{background:rgba(255,255,255,.13)}
+.qicon[aria-pressed=true]{background:color-mix(in srgb,var(--red,#ff6464) 26%,transparent);color:#ffd0d0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red,#ff6464) 55%,transparent)}
+.qicon.still{background:none;cursor:default}
+.qrow>.qmore{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--soft);cursor:pointer}
+.qrow>.qmore:hover{background:rgba(255,255,255,.09);color:var(--text)}
+.qnum{flex:none;width:30px;text-align:right;font-variant-numeric:tabular-nums;font-size:calc(13px*var(--z,1));color:var(--soft)}
+.qtag{flex:none;max-width:84px;font-size:calc(11.5px*var(--z,1));color:var(--dim)}
+.qpad{flex:none;width:32px}
+.qsub{display:flex;align-items:center;gap:8px;margin:4px 0 0 46px;font-size:calc(12px*var(--z,1));color:var(--dim)}
+.qsub .qi{width:14px;height:14px;-webkit-mask-size:14px 14px;mask-size:14px 14px}
+/* the slider: a lit track up to the value, a round glass knob */
+.glass3d input[type=range]{flex:1;min-width:0;height:22px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;--v:50%}
+.glass3d input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--q3) 92%,#fff) var(--vs,var(--v)),rgba(255,255,255,.16) var(--vs,var(--v)));box-shadow:inset 0 1px 1px rgba(0,0,0,.45)}
+.glass3d input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--q3) 55%,transparent),0 2px 8px rgba(0,0,0,.6)}
+.glass3d input[type=range]:disabled{opacity:.4;cursor:default}
+/* quick settings' sliders (quick.js slider): the knob drawn is a glass bead of its own that follows on a spring: it trails a fast hand,
+   stretches along the track with its speed (--st), and swells with a wider halo under the finger (--pr). The browser's knob stays, unseen,
+   for the hand and the keyboard */
+.qslide{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.qslide>input[type=range]{flex:1}
+.qslide>input[type=range]::-webkit-slider-thumb{background:transparent;box-shadow:none}
+.qslide>input[type=range]:focus-visible{outline:0}
+.qthumb{position:absolute;top:50%;left:calc((100% - 18px) * var(--vn,.5));width:18px;height:18px;margin-top:-9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 30%,#fff 0,#eef2fa 55%,#cfd6e4 100%);
+  box-shadow:0 0 0 calc(4px + var(--pr,0) * 3px) color-mix(in srgb,var(--q3) calc(55% - var(--pr,0) * 20%),transparent),0 calc(2px + var(--pr,0) * 2px) calc(8px + var(--pr,0) * 6px) rgba(0,0,0,.6),inset 0 -1px 1px rgba(0,0,0,.18);
+  scale:calc(1 + var(--st,0) + var(--pr,0) * .16) calc(1 - var(--st,0) * .4 + var(--pr,0) * .16)}
+.qslide:has(>input:focus-visible) .qthumb{outline:2px solid color-mix(in srgb,var(--q3) 80%,#fff);outline-offset:5px}
+.qslide.dis .qthumb{opacity:.4}
+
+/* the foot: the battery, and the doors to Windows' own Settings */
+.qfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09)}
+.qbat{flex:1 0 100%;display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;box-sizing:border-box;border:0;border-radius:9px;background:none;color:var(--text);cursor:pointer}
+.qbat:hover{background:rgba(255,255,255,.08)}
+.qbat small{margin-left:2px}
+.qbat b{font-variant-numeric:tabular-nums}.qbat small{color:var(--dim);font-size:calc(12px*var(--z,1))}
+.qdoors{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1;min-width:0}
+.qlabel{flex:1 0 100%;color:var(--dim);font-size:calc(11px*var(--z,1));letter-spacing:.1em;text-transform:uppercase}
+.qfoot>.qlabel+.qdoors{margin-top:-2px}
+.qrestart{flex:1 0 100%;display:flex;align-items:center;gap:9px;margin-top:2px;padding:7px 10px;box-sizing:border-box;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));color:var(--text);font:inherit;font-size:calc(13px*var(--z,1));cursor:pointer;transition:transform .32s cubic-bezier(.2,1.6,.4,1),background-color .18s,border-color .18s,box-shadow .18s}
+.qrestart:hover{border-color:rgba(255,255,255,.18);background-color:rgba(255,255,255,.06);box-shadow:0 6px 18px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}
+.qrestart:active{transform:translateY(1px) scale(.985);transition-duration:.06s}
+.qrestart:focus-visible{outline:2px solid var(--accent,#5cf);outline-offset:2px}
+.qrestart .qi{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.qrestart:hover .qi{transform:rotate(-40deg)}
+.qrestart.spin .qi{animation:qrspin .6s cubic-bezier(.5,0,.2,1.2)}
+@keyframes qrspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.qrestart,.qrestart .qi{transition:none}.qrestart.spin .qi{animation:none}}
+:is(body.still:not(.awake3d),body.lessmotion) :is(.qrestart,.qrestart .qi){transition:none}:is(body.still:not(.awake3d),body.lessmotion) .qrestart.spin .qi{animation:none}
+.glass3d .btn.qchip{padding:4px 10px;border-radius:999px;font-size:calc(12.5px*var(--z,1))}
+.qtest{margin:10px 0 0;font-size:calc(12px*var(--z,1));color:var(--amber)}
+
+/* a list view (Wi-Fi, Bluetooth, sound output, power mode): Back, its name, its switch */
+.qhead{display:flex;align-items:center;gap:8px;margin:-2px 0 10px}
+.qhead h3{flex:1;margin:0;font-size:calc(16px*var(--z,1));font-weight:650}
+.qback{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:var(--text);cursor:pointer}
+.qback:hover{background:rgba(255,255,255,.13)}
+.qswitch{flex:none;width:44px;height:24px;padding:0;border:0;border-radius:12px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;transition:background .15s}
+.qswitch i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff 0,#e8ecf4 70%,#cdd4e2 100%);box-shadow:0 1px 3px rgba(0,0,0,.5);transform-origin:0 50%;transition:translate .15s,scale .22s cubic-bezier(.3,1.5,.5,1)}
+.qswitch[aria-checked=true] i{transform-origin:100% 50%}
+.qswitch:not(:disabled):active i{scale:1.3 1} /* held: the thumb leans toward the other side, as a finger pushing it would */
+.qswitch[aria-checked=true]{background:color-mix(in srgb,var(--q3) 85%,#fff 5%)}.qswitch[aria-checked=true] i{translate:20px 0}
+.qswitch:disabled{opacity:.4}
+.qnets{max-height:min(420px,52vh);overflow:hidden auto;margin:0 -6px -10px;padding:0 6px 10px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.qnet{border-radius:11px}
+.qnet+.qnet{margin-top:2px}
+.qnet.open{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.qnrow{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:0;border-radius:11px;background:none;color:var(--soft);text-align:left;cursor:pointer}
+button.qnrow:hover{background:rgba(255,255,255,.07)}
+.qnrow.still{cursor:default}
+.qnrow>.qcut{flex:1}
+.qnrow b{font-weight:600;color:var(--text)}.qnrow small{font-size:calc(12px*var(--z,1));color:var(--dim)}
+.qnet.on .qnrow>.qi:first-child{color:color-mix(in srgb,var(--q3) 70%,#fff)}
+.qnet.on .qnrow small{color:color-mix(in srgb,#fff 60%,var(--q3))}
+.qjoin{padding:0 12px 12px 41px}
+.qjoin p{margin:0;font-size:calc(13px*var(--z,1));color:var(--soft)}
+.qjoin .qwarn{color:var(--amber)}
+.qjoin .dlg-in{margin:8px 0 0;height:38px}
+.qjoin .qpw::-ms-reveal{display:none} /* the Show password button does this, as a button to tap */
+.qjoin .btns{justify-content:flex-end;margin-top:10px}
+.qpadp{margin:8px 10px}
+.qempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 12px 8px;color:var(--soft)}
+.qempty b{font-size:calc(15px*var(--z,1));color:var(--text)}
+.qempty p{margin:0;font-size:calc(13px*var(--z,1));color:var(--dim);max-width:300px}
+.qempty .btns{justify-content:center}
+
+/* ---- the calendar */
+:is(#cal3d,.cal3dx) .chead{display:flex;flex-direction:column;gap:2px;padding:0 4px 10px;border-bottom:1px solid rgba(255,255,255,.09)}
+:is(#cal3d,.cal3dx) .chead b{font-size:calc(34px*var(--z,1));font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.1}
+:is(#cal3d,.cal3dx) .chead b small{margin-left:5px;font-size:calc(14px*var(--z,1));font-weight:600;letter-spacing:.06em;color:var(--soft)}
+:is(#cal3d,.cal3dx) .chead span{color:var(--soft);font-size:calc(13.5px*var(--z,1))}
+:is(#cal3d,.cal3dx) .cnav{display:flex;align-items:center;gap:6px;margin:12px 0 6px}
+:is(#cal3d,.cal3dx) .cnav b{flex:1;text-align:center;font-weight:600}
+:is(#cal3d,.cal3dx) .cnav .qchip{margin-left:4px}
+:is(#cal3d,.cal3dx) .cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+/* the days sit in a window of their own, so a month turning slides out of sight at its edges (quick.js turnMonth) */
+:is(#cal3d,.cal3dx) .cwin{grid-column:1/-1;position:relative;overflow:hidden;margin:0 -4px;padding:2px 4px}
+:is(#cal3d,.cal3dx) .cmonth{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+:is(#cal3d,.cal3dx) .cghost{position:absolute;left:4px;right:4px;top:2px;pointer-events:none}
+:is(#cal3d,.cal3dx) .cwk{display:grid;place-items:center;height:26px;font-size:calc(11.5px*var(--z,1));color:var(--dim);font-weight:600}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg){position:relative;height:38px;border:0;border-radius:50%;aspect-ratio:1;justify-self:center;background:none;color:var(--text);font-variant-numeric:tabular-nums;cursor:pointer}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg):hover{background:rgba(255,255,255,.09)}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg).out{color:var(--dim);opacity:.6}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg).today{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--q3) 70%,#fff 30%),color-mix(in srgb,var(--q3) 92%,#000 2%));color:#04070d;font-weight:700;box-shadow:0 0 14px -3px color-mix(in srgb,var(--q3) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+/* the ring of light today sends out once when the calendar opens (quick.js pulseToday); unseen otherwise */
+:is(#cal3d,.cal3dx) .cday.today::before{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--q3) 85%,#fff);opacity:0}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg).sel:not(.today){box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--q3) 80%,#fff)}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg).has::after{content:'';position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--amber,#ffc56a);box-shadow:0 0 6px 1px color-mix(in srgb,var(--amber,#ffc56a) 70%,transparent)}
+:is(#cal3d,.cal3dx) :is(.cday,.cdg).today.has::after{background:#04070d}
+:is(#cal3d,.cal3dx) .cup{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+:is(#cal3d,.cal3dx) .cup h4{margin:0 4px 6px;font-size:calc(11px*var(--z,1));letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
+:is(#cal3d,.cal3dx) .cup p{margin:4px 4px 6px;font-size:calc(13px*var(--z,1))}
+:is(#cal3d,.cal3dx) .crow{display:flex;gap:10px;align-items:baseline;width:100%;padding:7px 6px;border:0;border-radius:9px;background:none;color:var(--text);text-align:left;cursor:pointer}
+:is(#cal3d,.cal3dx) .crow:hover{background:rgba(255,255,255,.08)}
+:is(#cal3d,.cal3dx) .crow>b{flex:none;min-width:62px;font-size:calc(12.5px*var(--z,1));color:color-mix(in srgb,#fff 55%,var(--q3));font-variant-numeric:tabular-nums}
+:is(#cal3d,.cal3dx) .crow>span{flex:1}:is(#cal3d,.cal3dx) .crow small{color:var(--dim)}
+
+/* ---- the volume pop-up: over the middle of the bar for a moment */
+#vol3d{position:fixed;z-index:55;display:flex;align-items:center;gap:12px;min-width:240px;padding:11px 16px;border-radius:16px;pointer-events:none}
+#vol3d[hidden]{display:none}
+#vol3d .qi{width:22px;height:22px;-webkit-mask-size:22px 22px;mask-size:22px 22px}
+#vol3d>b{font-weight:600}
+#vol3d .qnum{width:44px;color:var(--text);font-weight:650}
+.vbar{position:relative;flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.vbar i{position:absolute;left:0;top:0;bottom:0;width:var(--v);border-radius:3px;background:color-mix(in srgb,var(--q3,var(--e3,#609cff)) 92%,#fff);transition:width .12s}
+.vbar.muted i{background:rgba(255,255,255,.35)}
+.vbar.wide{flex:none;width:100%;margin-top:12px}
+#vol3d{transform-origin:50% 100%}
+#vol3d .vbar{height:6px;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+#vol3d .vbar i{transition:none;box-shadow:0 0 10px -1px color-mix(in srgb,var(--q3) 85%,transparent)} /* the level's width is moved by its spring (quick.js popVolume) */
+
+/* ---- AutoPlay: question cards at the bottom right, above where the bar's keys lift */
+#ap3d{position:fixed;z-index:52;right:24px;bottom:168px;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 48px));pointer-events:none}
+#ap3d .ap{pointer-events:auto;padding:14px 16px 14px}
+#ap3d .ap.gone{opacity:0;translate:16px 0;transition:opacity .22s,translate .22s}
+#ap3d .aphead{display:flex;gap:12px;align-items:flex-start}
+#ap3d .aphead>span{min-width:0}
+#ap3d .aphead b{display:block;font-size:calc(15px*var(--z,1));font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+#ap3d .aphead small{display:block;margin-top:3px;font-size:calc(12.5px*var(--z,1));color:var(--soft);overflow-wrap:anywhere}
+#ap3d .aphead .qi{color:color-mix(in srgb,var(--q3) 70%,#fff)}
+#ap3d .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px} /* two answers side by side; with three, the first (Open in Files) has the row to itself */
+#ap3d .btns .btn{text-align:center;padding:7px 10px}
+#ap3d .btns .btn:first-child:nth-last-child(3),#ap3d .btns .btn:only-child{grid-column:1/-1}
+#ap3d .btns.one{grid-template-columns:1fr}
+/* a phone or camera (quick.js phoneAdded): its import shows what it is on now, and while it is still looking a soft light runs along the bar */
+#ap3d .ap.phone .apnow{font-variant-numeric:tabular-nums}
+#ap3d .ap.phone .apwhat{display:block;margin-top:1px;font-size:calc(11.5px*var(--z,1));color:color-mix(in srgb,var(--soft) 75%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em}
+#ap3d .ap.phone .apbar{height:6px;box-shadow:inset 0 1px 1px rgba(0,0,0,.45)}
+#ap3d .ap.phone .apbar i{transition:none;box-shadow:0 0 10px -1px color-mix(in srgb,var(--q3) 85%,transparent)} /* the fill's width is moved by its spring */
+#ap3d .ap.phone.finding .apbar i{width:34%!important;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--q3) 80%,#fff),transparent);animation:apseek 1.25s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes apseek{from{left:-34%}to{left:100%}}
+#ap3d .ap.phone .qi.dev{transform-origin:50% 90%}
+/* its fill has a bright leading edge, the glint of the light running into it (still: it moves only as the fill does) */
+#ap3d .ap.phone:not(.finding) .apbar i{background:linear-gradient(90deg,color-mix(in srgb,var(--q3) 70%,transparent),color-mix(in srgb,var(--q3) 85%,#fff 15%) calc(100% - 10px),#fff)}
+/* a card whose height follows what it holds (quick.js grow): its insides clipped while it moves, never spilling */
+#ap3d .ap.growing{overflow:hidden}
+
+/* while a panel stands over the bar, the bar's own label steps aside (it would peek out under the panel) */
+body.qopen3d #tip3d{visibility:hidden}
+/* Less motion: nothing slides or springs in */
+:is(body.still:not(.awake3d),body.lessmotion) :is(:is(#qs3d,.qs3dx),:is(#cal3d,.cal3dx),#vol3d,#ap3d .ap){animation:none!important;transition:none!important}
+:is(body.still:not(.awake3d),body.lessmotion) :is(.qswitch,.qswitch i,.vbar i,.qtile){transition:none}
+:is(body.still:not(.awake3d),body.lessmotion) #ap3d .ap.phone.finding .apbar i{animation:none;left:0;width:100%!important;opacity:.35} /* still looking: a plain, still bar */
+@media (prefers-reduced-motion:reduce){#ap3d .ap.phone.finding .apbar i{animation:none;left:0;width:100%!important;opacity:.35}}
+:is(body.still:not(.awake3d),body.lessmotion) .qswitch:active i{scale:none}
+/* ==== end of the tray corner ==== */
+
+/* ---- clear glass (glassart.css, the same as Files' window): quick settings, the calendar with its notifications and the volume pop-up are
+   clear glass with a slight dark tint and their own motif inside it (quick.js glassLayer: quick settings' soft ripples going out like a
+   signal, the calendar's constellation, the volume's ripples), in every look and over anything, on the bar's own see-through window or the
+   desktop's page. Nothing frosted, nothing white: the tiles, buttons and switches are tinted pills laid on it, the sliders' rows, the month
+   and the notifications' list sit on panes of twice the window's tint, every edge is drawn twice (light inside, a dark hairline outside)
+   and the words carry a tight dark contour, so it all reads over a white page as over a night sky. What carries no motif (AutoPlay's
+   question, a notification popping up) is the same glass at the panes' tint, so its words read on their own over anything */
+html body .glass3d{--text:#fff;--soft:#f1f4f9;--dim:#dfe4ee;--gx-win:rgba(12,16,26,min(.92,calc(.24*var(--glass-k,1))));--gx-pane:rgba(12,16,26,min(.92,calc(.48*var(--glass-k,1))));--gx-pill:rgba(12,16,26,min(.92,calc(.68*var(--glass-k,1))));--gx-rim:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(0,0,0,.24);
+  background:var(--gx-pane)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:0 0 .6px rgba(0,0,0,.95),0 0 1.6px rgba(0,0,0,.9),0 1px 2.5px rgba(0,0,0,.75),0 0 7px rgba(0,0,0,.42);
+  box-shadow:var(--gx-rim),0 0 24px -8px color-mix(in srgb,var(--q3) 45%,transparent),0 16px 40px -10px rgba(0,0,0,.5)}
+html body .glass3d.gx{background:var(--gx-win)!important}
+.glass3d.gx .qtile{background:var(--gx-pill);box-shadow:var(--gx-rim)}
+.glass3d.gx .qtile:not(.dis):hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(0,0,0,.32)}
+.glass3d.gx .qtile.on{background:linear-gradient(180deg,color-mix(in srgb,var(--q3) 52%,var(--gx-pill)),color-mix(in srgb,var(--q3) 36%,var(--gx-pill)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--q3) 86%,#fff),inset 0 1px 0 rgba(255,255,255,.26),0 0 0 1px rgba(0,0,0,.44),0 0 18px -6px var(--q3)}
+.glass3d.gx .qtile .qmore{border-left-color:rgba(255,255,255,.14)}
+.glass3d.gx .qrow:not(.note){padding:3px 8px 3px 3px;border-radius:999px;background:var(--gx-pane);box-shadow:var(--gx-rim)}
+.glass3d.gx :is(.qicon:not(.still),.qback,.btn:not(.main),.btn.qchip:not([aria-pressed=true]):not(.on)){background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim)}
+.glass3d.gx :is(.qicon:not(.still),.qback,.btn:not(.main)):hover{background:color-mix(in srgb,var(--gx-pill),#fff 12%)}
+.glass3d.gx .qswitch:not([aria-checked=true]){background:rgba(12,16,26,min(.92,calc(.7*var(--glass-k,1))));box-shadow:inset 0 0 0 1px rgba(255,255,255,.26),0 0 0 1px rgba(0,0,0,.3)}
+.glass3d.gx input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,color-mix(in srgb,var(--q3) 92%,#fff) var(--vs,var(--v)),rgba(12,16,26,min(.92,calc(.72*var(--glass-k,1)))) var(--vs,var(--v)));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 0 1px rgba(0,0,0,.35)}
+.glass3d.gx .qfoot,:is(#cal3d,.cal3dx).gx :is(.chead,.cup){border-color:rgba(255,255,255,.16);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.glass3d.gx .qnet.open{background:var(--gx-pane);box-shadow:var(--gx-rim)}
+.glass3d.gx .qnets{background:var(--gx-pane);border-radius:18px;box-shadow:var(--gx-rim);margin:0;padding:4px}
+.glass3d.gx .dlg-in{background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim)}
+:is(#cal3d,.cal3dx).gx .cgrid{padding:6px 6px 4px;border-radius:20px;background:var(--gx-pane);box-shadow:var(--gx-rim)}
+:is(#cal3d,.cal3dx).gx :is(.cday,.cdg).today{text-shadow:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+:is(#cal3d,.cal3dx).gx .cup{padding:10px 6px 6px;border-radius:18px;background:var(--gx-pane);box-shadow:var(--gx-rim);border-top:0;margin-top:12px}
+.glass3d.gx .btn.main{text-shadow:none}
+html body :is(#qs3d,#cal3d).glass3d{--gx-win:rgba(8,11,18,min(.92,calc(.56*var(--glass-k,1))));--gx-pane:rgba(8,11,18,min(.92,calc(.66*var(--glass-k,1))));--gx-pill:rgba(8,11,18,min(.92,calc(.78*var(--glass-k,1))))} /* quick settings and the calendar, darker glass (asked for): the motif still shows, the words read over anything */

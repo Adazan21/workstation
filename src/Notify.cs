@@ -35,9 +35,10 @@ class Nudge : IDisposable {
     public static uint PidOf(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
     /// "Show desktop" for one screen: every window over it goes down to the taskbar, as Windows+D would, except this program's own,
     /// windows that belong to another (they go with it), tool windows and overlays you click through. Nothing is closed.
-    public static void Clear(Rectangle area, IntPtr stop, uint me) {
+    /// apps: this program's windows that are apps of their own (the whole-desktop edition's Files...): they go down like any app's.
+    public static void Clear(Rectangle area, IntPtr stop, uint me, Func<IntPtr, bool> apps = null) {
         for (var h = Win.GetTopWindow(IntPtr.Zero); h != IntPtr.Zero && h != stop; h = Win.GetWindow(h, 2)) {
-            if (!Win.IsWindowVisible(h) || Win.IsIconic(h) || Win.IsDesktop(h) || Win.GetWindow(h, 4) != IntPtr.Zero || PidOf(h) == me) continue;
+            if (!Win.IsWindowVisible(h) || Win.IsIconic(h) || Win.IsDesktop(h) || Win.GetWindow(h, 4) != IntPtr.Zero || PidOf(h) == me && (apps == null || !apps(h))) continue;
             int ex = Win.GetWindowLong(h, -20), cloaked; if ((ex & (0x80 | 0x20 | 0x08000000)) != 0) continue; // tool, click-through and no-activate windows
             if (Win.DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) continue;
             var c = Win.ClassOf(h); if (c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd") continue;

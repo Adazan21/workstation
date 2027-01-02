@@ -73,7 +73,7 @@ try {
   await nap(3600) /* its process closes when idle */
   s = await pick('q1', 'claude-fable'); check('picked while no process is there, it says from your next message', s.now === false, JSON.stringify(s))
   const D = await started('q1'); check('and the next message runs on Fable', flag(D.args, '--model') === 'fable' && D.pid !== C.pid, D.args.join(' '))
-  tell({ t: 'chat.model', id: 'q1', model: 'lm-nothing' }); tell({ t: 'chat.model', id: 'nope', model: 'claude-opus' }); await nap(300); check('only Claude models, only for chats that are there', meta('q1').chosen === 'claude-fable')
+  tell({ t: 'chat.model', id: 'q1', model: 'lm-nothing' }); tell({ t: 'chat.model', id: 'nope', model: 'claude-opus' }); await nap(300); check('unknown models, and chats that are not there, are ignored', meta('q1').chosen === 'claude-fable')
 
   // ---- 6. Windows notes: one per chat per run, and none when you stop it or switch them off
   check('a finished chat sends one note per run, with its title and last words', notes('m1').length === 2 && notes('m1').every(n => n.kind === 'done' && n.title === 'leave plan' && n.text) && notes('q2').length === 1, JSON.stringify(notes('m1')))

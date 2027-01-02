@@ -34,7 +34,7 @@ export function limits({ spawn, load, store, say, now = Date.now }) {
 // Words as they arrive, counted before the final figure is in. The guess of letters per token corrects itself after every message.
 export function flowing(say) {
   const on = new Map(); let ratio = 2.9, due = null, seen = {}
-  const send = () => { due = null; const l = {}; let n = 0; for (const [c, f] of on) { if (f.end && (seen[f.id] >= f.n || Date.now() - f.end > 15e3)) { on.delete(c); continue } const x = Math.max(0, Math.round(f.n) - (seen[f.id] ?? 0)); n += x; l[c] = { x, now: f.end ? 0 : Math.round(f.n), ask: f.ask, on: !f.end } } say({ t: 'flow', n, by: l }); if (on.size) due = setTimeout(send, [...on.values()].some(f => !f.end) ? 160 : 1200) }
+  const send = () => { due = null; const l = {}; let n = 0; for (const [c, f] of on) { if (f.end && (seen[f.id] >= f.n || Date.now() - f.end > 15e3)) { on.delete(c); continue } const ask = seen[f.id] != null ? 0 : (f.ask ?? 0), x = ask + Math.max(0, Math.round(f.n) - (seen[f.id] ?? 0)); n += x; l[c] = { x, now: f.end ? 0 : Math.round(f.n), ask: f.ask, on: !f.end } } say({ t: 'flow', n, by: l }); if (on.size) due = setTimeout(send, [...on.values()].some(f => !f.end) ? 160 : 1200) }
   const go = () => { due ??= setTimeout(send, 90) }
   return {
     seen(s) { seen = s; if (on.size) go() },

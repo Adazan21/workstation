@@ -45,8 +45,8 @@ export function reply(i, { ok, always, keep, input, note, plan }) {
   return { behavior: 'allow', updatedInput: input ?? i.input, ...(p?.length ? { updatedPermissions: p } : {}) }
 }
 
-// the model one chat uses: a Claude model from your team, picked in its header. Your lead stays the one new chats start with.
-export const modelFor = (c, team) => { const m = c?.chosen ? team.get(c.chosen) : null; return m?.kind === 'claude' ? m : null }
+// the model one chat uses: the one picked for it, from any AI on your team. Your lead stays the one new chats start with.
+export const modelFor = (c, team) => c?.chosen ? team.get(c.chosen) ?? null : null
 export const effortsOf = (can, m) => Array.isArray(can?.models?.[m?.model]) ? can.models[m.model] : null
 
 // Windows notes: the engine says when a chat is done or needs you; the desktop program shows it only while you are not looking at the desktop (src/Notify.cs).

@@ -1,0 +1,138 @@
+/* The whole-desktop edition's typing helpers (typing.js): the emoji, symbols, kaomoji and clipboard panel (Win+. or Win+V) and the voice
+   typing pill (Win+H), on the bar's own window. The same glass as the launcher: the bar's colour, blurred, a thin light rim, the bar's edge
+   light round it and a deep shadow under it. The selection is one piece of lit glass that glides; an emoji lifts under the pointer on a
+   spring and dips when pressed. With Less motion (body.still) nothing moves. */
+.typane{position:fixed;z-index:60;display:flex;flex-direction:column;box-sizing:border-box;width:min(404px,calc(100vw - 24px));height:min(452px,calc(100vh - 24px));padding:10px 10px 8px;
+  border-radius:20px;color:var(--text,#eef1f7);font-size:calc(14px*var(--z,1));--tq:var(--e3,var(--ga,#609cff));
+  background:color-mix(in srgb,var(--bar,#0b0e14) 84%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid color-mix(in srgb,var(--text,#eef1f7) 16%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.6),0 0 28px -8px color-mix(in srgb,var(--tq) 55%,transparent),0 3px 8px rgba(0,0,0,.35),0 24px 60px rgba(0,0,0,.6);transform-origin:50% 100%}
+/* depth: a lit top edge (brightest in the middle, as the glass curves away), a tight shadow for contact and a wide one for height */
+.typane.tydown{transform-origin:20% 0}
+.typane[hidden]{display:none}
+.typane.tywarm{opacity:0!important;pointer-events:none;left:0;top:0} /* drawn once unseen, so the first opening is quick (typing.js) */
+body.oled .typane{background:rgba(0,0,0,.9);border-color:rgba(255,255,255,.12)}
+body.barwin .typane{background:rgba(6,8,12,.985)} /* the bar's own window: nothing behind it to blur, so it stands solid */
+.typane svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* the tabs: words, with one light under the chosen one that glides between them */
+.tytabs{position:relative;flex:none;display:flex;gap:2px;padding:0 2px 8px}
+.tytab{flex:1;min-width:0;padding:7px 4px;border:0;border-radius:10px;background:none;color:var(--dim,#939cb0);font:inherit;font-size:calc(13px*var(--z,1));font-weight:600;cursor:pointer;transition:color .15s,background .15s}
+.tytab:hover{color:var(--text,#eef1f7);background:rgba(255,255,255,.05)}
+.tytab[aria-selected=true]{color:var(--text,#eef1f7);text-shadow:0 0 12px color-mix(in srgb,var(--tq) 45%,transparent)}
+.tyline{position:absolute;left:0;bottom:5px;height:3px;border-radius:2px;pointer-events:none;background:var(--tq);box-shadow:0 0 10px color-mix(in srgb,var(--tq) 80%,transparent),0 0 2px #fff inset}
+
+/* the search line, with the skin tone beside it on the Emoji tab */
+.tysearch{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid var(--edge,#3a4358);cursor:text}
+.tysearch{box-shadow:inset 0 1px 2px rgba(0,0,0,.35);transition:border-color .2s,box-shadow .25s}
+.tysearch:focus-within{border-color:color-mix(in srgb,var(--tq) 70%,var(--edge,#3a4358));box-shadow:inset 0 1px 2px rgba(0,0,0,.35),0 0 0 3px color-mix(in srgb,var(--tq) 16%,transparent)}
+.tysearch>svg{flex:none;width:17px;height:17px;color:var(--dim,#939cb0)}
+#tfind{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--text,#eef1f7);font:inherit;font-size:calc(15px*var(--z,1));outline:0}
+#tfind::placeholder{color:var(--dim,#939cb0)}
+#tfind::-webkit-search-cancel-button{filter:invert(.7)}
+.tytone{flex:none;width:32px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.06);font-size:18px;line-height:1;cursor:pointer;font-family:'Segoe UI Emoji',sans-serif}
+.tytone:hover{background:rgba(255,255,255,.12)}
+.tytone[hidden]{display:none}
+.tytones{position:absolute;right:12px;top:94px;z-index:3;display:flex;gap:4px;padding:6px;border-radius:14px;background:rgba(14,17,24,.98);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 12px 30px rgba(0,0,0,.6)}
+.tytn{width:38px;height:38px;border:0;border-radius:10px;background:none;font-size:22px;cursor:pointer;font-family:'Segoe UI Emoji',sans-serif}
+.tytn:hover{background:rgba(255,255,255,.1)}
+.tytn.on{background:color-mix(in srgb,var(--tq) 26%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tq) 65%,transparent)}
+
+/* what the tab holds */
+.tybody{position:relative;z-index:0;flex:1;min-height:0;overflow:auto;overflow-x:hidden;margin:8px -4px 0;padding:0 4px 6px;scrollbar-width:thin;scrollbar-color:var(--edge,#3a4358) transparent;outline:0}
+.tyhead{margin:10px 4px 4px;font-size:calc(12px*var(--z,1));font-weight:600;color:var(--soft,#b6bdcc);letter-spacing:.02em}
+.tyjump{display:flex;justify-content:space-between;margin:2px 0 0}
+.tyj{width:36px;height:32px;border:0;border-radius:9px;background:none;font-size:18px;cursor:pointer;opacity:.85;transition:background .15s,opacity .15s;font-family:'Segoe UI Emoji',sans-serif}
+.tyj:hover{background:rgba(255,255,255,.08);opacity:1}
+.tygrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.tygrid.tykao{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+/* a character: it lifts under the pointer on a spring (the easing is a real spring baked into CSS), dips when pressed */
+.tych{position:relative;height:42px;min-width:0;border:0;border-radius:10px;background:none;color:var(--text,#eef1f7);font-size:25px;line-height:1;cursor:pointer;font-family:'Segoe UI Emoji','Segoe UI Symbol','Segoe UI',sans-serif;
+  transition:transform .34s linear(0,.2,.55,.86,1.04,1.1,1.09,1.05,1.02,1,.99,.99,1),filter .2s}
+.tych:hover,.tych.on{transform:translateY(-2px) scale(1.18);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.tych:active{transform:translateY(0) scale(.92);transition-duration:.08s}
+[data-tab=symbols] .tych{font-size:21px;color:var(--text,#eef1f7);font-family:'Segoe UI Symbol','Segoe UI',sans-serif;text-align:center;padding:0} /* letters and signs as text, not the emoji font's pictures */
+body.tydict #heard{display:none!important} /* voice typing: its pill shows what is heard */
+.tykao .tych{height:40px;font-size:calc(14px*var(--z,1));font-family:'Segoe UI','Segoe UI Symbol',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.tykao .tych:hover,.tykao .tych.on{transform:translateY(-1px) scale(1.04)}
+/* the gliding selection: lit glass behind the chosen one */
+.tysel{position:absolute;left:0;top:0;z-index:-1;border-radius:11px;pointer-events:none;opacity:0;transition:opacity .12s;will-change:transform;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--tq) 30%,transparent),color-mix(in srgb,var(--tq) 16%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tq) 58%,transparent),inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px -8px color-mix(in srgb,var(--tq) 70%,transparent)}
+.tysel.on{opacity:1}
+/* an emoji sent: a copy pops up and fades where it was */
+.typop{position:fixed;z-index:61;pointer-events:none;font-size:28px;line-height:1;font-family:'Segoe UI Emoji',sans-serif;translate:none}
+
+/* the clipboard's cards: what was copied, newest first; pin and remove at the side */
+.tycard{position:relative;display:flex;flex-direction:column;gap:6px;margin:0 0 6px;padding:10px 12px 8px;border-radius:13px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.05);cursor:pointer;overflow:hidden;transition:background-color .15s}
+.tycard:hover{background:radial-gradient(180px circle at var(--mx,50%) var(--my,-60px),rgba(255,255,255,.075),transparent 70%),rgba(255,255,255,.06)} /* a soft light where the hand is (typing.js sets --mx, --my as it moves) */
+.tybody .tycard.on:hover{background:radial-gradient(180px circle at var(--mx,50%) var(--my,-60px),rgba(255,255,255,.06),transparent 70%)}
+.tycard.pinned{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tq) 45%,transparent),inset 3px 0 0 color-mix(in srgb,var(--tq) 85%,transparent)}
+.tybody .tycard.on{background:none;box-shadow:none}
+.tybody .tycard.on.pinned{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tq) 85%,transparent)}
+.tytext{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;color:var(--text,#eef1f7)}
+.typic{display:block;max-width:100%;max-height:120px;border-radius:8px;object-fit:contain;align-self:flex-start;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 6px 14px -6px rgba(0,0,0,.7);background:repeating-conic-gradient(#2a2f3a 0 25%,#20242d 0 50%) 0 0/14px 14px}
+.tyfiles{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text,#eef1f7)}
+.tyfiles svg{flex:none;width:18px;height:18px;color:#f5b43a;fill:color-mix(in srgb,#f5b43a 30%,transparent)}
+.tyfiles span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tymeta{display:flex;align-items:center;gap:2px;min-width:0}
+.tymeta small{flex:1;min-width:0;color:var(--dim,#939cb0);font-size:calc(11.5px*var(--z,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tyact{flex:none;display:grid;place-items:center;width:28px;height:26px;border:0;border-radius:8px;background:none;color:var(--dim,#939cb0);cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}
+.tyact svg{width:15px;height:15px}
+.tycard:hover .tyact,.tycard.on .tyact,.tyact.on,.tyact:focus-visible{opacity:1}
+.tyact:hover{background:rgba(255,255,255,.1);color:var(--text,#eef1f7)}
+.tyact.on{color:var(--tq)}
+.tyact.on svg{fill:color-mix(in srgb,var(--tq) 40%,transparent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--tq) 60%,transparent))}
+.tynone{padding:30px 16px;text-align:center;color:var(--soft,#b6bdcc)}
+.tynone>b{display:block;font-size:calc(15px*var(--z,1));color:var(--text,#eef1f7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tynone>p{margin:6px 0 14px;color:var(--dim,#939cb0);line-height:1.4}
+.tychoices{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.typane .btn,.typill .btn{font-size:calc(13px*var(--z,1));background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:var(--text,#eef1f7)}
+.typane .btn:hover,.typill .btn:hover{background:rgba(255,255,255,.12)}
+.typane .btn.main{background:color-mix(in srgb,var(--tq) 78%,#fff 6%);border-color:transparent;color:#04070d;font-weight:650}
+.typane .btn.small,.typill .btn.small{padding:4px 10px}
+.typane :is(button,input):focus-visible,.typill button:focus-visible{outline:2px solid color-mix(in srgb,var(--tq) 80%,#fff);outline-offset:2px}
+
+/* the foot: where Enter sends it */
+.tyfoot{flex:none;display:flex;align-items:center;gap:8px;min-height:30px;margin:4px 2px 0;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--text,#eef1f7) 9%,transparent);color:var(--dim,#939cb0);font-size:calc(12px*var(--z,1))}
+.tycut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* voice typing: a pill above the bar, in the middle; it never takes the keyboard. Its three bars jump once for each thing heard, then rest */
+.typill{position:fixed;left:50%;z-index:60;display:flex;align-items:center;gap:12px;box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));padding:8px 8px 8px 10px;border-radius:999px;color:var(--text,#eef1f7);
+  font-size:calc(13.5px*var(--z,1));--tq:var(--e3,var(--ga,#609cff));translate:-50% 0;background:rgba(6,8,12,.94);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.12),0 0 24px -6px color-mix(in srgb,var(--tq) 70%,transparent),0 14px 34px rgba(0,0,0,.6)}
+.typill[hidden]{display:none}
+.typill svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tymic{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--tq) 34%,transparent),color-mix(in srgb,var(--tq) 20%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tq) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.18);color:#fff}
+.tymic>svg{width:17px;height:17px}
+.tybars{display:flex;align-items:flex-end;gap:2px;height:14px}
+.tybars b{width:3px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--tq) 60%,#fff);transform-origin:50% 100%}
+.typill.heard .tybars b{animation:tbar .5s cubic-bezier(.3,1.6,.4,1) both}
+.typill.heard .tybars b:nth-child(2){animation-delay:.06s}.typill.heard .tybars b:nth-child(3){animation-delay:.12s}
+@keyframes tbar{40%{transform:scaleY(3.2)}100%{transform:scaleY(1)}}
+.tysay{color:var(--soft,#b6bdcc)}
+.typill.heard .tysay{color:var(--text,#eef1f7)}
+:is(body.still:not(.awake3d),body.lessmotion) :is(.tych,.tysel,.tytab,.tycard,.tyact,.tysearch){transition:none!important}
+:is(body.still:not(.awake3d),body.lessmotion) .tych:is(:hover,.on){transform:none;filter:none}
+:is(body.still:not(.awake3d),body.lessmotion) .typill.heard .tybars b{animation:none}
+@media (prefers-reduced-motion:reduce){.typill.heard .tybars b{animation:none}.tych,.tysel,.tytab,.tycard,.tyact{transition:none}}
+/* on the bar's own window another sheet (island.css) keeps a list of what may show there that lacks these: this wins over it (more
+   specific), so the panel and the pill show in front of apps as they should */
+body.barwin>#type3d:not([hidden]),body.barwin>#dict3d:not([hidden]){display:flex!important}
+body.barwin>.typop:not(#_){display:block!important} /* :not(#_): the weight of an id, to outrank that list */
+/* ---- clear glass (glassart.css, the same as Files' window): the emoji and clipboard panel and the voice typing pill are clear glass with a
+   slight dark tint and drops of ink blooming inside it (typing.js glassLayer), in every look and over anything. Nothing frosted, nothing
+   white: the tabs, the search line and the buttons are tinted pills, the emoji and the clipboard sit on a pane of twice the window's tint
+   (each clip a little deeper again), every edge drawn twice and the words with a tight dark contour, so it reads over a white page too */
+html body :is(.typane,.typill).gx{--text:#fff;--soft:#f1f4f9;--dim:#dfe4ee;background:var(--gx-win)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:transparent;
+  box-shadow:var(--gx-rim),0 0 28px -10px color-mix(in srgb,var(--tq) 45%,transparent),0 24px 60px -12px rgba(0,0,0,.5)}
+.typane.gx .tytabs{padding:3px;margin:0 0 8px;border-radius:13px;background:var(--gx-pill);box-shadow:var(--gx-rim)}
+.typane.gx .tyline{bottom:2px}
+.typane.gx .tysearch{background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim)}
+.typane.gx .tysearch:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tq) 85%,#fff),0 0 0 1px rgba(0,0,0,.4),0 0 0 4px color-mix(in srgb,var(--tq) 26%,transparent)}
+.typane.gx .tybody{margin:8px 0 0;padding:6px;border-radius:16px;background:var(--gx-pane);box-shadow:var(--gx-rim)}
+.typane.gx .tycard{background:rgba(12,16,26,min(.92,calc(.34*var(--glass-k,1))));box-shadow:var(--gx-rim)}
+.typane.gx .tycard:hover{background:radial-gradient(180px circle at var(--mx,50%) var(--my,-60px),rgba(255,255,255,.07),transparent 70%),rgba(12,16,26,min(.92,calc(.34*var(--glass-k,1))))}
+.typane.gx :is(.tytone,.btn:not(.main)),.typill.gx .btn{background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim)}
+.typane.gx .tytones{background:rgba(12,16,26,min(.92,calc(.86*var(--glass-k,1))));box-shadow:var(--gx-rim),0 12px 30px rgba(0,0,0,.5)}
+.typane.gx .tyfoot{border-top-color:rgba(255,255,255,.16);box-shadow:0 -1px 0 rgba(0,0,0,.2)}
+:is(.typane,.typill).gx .btn.main,.typane.gx .tych{text-shadow:none}

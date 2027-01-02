@@ -1,0 +1,126 @@
+/* The launcher, the Run box and the power menu (launcher.js, the whole-desktop edition only): the same glass as the ask bar's suggestions and
+   the 3D bar's tray row, standing just above the bar in the middle of the screen, as Start stood above the taskbar. The rows light the way the
+   ask bar's suggestions do; the questions are the desktop's own (dialog.js). A panel rises from the bar on a spring and its rows rise in one after
+   another; the selection is one piece of lit glass that glides between rows (launcher.js, motion.js). With Less motion nothing moves. */
+.lpane,.lpk{position:fixed;z-index:58;display:flex;flex-direction:column;box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:var(--lmax,640px);padding:16px 16px 12px;border-radius:32px;color:var(--text);
+  background:color-mix(in srgb,var(--bar) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid color-mix(in srgb,var(--text) 16%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 28px -8px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 55%,transparent),0 24px 60px rgba(0,0,0,.6);transform-origin:50% 100%}
+.lpane[hidden]{display:none}
+.lpane.ldown,.lpk.ldown{transform-origin:50% 0}
+body.oled :is(.lpane,.lpk){background:rgba(0,0,0,.9);border-color:rgba(255,255,255,.12)}
+body.lite :is(.lpane,.lpk){-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#launcher,#launcherpk{width:min(720px,calc(100vw - 32px));height:min(620px,var(--lmax,620px));padding:18px 18px 14px;border-radius:36px;transform-origin:50% 100%}
+:is(#launcher,#launcherpk) .lgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+:is(#launcher,#launcherpk) .ltile{padding:14px 8px 12px;border-radius:22px;background:rgba(255,255,255,.055);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px rgba(255,255,255,.04)}
+:is(#launcher,#launcherpk) .ltile .lico{width:44px;height:44px;border-radius:16px}
+:is(#launcher,#launcherpk) .lsearch{height:50px;border-radius:999px;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.1)}
+:is(#launcher,#launcherpk) .lrow{border-radius:999px;padding:8px 14px}
+:is(#launcher,#launcherpk) .lsel{border-radius:22px} /* as round as a row (a pill) and as a tile, so the light fits whichever it is on */
+:is(#launcher,#launcherpk) .lhead{margin:14px 8px 8px;letter-spacing:.04em;text-transform:uppercase;font-size:calc(11.5px*var(--z,1))}
+:is(#launcher,#launcherpk) .lletter{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;margin:10px 6px 6px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.06)}
+:is(#launcher,#launcherpk) .lfoot{border-top:0;gap:8px}
+:is(#launcher,#launcherpk) .lbtn{border-radius:999px;background:rgba(255,255,255,.06);padding:8px 14px}
+/* the search line */
+.lsearch{flex:none;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:14px;background:rgba(0,0,0,.32);border:1px solid var(--edge);cursor:text}
+.lsearch:focus-within{border-color:color-mix(in srgb,var(--e3,var(--ga,#609cff)) 70%,var(--edge2))}
+.lsearch svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--dim);stroke-width:1.6;stroke-linecap:round}
+#lfind,.lfindpk{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--text);font:inherit;font-size:calc(16px*var(--z,1));outline:0}
+#lfind::placeholder,.lfindpk::placeholder{color:var(--dim)}
+/* what shows under it: pinned and recent as tiles, every app as rows */
+.lbody{position:relative;flex:1;min-height:0;overflow:auto;margin:10px -6px 0;padding:0 6px 6px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.lhead{margin:10px 6px 6px;font-size:calc(12.5px*var(--z,1));font-weight:600;color:var(--soft);letter-spacing:.02em}
+.lhead:first-child{margin-top:2px}
+.lnote{margin:6px 8px 10px;color:var(--dim);font-size:calc(13px*var(--z,1))}
+.lgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.ltile{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 4px 8px;border:0;border-radius:12px;background:none;color:var(--soft);font:inherit;font-size:calc(12px*var(--z,1));cursor:pointer}
+.ltile>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.ltile .lico{width:38px;height:38px;border-radius:10px;font-size:17px}
+.ltile:hover{background:var(--hover);color:var(--text)}
+.lletter{margin:8px 10px 2px;font-size:calc(12px*var(--z,1));font-weight:700;color:color-mix(in srgb,var(--e3,var(--ga,#609cff)) 75%,var(--soft))}
+.lrow{display:flex;align-items:center;gap:12px;min-width:0;padding:6px 10px;border-radius:12px;color:var(--soft);cursor:pointer}
+.lrow>b{flex:0 1 auto;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow>small{flex:0 1 auto;min-width:40px;margin-left:auto;text-align:right;color:var(--dim);font-size:calc(12px*var(--z,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow:hover{background:var(--hover);color:var(--text)}
+.lpin{flex:none;visibility:hidden;padding:3px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--raise);color:var(--soft);font:inherit;font-size:calc(12px*var(--z,1));cursor:pointer}
+.lrow:hover .lpin,.lrow.on .lpin{visibility:visible}
+.lpin:hover{color:var(--text);border-color:var(--edge2)}
+:is(.lrow,.ltile).on{color:var(--text);background:color-mix(in srgb,var(--e3,var(--ga,#609cff)) 24%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -3px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 60%,transparent)} /* lit, with a glow that spills just past its edge: no outline */
+/* the gliding selection: lit glass behind the chosen row, a brighter edge on top where the light catches it and a soft pool of the bar's light
+   under it. It carries the light, so the row itself stays clear */
+.lbody.glide :is(.lrow,.ltile).on{background:none;box-shadow:none}
+.lsel{position:absolute;left:0;top:0;z-index:-1;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .12s;will-change:transform;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--e3,var(--ga,#609cff)) 30%,transparent),color-mix(in srgb,var(--e3,var(--ga,#609cff)) 18%,transparent));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 14px -3px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 62%,transparent),0 6px 18px -8px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 70%,transparent)}
+.lsel.on{opacity:1}
+body.still .lsel{transition:none}
+/* the launcher's parked copy (launcher.js twinOf): drawn as the launcher is; with motion, waiting in the rise's first pose, its rows not yet in */
+.lpk{contain:layout style;will-change:transform} /* drawn once and kept, on a layer of its own: nothing in it reaches the rest of the page, and putting it away or the bar sliding past it draws nothing again */
+.lpk.lrise :is(.lrow,.ltile,.lhead,.lletter){opacity:0}
+/* an app being started: its picture, thrown to the bar */
+.lfly{position:fixed;z-index:70;margin:0;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+/* an app's picture, or its first letter while there is none */
+.lico{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:7px;font-style:normal;font-weight:700;font-size:13px;color:var(--dim);background:var(--img) center/contain no-repeat}
+.lico.noimg{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.lico.lglyph svg{width:16px;height:16px;fill:none;stroke:var(--soft);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* nothing found: what you could do instead, as buttons */
+.lnone{padding:34px 20px;text-align:center;color:var(--soft)}
+.lnone>b{display:block;font-size:calc(16px*var(--z,1));color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnone>p{margin:6px 0 14px;color:var(--dim)}
+.lchoices{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.lchoices .btn.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 70%,transparent)}
+/* the foot: Files, Run, Power */
+.lfoot{flex:none;display:flex;align-items:center;gap:4px;margin:8px -4px 0;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+.lgap{flex:1}
+.lbtn{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:0;border-radius:10px;background:none;color:var(--soft);font:inherit;font-size:calc(13px*var(--z,1));cursor:pointer}
+.lbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.lbtn:hover,.lbtn:focus-visible{background:var(--hover);color:var(--text);outline:0}
+/* the Run box */
+.lrunbox{width:min(540px,calc(100vw - 32px));padding:18px 20px 14px}
+:is(.lpane,.lpk) h3{margin:0 0 4px;font-size:calc(17px*var(--z,1));font-weight:600}
+.lsub{margin:0 0 4px;color:var(--dim);font-size:calc(13px*var(--z,1))}
+.lrunbox .dlg-in{margin:8px 0 8px}
+.rsays{min-height:20px;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.04);color:var(--soft);font-size:calc(13.5px*var(--z,1));line-height:1.4;overflow-wrap:anywhere}
+.rsays:empty{visibility:hidden}
+.rsays.go{color:var(--text);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--green) 80%,transparent)}
+.rsays.bad{color:var(--oops);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--red) 80%,transparent)}
+.lrunbox .btns{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px}
+.lkeys{margin-right:auto;color:var(--dim);font-size:calc(12px*var(--z,1))}
+/* the power menu */
+.lpowerpane{width:min(380px,calc(100vw - 32px));padding:16px 10px 10px;overflow:auto}
+.lpowerpane>h3{margin:0 10px 8px}
+.lpowerpane>.lhead{margin:12px 12px 4px}
+.lpowerpane .btns{display:flex;justify-content:flex-end;padding:8px 10px 2px}
+.lpick{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lpick>b{font-weight:600;font-size:calc(14px*var(--z,1))}
+.lpick>small{color:var(--dim);font-size:calc(12.5px*var(--z,1))}
+.lpick:hover,.lpick:focus-visible{background:var(--hover);outline:0}
+.lpick[data-action^=update]>b{color:var(--amber)}
+.lupd{margin:0 12px 8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--amber) 12%,transparent);color:var(--soft);font-size:calc(12.5px*var(--z,1));line-height:1.4}
+.lmenu{z-index:62}
+/* ---- clear glass (glassart.css, the same as Files' window): the launcher, the Run box and the power menu are clear glass with a slight dark
+   tint and an aurora's curtains inside it (launcher.js glassLayer), in every look and over anything: the bar's own see-through window (over
+   your apps) or the desktop's page. Nothing frosted and nothing white: the search line, the tiles, the letters and the foot's buttons are
+   tinted glass laid on it (the tiles twice the window's tint, the pills a little more), every edge drawn twice (a light line inside, a dark
+   hairline outside) and the words carry a tight dark contour, so it reads over a white page as over a night sky */
+html body :is(.lpane,.lpk).gx{--text:#fff;--soft:#f1f4f9;--dim:#dfe4ee;--hover:rgba(255,255,255,.09);background:var(--gx-win)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:transparent;
+  box-shadow:var(--gx-rim),0 0 28px -10px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 45%,transparent),0 24px 60px -12px rgba(0,0,0,.5)}
+:is(.lpane,.lpk).gx .lsearch{background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim)}
+:is(.lpane,.lpk).gx .lsearch:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 85%,#fff),0 0 0 1px rgba(0,0,0,.4),0 0 0 4px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 26%,transparent)}
+:is(#launcher,#launcherpk).gx .ltile{background:var(--gx-pane);box-shadow:var(--gx-rim)}
+:is(#launcher,#launcherpk).gx .ltile:hover{background:color-mix(in srgb,var(--gx-pane),rgba(255,255,255,.1) 14%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(0,0,0,.32)}
+:is(#launcher,#launcherpk).gx :is(.lletter,.lbtn){background:var(--gx-pill);box-shadow:var(--gx-rim)}
+:is(.lpane,.lpk).gx .lrow:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 0 1px rgba(0,0,0,.2)}
+:is(.lpane,.lpk).gx .lico.noimg{background:var(--gx-pill);box-shadow:var(--gx-rim)}
+:is(.lpane,.lpk).gx .lsel{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 80%,#fff),inset 0 1px 0 rgba(255,255,255,.26),0 0 0 1px rgba(0,0,0,.42),0 0 18px -6px var(--e3,var(--ga,#609cff))}
+:is(.lpane,.lpk).gx :is(.lrow,.ltile).on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 80%,#fff),0 0 0 1px rgba(0,0,0,.42),0 0 14px -3px color-mix(in srgb,var(--e3,var(--ga,#609cff)) 60%,transparent)}
+:is(.lpane,.lpk).gx .lfoot{border-top-color:rgba(255,255,255,.14);box-shadow:0 -1px 0 rgba(0,0,0,.22)}
+.lpane.gx :is(.rsays,.lupd){background:var(--gx-pane);box-shadow:var(--gx-rim)}
+.lpane.gx .dlg-in{background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim);color:var(--text)}
+.lpane.gx .btn:not(.main){background:var(--gx-pill);border-color:transparent;box-shadow:var(--gx-rim);color:var(--text)}
+.lpane.gx .btn:not(.main):hover{background:color-mix(in srgb,var(--gx-pill),#fff 10%)}
+.lpane.gx .lpick:hover,.lpane.gx .lpick:focus-visible{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 0 0 1px rgba(0,0,0,.22)}
+/* what you read sits on a pane of twice the tint, as Files' list does, so a row's name reads over a page of black words as well as over the
+   dark; the tiles in it are a little deeper again */
+:is(#launcher,#launcherpk).gx .lbody{margin:10px 0 0;padding:6px 8px 8px;border-radius:24px;background:var(--gx-pane);box-shadow:var(--gx-rim)}
+:is(#launcher,#launcherpk).gx .ltile{background:rgba(12,16,26,min(.92,calc(.34*var(--glass-k,1))))}
+.lpane.gx.lpowerpane .lpick{background:var(--gx-pane);box-shadow:var(--gx-rim);margin:0 0 6px}

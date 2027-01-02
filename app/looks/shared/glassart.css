@@ -1,0 +1,17 @@
+/* The glass every panel shares (glassart.js glassLayer): Files' clear glass (fileswin.css body.glass .fw-alone), made for all of them.
+   The panel itself is clear glass with a slight dark tint (--gx-win), what sits in it (cards, lists, panes) twice that (--gx-pane), and its
+   pills and buttons a little more again (--gx-pill); never a blur, never a white fill. The motif lives inside the glass on a layer of its
+   own (.gxa: a canvas painted once, turned only under the pointer), under everything in the panel and over its tint. Every edge is drawn
+   twice, a thin light line inside and a dark hairline outside, and the words carry a tight dark contour, so it all reads over a white page
+   as over a night sky. */
+.gx{--gx-win:rgba(12,16,26,min(.92,calc(.24*var(--glass-k,1))));--gx-pane:rgba(12,16,26,min(.92,calc(.48*var(--glass-k,1))));--gx-pill:rgba(12,16,26,min(.92,calc(.68*var(--glass-k,1))));--gx-in:rgba(255,255,255,.16);--gx-in2:rgba(255,255,255,.3);--gx-out:rgba(0,0,0,.24);
+  --gx-halo:0 0 .6px rgba(0,0,0,.95),0 0 1.6px rgba(0,0,0,.9),0 1px 2.5px rgba(0,0,0,.75),0 0 7px rgba(0,0,0,.42);
+  --gx-rim:inset 0 0 0 1px var(--gx-in),inset 0 1px 0 var(--gx-in2),0 0 0 1px var(--gx-out);text-shadow:var(--gx-halo);isolation:isolate} /* isolated: the layer's z-index of -1 stays inside it, over its tint, whatever stands round it */
+.gxa{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;border-radius:inherit;contain:strict}
+.gxa-art{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:var(--gxa-o,.62);will-change:transform;transform:translateZ(0);
+  transition:transform .9s linear(0,0.094,0.29,0.5,0.675,0.801,0.883,0.932,0.962,0.98,0.99,0.996,1.001,1.003,1.003,1.002,1.001,1)} /* turned by the hand on a spring that settles with a breath of overshoot, all on the compositor */
+.gxa-sheen{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(48% 34% at 28% 6%,rgba(255,255,255,.07),transparent 70%),linear-gradient(112deg,transparent 38%,rgba(255,255,255,.03) 46%,transparent 54%)}
+.gxa::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(162deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 22%,rgba(255,255,255,.03) 55%,color-mix(in srgb,var(--e3,var(--ga,#609cff)) 50%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)} /* the rim of light round its edge, brightest at the top-left, the accent at the foot */
+.gxa.gxa-flat::after,.gxa.gxa-flat .gxa-sheen{display:none} /* a window of its own: its frame is the window's */
+:is(body.lessmotion,body.still:not(.awake3d)) .gxa-art{transform:none!important;transition:none}
+@media (prefers-reduced-motion:reduce){.gxa-art{transform:none!important;transition:none}}

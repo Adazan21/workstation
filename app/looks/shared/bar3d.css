@@ -38,11 +38,14 @@ body.bar3d #ask #shelf3d{position:absolute;z-index:2;left:50%;bottom:calc(100% +
 body.bar3d #ask #shelf3d>:is(#brain,#mic,#play,#chat2,#web,#pic,#gear){--m:0;--u:0;position:relative;display:block;flex:none;width:48px;height:50px;margin:0;padding:0;border:0;border-radius:0;font-size:0;line-height:0;color:var(--soft);cursor:pointer;outline:0;
   background:radial-gradient(closest-side,rgba(0,0,0,calc(.85 - var(--m) * .45)),rgba(0,0,0,calc(.35 - var(--m) * .25)) 62%,transparent) 50% 100%/calc(52px + var(--m) * 12px) 14px no-repeat}
 body.bar3d #ask #shelf3d>#brain>*{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* the lead's name stays for screen readers */
-body.bar3d #ask #shelf3d>button::before,body.bar3d #ask #shelf3d>button::after{content:'';position:absolute;left:calc(50% - var(--k3) / 2);bottom:7px;width:var(--k3);height:var(--k3);transform-origin:50% 100%;pointer-events:none;
+body.bar3d #ask #shelf3d button::before,body.bar3d #ask #shelf3d button::after{content:'';position:absolute;left:calc(50% - var(--k3) / 2);bottom:7px;width:var(--k3);height:var(--k3);transform-origin:50% 100%;pointer-events:none;
   transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32)) perspective(520px) rotateX(calc(var(--kt) * (1 - var(--u) * var(--ks))))}
-body.bar3d #ask #shelf3d>button::before{border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 48%,rgba(255,255,255,.06)),color-mix(in srgb,var(--bar) 82%,transparent);
+/* the hand's weight on a key (bar3d.js): --r leans it from its foot the way the pointer swept over it, --q squashes it as it is pressed (wider,
+   lower) and stretches it as it pops back (below 0). Separate from transform, so they ride on top of the lift; at rest both are 0 */
+body.bar3d #ask #shelf3d button::before,body.bar3d #ask #shelf3d button::after,body.bar3d #ask #shelf3d .k3 :is(.glow3d,.halo3d){rotate:calc(var(--r,0) * 1deg);scale:calc(1 + var(--q,0) * .08) calc(1 - var(--q,0) * .12)}
+body.bar3d #ask #shelf3d button::before{border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 48%,rgba(255,255,255,.06)),color-mix(in srgb,var(--bar) 82%,transparent);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 0 rgba(255,255,255,.07),0 0 0 1px rgba(255,255,255,.07),0 4px 0 -1px rgba(255,255,255,calc(.1 * (1 - var(--u)))),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
-body.bar3d #ask #shelf3d>button::after{background:currentColor;-webkit-mask:var(--ico) center/22px 22px no-repeat;mask:var(--ico) center/22px 22px no-repeat}
+body.bar3d #ask #shelf3d button::after{background:currentColor;-webkit-mask:var(--ico) center/22px 22px no-repeat;mask:var(--ico) center/22px 22px no-repeat}
 /* pointed at, focused, or switched on: the drawing lights, the key's rim takes the edge light, and a pool of it falls on the glass below */
 body.bar3d #ask #shelf3d>:is([data-hot],:hover,:focus-visible,[aria-pressed=true]){color:#fff}
 body.bar3d #ask #shelf3d>:is([data-hot],:focus-visible)::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 0 color-mix(in srgb,var(--e3) 40%,transparent),0 0 0 1px color-mix(in srgb,var(--e3) 60%,transparent),0 0 18px color-mix(in srgb,var(--e3) 38%,transparent),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
@@ -50,16 +53,16 @@ body.bar3d #ask #shelf3d>[aria-pressed=true]{background:radial-gradient(closest-
 body.bar3d #ask #shelf3d>[aria-pressed=true]::after{background:linear-gradient(#fff,color-mix(in srgb,#fff 40%,var(--e3)))}
 body.bar3d #ask #shelf3d>#brain.busy{background:radial-gradient(closest-side,color-mix(in srgb,var(--green) 70%,transparent),color-mix(in srgb,var(--green) 22%,transparent) 55%,transparent) 50% 100%/66px 20px no-repeat}
 body.bar3d #ask #shelf3d>#brain.busy::after{background:var(--green)}body.bar3d #ask #shelf3d>#brain.off::after{opacity:.45}body.bar3d #ask #shelf3d>#brain.blink::after{opacity:.4}
-/* Discord's count stays upright, riding the key's top corner as it lifts */
+/* a key's count (the browser's open tabs) stays upright, riding the key's top corner as it lifts */
 body.bar3d #ask #shelf3d>:is(#chat2,#web) .count{position:absolute;z-index:1;left:30px;bottom:7px;margin:0;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;line-height:18px;font-size:calc(11px*var(--z,1));font-weight:700;text-align:center;color:#fff;background:#e5484d;box-shadow:0 0 0 2px #000,0 0 12px rgba(229,72,77,.6);transform:translate(calc(var(--m) * 6.4px),calc(9px - 40px * cos(calc(var(--kt) * (1 - var(--u) * var(--ks)))) * (1 + var(--m) * .32) - var(--m) * 18px));pointer-events:none}
 /* ---- the keys, Floating (Settings > Look > Bar keys): standing up on the top as in the first 3D bar, springing up under the hand */
 body.bar3d.keysfloat #ask #shelf3d{bottom:calc(100% + 6px);height:70px}
 body.bar3d.keysfloat #ask #shelf3d>:is(#brain,#mic,#play,#chat2,#web,#pic,#gear){height:70px;background:radial-gradient(closest-side,rgba(0,0,0,calc(.9 - var(--m) * .5)),rgba(0,0,0,calc(.35 - var(--m) * .25)) 60%,transparent) 50% calc(100% - 1px)/calc(46px + var(--m) * 10px) 12px no-repeat}
-body.bar3d.keysfloat #ask #shelf3d>button::before,body.bar3d.keysfloat #ask #shelf3d>button::after{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
-body.bar3d.keysfloat #ask #shelf3d>button::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 0 rgba(255,255,255,.07),0 0 0 1px rgba(255,255,255,.07),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
+body.bar3d.keysfloat #ask #shelf3d button::before,body.bar3d.keysfloat #ask #shelf3d button::after{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
+body.bar3d.keysfloat #ask #shelf3d button::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -3px 0 rgba(255,255,255,.07),0 0 0 1px rgba(255,255,255,.07),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)}
 body.bar3d.keysfloat #ask #shelf3d>:is([aria-pressed=true],#brain.busy){background-size:62px 16px}
 body.bar3d.keysfloat #ask #shelf3d>:is(#chat2,#web) .count{bottom:35px;transform:translate(calc(var(--m) * 6.4px),calc(var(--m) * -30.8px))}
-/* the browser's key: its open tabs, a calm count in the bar's own light (Discord's red is for mentions); a soft glow under it while the browser is open (aria-pressed, as every key) */
+/* the browser's key: its open tabs, a calm count in the bar's own light; a soft glow under it while the browser is open (aria-pressed, as every key) */
 body.bar3d #ask #shelf3d>#web .count{color:#fff;background:color-mix(in srgb,var(--e3,#609cff) 46%,#0b0f16);box-shadow:0 0 0 2px #000,inset 0 0 0 1px color-mix(in srgb,var(--e3,#609cff) 70%,transparent),0 0 12px color-mix(in srgb,var(--e3,#609cff) 55%,transparent)}
 /* the label: a small piece of glass above the key that is up */
 body.bar3d #tip3d{position:absolute;left:0;bottom:57px;z-index:3;padding:6px 11px;border-radius:10px;white-space:nowrap;pointer-events:none;opacity:0;transform-origin:50% 100%;
@@ -70,28 +73,318 @@ body.bar3d #tip3d:empty{display:none}
 /* while you type the keys wait quietly, as the flat bar's buttons do (Photo included) */
 body.bar3d .glass.typing:not(:hover) #shelf3d>#pic{opacity:.34;transition:opacity .35s}
 /* Less motion: nothing lifts or straightens, a key only lights */
-body.still.bar3d #ask #shelf3d>button{--m:0!important;--u:0!important}body.still.bar3d #tip3d{bottom:54px}body.still.bar3d.keysfloat #tip3d{bottom:56px}
+body.still.bar3d:not(.awake3d) #ask #shelf3d button{--m:0!important;--u:0!important}body.still.bar3d:not(.awake3d) #tip3d{bottom:54px}body.still.bar3d.keysfloat:not(.awake3d) #tip3d{bottom:56px} /* awake3d: the whole-desktop edition, where a window over the scene stills the scene but not the bar (bar3d.js) */
 
 /* the home screen's Start something sits a little higher, clear of the keys */
 body.bar3d.cinema .spot[data-id=skills]{translate:0 -24px}
+/* Tiffany sits with the app icons. The typing bar stays away until her key opens it. Voice and Settings are off the bar. */
+body.bar3d #ask #shelf3d>:is(#mic,#gear){display:none!important}
+body.bar3d #ask #shelf3d>#tiffany3d{--m:0;--u:0;position:relative;display:block;flex:none;width:48px;height:50px;margin:0;padding:0;border:0;background:none;color:var(--soft);cursor:pointer}
+body.bar3d.keysfloat #ask #shelf3d>#tiffany3d{height:70px}
+/* The shell taskbar keeps the typing bar away until Tiffany opens it. The app pill stays. */
+body.bar3d.desk3d:not(.askopen) #ask>:not(#shelf3d),body.bar3d.askshut #ask>:not(#shelf3d),body.barwin.bar3d:not(.askopen) #ask>:not(#shelf3d){display:none!important}
+body.bar3d.desk3d:not(.askopen) #ask.glass>.pane,body.bar3d.desk3d:not(.askopen) #ask.glass::before,body.bar3d.desk3d:not(.askopen) #ask.glass::after,body.bar3d.desk3d:not(.askopen) #ask.glass>.halo,body.bar3d.askshut #ask.glass>.pane,body.bar3d.askshut #ask.glass::before,body.bar3d.askshut #ask.glass::after,body.bar3d.askshut #ask.glass>.halo,body.barwin.bar3d:not(.askopen) #ask.glass>.pane,body.barwin.bar3d:not(.askopen) #ask.glass::before,body.barwin.bar3d:not(.askopen) #ask.glass::after,body.barwin.bar3d:not(.askopen) #ask.glass>.halo{opacity:0}
+body.bar3d.desk3d:not(.askopen) #ask,body.bar3d.askshut #ask,body.barwin.bar3d:not(.askopen) #ask{background:transparent;border-color:transparent;box-shadow:none;min-height:0;height:0;padding:0;border-width:0;overflow:visible}
+body.bar3d.desk3d:not(.askopen) #bar,body.bar3d.askshut #bar,body.barwin.bar3d:not(.askopen) #bar{pointer-events:none;overflow:visible;height:auto}
+body.bar3d.desk3d #shelf3d,body.bar3d.askshut #shelf3d,body.barwin.bar3d #shelf3d{pointer-events:auto;visibility:visible;opacity:1}
+body.bar3d.desk3d:not(.askopen) #bar>#hints,body.bar3d.desk3d:not(.askopen) #bar>#pics,body.bar3d.askshut #bar>#hints,body.bar3d.askshut #bar>#pics,body.barwin.bar3d:not(.askopen) #bar>#hints,body.barwin.bar3d:not(.askopen) #bar>#pics{display:none}
+body.barwin.bar3d.askopen #ask{pointer-events:auto} /* the same height as on the desktop's page, which lays the screen out round it */
+body.barwin.bar3d.askopen #bar{pointer-events:auto}
+body.nobar #bar,body.nobar #shelf3d{visibility:hidden!important;pointer-events:none!important}
+/* Put away (the whole-desktop edition, bar3d.js askOpen): the app pill docks at the bottom middle of the screen, wherever the layout keeps the typing
+   bar's place, as a pill of dark glass with a soft shadow under it. Open, the keys stand on the box's glass again. askmove: #bar's own slide waits
+   while the pill glides between the two on a spring (bar3d.js glide) */
+body.bar3d.askshut #bar{left:50%!important;width:min(1215px,calc(100% - 620px))!important;translate:-50% 0;top:auto!important;bottom:var(--dock,12px)!important;height:var(--dockh)!important;margin-top:0!important;--dockh:50px}
+body.bar3d.keysfloat.askshut #bar{--dockh:57px}
+body.bar3d.askshut #bar #ask{height:var(--dockh)} /* the box the docked glass fills: what the launcher, pop-ups, quick settings and the core's "where is the taskbar" measure */ /* as wide as the typing bar at home, so the keys fit the same way (smaller keys, then "more"), with room for the Spotify and Discord pills either side */
+body.bar3d.askshut #ask #shelf3d{bottom:0;padding:0 12px;--dockin:0px}
+body.bar3d.askshut.bartop #bar{top:var(--dock,12px)!important;bottom:auto!important} /* a look with the bar at the top (Day): the pill docks at the top edge */
+body.bar3d.askshut.bartop #ask #shelf3d{bottom:auto;top:calc(0px - var(--dockin,0px))}
+body.bar3d.keysfloat.askshut #ask #shelf3d{--dockin:13px} /* floating keys keep room above them to rise into; the glass hugs the keys, not that room */
+body.bar3d.askshut #ask #shelf3d::before{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:0;top:var(--dockin);border-radius:28px;pointer-events:none;background:var(--rimbg);box-shadow:var(--rimsh)}
+body.askmove #bar{transition:none!important}
 /* ---- the plan gauges, in the bar just left of Ask (bar3d.js moves #lims there; use.js still draws them). Each gauge is a column the
    bar's height, its ring and percentage centred in it, flat in the bar. Its name and time left stand on the top straight above it as
    raised lettering: lifted a little off the glass, leaning back a touch less than the keys, with a soft shadow on the glass beneath.
    The typing box gives up the room, so they never cover what you type; a narrow bar keeps only Session */
 body.bar3d #ask{container-type:inline-size}
 body.bar3d #ask>#lims{position:relative;inset:auto;flex:none;align-self:stretch;display:flex;align-items:stretch;gap:calc(30px*var(--z,1));margin:0 6px 0 8px;padding:0;pointer-events:none}
-body.bar3d #ask>#lims .gg{flex:none;width:calc(50px*var(--z,1));height:auto}
-body.bar3d #ask>#lims .gg b{top:52%;font-size:calc(15.5px*var(--z,1))}
-body.bar3d #ask>#lims .gg :is(i,span){top:auto;left:50%;translate:-50% 0;line-height:1;opacity:1;transform-origin:50% 100%;transform:perspective(520px) rotateX(var(--wt));
+body.bar3d #ask>#lims>.gg{flex:none;width:calc(50px*var(--z,1));height:auto}
+body.bar3d #ask>#lims>.gg b{top:52%;font-size:calc(15.5px*var(--z,1))}
+body.bar3d #ask>#lims>.gg :is(i,span){top:auto;left:50%;translate:-50% 0;line-height:1;opacity:1;transform-origin:50% 100%;transform:perspective(520px) rotateX(var(--wt));
   text-shadow:0 -1px 0 rgba(255,255,255,.22),0 1px 0 rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.55),0 3px 6px rgba(0,0,0,.8)} /* lit on top, a little thickness and shadow below: letters that stand up */
-body.bar3d #ask>#lims .gg i{bottom:calc(100% + 9px);font-size:calc(16px*var(--z,1));font-weight:600}
-body.bar3d #ask>#lims .gg span{bottom:calc(100% + 12px + 16px * var(--z,1) * cos(var(--wt)));font-size:calc(11px*var(--z,1));letter-spacing:.1em;color:var(--soft)}
-body.bar3d #ask>#lims .gg:hover span{color:var(--text)}
+body.bar3d #ask>#lims>.gg i{bottom:calc(100% + 9px);font-size:calc(16px*var(--z,1));font-weight:600}
+body.bar3d #ask>#lims>.gg span{bottom:calc(100% + 12px + 16px * var(--z,1) * cos(var(--wt)));font-size:calc(11px*var(--z,1));letter-spacing:.1em;color:var(--soft)}
+body.bar3d #ask>#lims>.gg:hover span{color:var(--text)}
 /* their shadow on the glass: a soft dark pool just under the raised words */
-body.bar3d #ask>#lims .gg::before{content:'';position:absolute;left:50%;bottom:calc(100% + 1px);width:calc(76px*var(--z,1));height:12px;translate:-50% 0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.3) 60%,transparent)}
-@container (max-width:940px){body.bar3d #ask>#lims:has(.gg[aria-label=Session]) .gg:not([aria-label=Session]){display:none}} /* under 940px the keys in the middle would stand on the gauges' names */
+body.bar3d #ask>#lims>.gg::before{content:'';position:absolute;left:50%;bottom:calc(100% + 1px);width:calc(76px*var(--z,1));height:12px;translate:-50% 0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.3) 60%,transparent)}
+@container (max-width:940px){body.bar3d #ask>#lims:has(.gg[aria-label=Session])>.gg:not([aria-label=Session]){display:none}} /* under 940px the keys in the middle would stand on the gauges' names */
 /* what opens above the bar (suggestions, the chat list, photos to send) stands in front of the keys; the keys step aside while it is open */
 body.bar3d #bar>:is(#hints,#pics){z-index:3}
 body.bar3d #pics{bottom:124px}
 body.bar3d #bar:has(#hints:not([hidden]),#convs:not([hidden])) #shelf3d{opacity:0;pointer-events:none}
+
+/* ---- the whole-desktop edition (bar3d.js, "open apps and tray icons"): the bar is the taskbar. Open apps stand beside the bar's own keys as
+   keys of the same glass with the same springs (--m, --u) and label; only the drawing on the key is the app's own icon (--img). A thin line
+   parts them from the bar's keys. The app in front has the same pool of light as a key that is switched on; one asking for attention glows
+   amber, softly breathing (steady with Less motion); a minimised one is dimmer. The tray key and the "more" key open a glass row above */
+body.bar3d #ask #shelf3d .k3{--m:0;--u:0;position:relative;display:block;flex:none;width:48px;height:50px;margin:0;padding:0;border:0;border-radius:0;font-size:0;line-height:0;color:var(--soft);cursor:pointer;outline:0;
+  background:radial-gradient(closest-side,rgba(0,0,0,calc(.85 - var(--m) * .45)),rgba(0,0,0,calc(.35 - var(--m) * .25)) 62%,transparent) 50% 100%/calc(52px + var(--m) * 12px) 14px no-repeat}
+body.bar3d.keysfloat #ask #shelf3d .k3{height:70px;background:radial-gradient(closest-side,rgba(0,0,0,calc(.9 - var(--m) * .5)),rgba(0,0,0,calc(.35 - var(--m) * .25)) 60%,transparent) 50% calc(100% - 1px)/calc(46px + var(--m) * 10px) 12px no-repeat}
+body.bar3d #ask #shelf3d .k3[hidden]{display:none}
+body.bar3d #ask #shelf3d .k3.app:not(.noimg)::after{-webkit-mask:none;mask:none;background:var(--img) center/26px 26px no-repeat;opacity:.88}
+body.bar3d #ask #shelf3d .k3.app:not(.noimg):is([data-hot],:hover,:focus-visible,[data-on])::after{opacity:1}
+body.bar3d #ask #shelf3d .k3.app.min::after{opacity:.5}
+body.bar3d #ask #shelf3d .k3:is([data-hot],:hover,:focus-visible,[data-on],[aria-expanded=true]){color:#fff}
+body.bar3d #ask #shelf3d .k3:is([data-on],[aria-expanded=true]){background:radial-gradient(closest-side,color-mix(in srgb,var(--e3) 85%,transparent),color-mix(in srgb,var(--e3) 28%,transparent) 55%,transparent) 50% 100%/100% 20px no-repeat} /* the pool fits inside the key's box, so it never shows an edge */
+body.bar3d.keysfloat #ask #shelf3d .k3:is([data-on],[aria-expanded=true]){background-size:100% 16px}
+body.bar3d #ask #shelf3d .k3[data-on]:not([data-hot])::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 0 color-mix(in srgb,var(--e3) 45%,transparent),0 0 0 1px color-mix(in srgb,var(--e3) 55%,transparent),0 0 12px color-mix(in srgb,var(--e3) 26%,transparent),0 calc(2px + var(--m) * 12px) calc(5px + var(--m) * 16px) rgba(0,0,0,.6)} /* the app in front: its rim takes the edge light too */
+/* asking for attention: an amber rim and glow riding the key as it moves */
+body.bar3d #ask #shelf3d .k3 .glow3d{display:none;position:absolute;left:calc(50% - var(--k3) / 2);bottom:7px;width:var(--k3);height:var(--k3);border-radius:12px;pointer-events:none;transform-origin:50% 100%;
+  transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32)) perspective(520px) rotateX(calc(var(--kt) * (1 - var(--u) * var(--ks))));
+  box-shadow:0 0 0 1.5px #ffb547,inset 0 0 12px rgba(255,181,71,.45),0 0 22px 3px rgba(255,170,60,.55);animation:flash3d 1.1s ease-in-out 7 alternate} /* it breathes seven times (about 8 s), then stays lit until you look: noticed, never nagging, and nothing runs while it waits */
+body.bar3d.keysfloat #ask #shelf3d .k3 .glow3d{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
+body.bar3d #ask #shelf3d .k3.flash .glow3d{display:block}
+body.bar3d #ask #shelf3d .k3.flash{animation:none} /* the faint box round a flashing key: the page's own .flash (app.css, a question being pointed out) drew its amber ring round the key's whole button. The key has its own glow */
+@keyframes flash3d{from{opacity:.35}to{opacity:1}}
+body.still:not(.awake3d) #ask #shelf3d .k3 .glow3d{animation:none;opacity:1}
+/* the line between the bar's own keys and the apps */
+body.bar3d #ask #shelf3d>.sep3d{flex:none;align-self:flex-end;width:2px;height:28px;margin:0 6px 12px;border-radius:1px;background:linear-gradient(transparent,rgba(255,255,255,.28) 30%,color-mix(in srgb,var(--e3) 50%,rgba(255,255,255,.2)) 70%,transparent)}
+body.bar3d.keysfloat #ask #shelf3d>.sep3d{margin-bottom:14px;height:34px}
+body.bar3d #ask #shelf3d>.sep3d[hidden]{display:none}
+/* many apps: every key in the row a little smaller, so 15 and more still fit */
+body.bar3d #ask #shelf3d.tight{--k3:33px;gap:4px}
+body.bar3d #ask #shelf3d.tight>:is(#brain,#mic,#play,#chat2,#web,#pic,#gear,.k3){width:39px}
+body.bar3d #ask #shelf3d.tight button::after{-webkit-mask-size:19px 19px;mask-size:19px 19px}
+body.bar3d #ask #shelf3d.tight .k3.app:not(.noimg)::after{background-size:22px 22px}
+body.bar3d #ask #shelf3d.tight button::before{border-radius:10px}
+body.bar3d #ask #shelf3d.tight>:is(#chat2,#web) .count{left:22px}
+/* a glass row above the bar: the tray's icons, or the apps that didn't fit. Up to eight across, then another line */
+body.bar3d #ask #shelf3d>.row3d{position:absolute;bottom:calc(100% + 12px);z-index:2;display:grid;grid-template-columns:repeat(var(--cols,4),48px);gap:6px;padding:10px 12px 8px;border-radius:28px;--k3:40px;
+  background:rgba(6,8,12,.78);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.16),0 0 22px -6px color-mix(in srgb,var(--e3) 60%,transparent),0 14px 34px rgba(0,0,0,.6);animation:row3d .34s cubic-bezier(.2,.85,.2,1);transform-origin:90% 100%}
+body.bar3d #ask #shelf3d>.row3d[hidden]{display:none}
+body.bar3d #ask #shelf3d>.row3d>.k3{width:48px}
+/* recent files on the Files key: names you can drag straight into the chat */
+body.bar3d #ask #shelf3d>#files3d{display:flex;flex-direction:column;grid-template-columns:none;gap:2px;min-width:220px;max-width:min(340px,70vw);padding:8px}
+body.bar3d #ask #shelf3d>#files3d[hidden]{display:none}
+body.bar3d #files3d .files3d-h{padding:2px 8px 6px;color:var(--dim);font-size:calc(11px*var(--z,1));letter-spacing:.02em}
+body.bar3d #files3d .files3d-empty{padding:6px 8px 8px;color:var(--soft);font-size:calc(13px*var(--z,1))}
+body.bar3d #files3d .file3d{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;margin:0;padding:7px 8px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;cursor:grab}
+body.bar3d #files3d .file3d:hover,body.bar3d #files3d .file3d:focus-visible{background:color-mix(in srgb,var(--e3) 22%,transparent);outline:0}
+body.bar3d #files3d .file3d b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:calc(13px*var(--z,1))}
+body.bar3d #files3d .file3d small{flex:none;color:var(--dim);font-size:calc(11px*var(--z,1))}
+#filedrag3d{position:fixed;z-index:80;left:0;top:0;max-width:240px;padding:7px 12px;border-radius:999px;pointer-events:none;color:#fff;font-size:calc(13px*var(--z,1));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(8,10,16,.78);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 10px 28px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@keyframes row3d{from{opacity:0;transform:scale(.42,.28)}to{opacity:1;transform:none}}
+body.still:not(.awake3d) #ask #shelf3d>.row3d{animation:none}
+/* right-click on an app: its icon and name at the top of the menu */
+.menu3d{position:fixed;z-index:60;min-width:230px;max-width:min(380px,90vw)}
+.menu3d .mhead3d{display:flex;align-items:center;gap:10px;padding:8px 12px 10px;margin-bottom:4px;border-bottom:1px solid var(--edge)}
+.menu3d .mhead3d>span{min-width:0}
+.menu3d .mhead3d b{display:block;font-weight:600;font-size:calc(14px*var(--z,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu3d .mhead3d small{display:block;color:var(--dim);font-size:calc(12px*var(--z,1))}
+.menu3d .mico3d{flex:none;width:26px;height:26px;background:var(--img) center/26px 26px no-repeat}
+.menu3d .mico3d.noimg{background:none}
+/* a game or film fills the screen (the core's "fullscreen"): the bar rests, nothing lifts */
+body.full3d.bar3d #ask #shelf3d button{--m:0!important;--u:0!important}
+/* long window names: the label keeps to one line and ends in "…" */
+body.bar3d #tip3d{max-width:min(460px,80vw);overflow:hidden;text-overflow:ellipsis}
+/* pinned apps (bar3d.js "pinned apps"): the same keys, first after the Apps key.
+   Running: a small light on the floor under the key (open apps and running pinned ones). It settles in when the app's window first shows: it
+   springs open from nothing, overshoots a touch and comes to rest; under the app in front it stretches wider and glows. Nothing moves while
+   nothing changes: these are transitions, run once per change.
+   Starting (a pinned app clicked, until its window shows, at most 8 s): a ring of the bar's light leaves the key's rim again and again, riding
+   the key as it lifts, while the floor light breathes wide and narrow and the picture breathes with it. Less motion: all of it stands still
+   (the ring is gone, the light is simply on).
+   Keys making room (pinning, unpinning, apps opening and closing, a pinned key dragged): bar3d.js slides each key from where it was with a
+   little overshoot, and a new key grows up from the bar; they scale from their foot */
+body.bar3d #ask #shelf3d .k3.app{transform-origin:50% 100%}
+body.bar3d #ask #shelf3d .k3 .run3d{display:block;position:absolute;left:calc(50% - 5px);bottom:1px;width:10px;height:3px;border-radius:2px;pointer-events:none;background:color-mix(in srgb,var(--e3) 70%,#fff);opacity:0;scale:0 1;
+  transition:scale .46s cubic-bezier(.34,1.7,.5,1),opacity .22s ease-out,width .34s cubic-bezier(.34,1.5,.5,1),left .34s cubic-bezier(.34,1.5,.5,1),box-shadow .3s}
+body.bar3d #ask #shelf3d .k3.app:not(.pin3d):not(.tray) .run3d,body.bar3d #ask #shelf3d .k3.pin3d.run .run3d{opacity:.72;scale:1 1}
+body.bar3d #ask #shelf3d .k3[data-on] .run3d{left:calc(50% - 9px);width:18px;opacity:1;box-shadow:0 0 6px color-mix(in srgb,var(--e3) 70%,transparent),0 0 1px #fff}
+body.bar3d #ask #shelf3d .k3.app.min:not([data-on]) .run3d{opacity:.42}
+/* ---- several windows of one app on one key (bar3d.js "several windows of one app"). The edges of the windows behind stand out above the
+   key's top: one edge for two windows, two for three or more, each a slab of the key's own glass, narrower and darker the further back it
+   is, with its own thread of light along its top. They ride the key exactly as its face does (lift, lean, the hand's weight), from behind
+   every face (z-index -1 in the row). A badge on the face's lower right corner says how many: a small pill of dark glass with a lit rim and
+   a dark ring that parts it from the face, riding that corner as the key lifts (its own translate, so a pop scales it in place); it takes
+   the edge light while the app is in front. Shown at once (their motion is bar3d.js's); hidden, they fade and sink (only going away uses a
+   transition, so nothing fights the landing) */
+body.bar3d #ask #shelf3d .k3 .stk3d{position:absolute;z-index:-1;overflow:visible;left:calc(50% - var(--k3) / 2);bottom:7px;width:var(--k3);height:var(--k3);transform-origin:50% 100%;pointer-events:none;
+  transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32)) perspective(520px) rotateX(calc(var(--kt) * (1 - var(--u) * var(--ks))));rotate:calc(var(--r,0) * 1deg);scale:calc(1 + var(--q,0) * .08) calc(1 - var(--q,0) * .12)}
+body.bar3d.keysfloat #ask #shelf3d .k3 .stk3d{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
+body.bar3d #ask #shelf3d .stk3d i{position:absolute;left:3.5px;right:3.5px;top:-5.5px;bottom:5.5px;border-radius:11px;opacity:0;translate:0 5px;
+  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.08) 14%,rgba(255,255,255,0) 30%),color-mix(in srgb,var(--bar) 88%,#fff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 1px 0 0 rgba(255,255,255,.1),inset -1px 0 0 rgba(255,255,255,.1),0 0 0 1px rgba(0,0,0,.45),0 -1px 4px rgba(0,0,0,.35);
+  transition:opacity .2s ease-out,translate .26s cubic-bezier(.5,0,.8,.4)}
+body.bar3d #ask #shelf3d .stk3d i+i{left:7.5px;right:7.5px;top:-10.5px;bottom:10.5px;border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05) 14%,rgba(255,255,255,0) 30%),color-mix(in srgb,var(--bar) 92%,#fff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 1px rgba(0,0,0,.45)}
+body.bar3d #ask #shelf3d .k3:is([data-stack="1"],[data-stack="2"]) .stk3d i:first-child,body.bar3d #ask #shelf3d .k3[data-stack="2"] .stk3d i+i,body.bar3d #ask #shelf3d .stk3d i.fall{opacity:1;translate:0 0;transition:none}
+body.bar3d #ask #shelf3d .k3:is([data-hot],:hover,:focus-visible) .stk3d i{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.08),0 0 0 1px rgba(0,0,0,.35),0 -1px 5px rgba(0,0,0,.3)}
+body.bar3d #ask #shelf3d .k3[data-on] .stk3d i{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--e3) 55%,#fff),inset 1px 0 0 rgba(255,255,255,.07),inset -1px 0 0 rgba(255,255,255,.07),0 0 0 1px color-mix(in srgb,var(--e3) 30%,rgba(0,0,0,.4)),0 -2px 8px color-mix(in srgb,var(--e3) 22%,transparent)} /* in front: their top edges catch the blue too */
+body.bar3d #ask #shelf3d.tight .stk3d i{left:3px;right:3px;top:-4.5px;bottom:4.5px;border-radius:9px}
+body.bar3d #ask #shelf3d.tight .stk3d i+i{left:6px;right:6px;top:-8.5px;bottom:8.5px;border-radius:8px}
+body.bar3d #ask #shelf3d .k3 .n3{position:absolute;z-index:2;left:calc(50% + var(--k3) / 2 - 12px);bottom:.5px;min-width:17px;height:17px;padding:0 4.5px;box-sizing:border-box;border-radius:9px;pointer-events:none;
+  font:700 10.5px/17px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2px;text-align:center;color:#f3f6ff;text-shadow:0 1px 1px rgba(0,0,0,.45);
+  background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.06) 52%,rgba(255,255,255,.1)),color-mix(in srgb,var(--bar) 55%,#04060a);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.17),0 0 0 2.5px rgba(0,0,0,.6),0 3px 6px rgba(0,0,0,.5);
+  translate:calc(var(--m) * var(--k3) * .16 + var(--q,0) * var(--k3) * .04) calc(var(--m) * -18px);opacity:0;scale:.4;transition:opacity .16s ease-out,scale .22s cubic-bezier(.5,0,.8,.4)}
+body.bar3d #ask #shelf3d .k3[data-many] .n3{opacity:1;scale:1;transition:none}
+body.bar3d.keysfloat #ask #shelf3d .k3 .n3{bottom:-.5px}
+body.bar3d #ask #shelf3d.tight .k3 .n3{left:calc(50% + var(--k3) / 2 - 11px);min-width:15px;height:15px;padding:0 3.5px;border-radius:8px;font-size:9.5px;line-height:15px}
+body.bar3d #ask #shelf3d .k3[data-on] .n3{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.3),0 0 0 1px color-mix(in srgb,var(--e3) 80%,#fff),0 0 0 2.5px rgba(0,0,0,.55),0 0 10px color-mix(in srgb,var(--e3) 60%,transparent),0 3px 6px rgba(0,0,0,.45)}
+body.bar3d #ask #shelf3d .k3.flash .n3{color:#ffd79a}
+body.bar3d #ask #shelf3d .k3.app.min .n3{color:rgba(243,246,255,.7)}
+body.still:not(.awake3d) #ask #shelf3d .k3 .n3,body.still:not(.awake3d) #ask #shelf3d .stk3d i{transition:opacity .12s linear;scale:1;translate:0 0} /* Less motion: they only fade */
+body.still:not(.awake3d) #ask #shelf3d .k3 .n3{translate:0 0}
+@media(prefers-reduced-motion:reduce){body.bar3d #ask #shelf3d .k3 .n3,body.bar3d #ask #shelf3d .stk3d i{transition:opacity .12s linear;scale:1;translate:0 0}}
+/* ---- refinement pass 5: under the hand the windows behind fan out a little, the back one most, each on the key's own spring, and settle
+   back as the hand leaves; a click that brings the next one forward riffles them (bar3d.js riffle). The badge lifts its rim in the same
+   light, and from the keyboard its ring is the key's. Less motion: they stay put */
+body.bar3d #ask #shelf3d .k3:is([data-stack="1"],[data-stack="2"]) .stk3d i:first-child,body.bar3d #ask #shelf3d .k3[data-stack="2"] .stk3d i+i{transition:transform var(--w-key-t,.34s) var(--w-key,cubic-bezier(.34,1.56,.64,1)),box-shadow .25s}
+body.bar3d #ask #shelf3d .k3[data-many]:is([data-hot],:hover,:focus-visible) .stk3d i:first-child{transform:translateY(-1px)}
+body.bar3d #ask #shelf3d .k3[data-many]:is([data-hot],:hover,:focus-visible) .stk3d i+i{transform:translateY(-2.2px)}
+body.bar3d #ask #shelf3d .k3[data-many]:is([data-hot],:hover,:focus-visible):not([data-on]) .n3{box-shadow:inset 0 1px 0 rgba(255,255,255,.58),inset 0 -1px 0 rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.3),0 0 0 2.5px rgba(0,0,0,.6),0 3px 7px rgba(0,0,0,.55)}
+:is(body.lessmotion,body.still:not(.awake3d)) #ask #shelf3d .stk3d i{transform:none!important;transition:opacity .12s linear!important}
+/* starting */
+body.bar3d #ask #shelf3d .k3 .halo3d{display:none;position:absolute;left:calc(50% - var(--k3) / 2);bottom:7px;width:var(--k3);height:var(--k3);border-radius:12px;pointer-events:none;transform-origin:50% 100%;
+  transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32)) perspective(520px) rotateX(calc(var(--kt) * (1 - var(--u) * var(--ks))));
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--e3) 90%,#fff),0 0 16px 2px color-mix(in srgb,var(--e3) 55%,transparent)}
+body.bar3d.keysfloat #ask #shelf3d .k3 .halo3d{bottom:6px;transform:translateY(calc(var(--m) * -18px)) scale(calc(1 + var(--m) * .32))}
+body.bar3d #ask #shelf3d .k3.going .halo3d{display:block;animation:halo3d 1.15s cubic-bezier(.16,.7,.3,1) infinite}
+@keyframes halo3d{0%{opacity:0;scale:.96}12%{opacity:.85}100%{opacity:0;scale:1.38}}
+body.bar3d #ask #shelf3d .k3.going .run3d{opacity:.9;scale:1 1;animation:run3dgo .575s ease-in-out infinite alternate}
+@keyframes run3dgo{from{width:5px;left:calc(50% - 2.5px)}to{width:20px;left:calc(50% - 10px)}}
+body.bar3d #ask #shelf3d .k3.going::after{animation:going3d .575s ease-in-out infinite alternate}
+@keyframes going3d{from{opacity:.55}to{opacity:1}}
+body.still:not(.awake3d) #ask #shelf3d .k3.going :is(.halo3d,.run3d),body.still:not(.awake3d) #ask #shelf3d .k3.going::after{animation:none}
+body.still:not(.awake3d) #ask #shelf3d .k3.going .halo3d{display:none}
+body.still:not(.awake3d) #ask #shelf3d .k3 .run3d{transition:none}
+body.bar3d #ask #shelf3d .k3.pin3d.drag3d{z-index:3;cursor:grabbing}
+/* ---- hiding the bar (bar3d.js, "hiding the bar"). The drop-down key at the end of the row: a little smaller than the others, the same glass.
+   The whole bar (#bar) and the Spotify pill beside it move by --barhide: an eased slide down (it speeds up as it leaves, and slows to a stop
+   coming back), or with Less motion a quick fade. Gone, only the tab shows: a slim line of the bar's glass at the bottom in the middle that
+   opens into "Show the bar" under the mouse or keyboard focus. #bar uses transform here (its translate is OLED's slow drift), the pill translate
+   (its transform is its place beside the bar) */
+body.bar3d #ask #shelf3d>#hide3dkey{width:38px;--k3:30px}
+body.bar3d #ask #shelf3d>#hide3dkey::after{-webkit-mask-size:18px 18px;mask-size:18px 18px}
+body.bar3d #ask #shelf3d.tight>#hide3dkey{width:26px;--k3:24px}
+body.bar3d #ask #shelf3d.tight>#hide3dkey::after{-webkit-mask-size:16px 16px;mask-size:16px 16px}
+body.barhide #bar{transform:translateY(var(--barhide,40vh))!important}
+body.barhide #pill{translate:0 var(--barhide,40vh)}
+/* going: a small lift as it lets go, then it falls away, gathering speed (weight) */
+body.barslide #bar{transition:transform .34s cubic-bezier(.45,-.2,.82,.28)!important}
+body.barslide #pill{transition:translate .34s cubic-bezier(.45,-.2,.82,.28) .03s,opacity 0s}
+body.barslide.barhide #ask #shelf3d{animation:keys3dgo .34s ease-out}
+/* coming back: a damped spring (it rises past its place by about 3% and settles, in half a second); the keys and the pill follow a beat behind */
+body.barslide:not(.barhide) #bar{transition:transform .5s linear(0, 0.035, 0.121, 0.234, 0.359, 0.483, 0.598, 0.699, 0.786, 0.857, 0.913, 0.955, 0.986, 1.007, 1.021, 1.028, 1.031, 1.031, 1.029, 1.026, 1.022, 1.018, 1.014, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1, 1)!important}
+body.barslide:not(.barhide) #pill{transition:translate .5s linear(0, 0.035, 0.121, 0.234, 0.359, 0.483, 0.598, 0.699, 0.786, 0.857, 0.913, 0.955, 0.986, 1.007, 1.021, 1.028, 1.031, 1.031, 1.029, 1.026, 1.022, 1.018, 1.014, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1, 1) .05s,opacity 0s}
+body.barslide:not(.barhide) #ask #shelf3d{animation:keys3dcome .56s cubic-bezier(.3,1.3,.5,1) .04s both}
+@keyframes keys3dgo{40%{transform:translateY(-6px)}to{transform:translateY(3px)}}
+@keyframes keys3dcome{from{transform:translateY(16px)}to{transform:none}}
+/* Hidden, but the typing bar is wanted (bar3d.js slide, barlone: Conversations is open): the typing bar stays, or springs back up with the bar's
+   spring, and only the keys, their rows and the pills beside them go down past the screen's edge; the tab still brings them back. Less motion: just placed */
+body.barlone #ask #shelf3d{transform:translateY(calc(var(--barhide,40vh) * .25));opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.barlone :is(#pill,#discordpill){translate:0 var(--barhide,40vh)!important;pointer-events:none!important}
+body.barslide.barlone #ask #shelf3d{animation:none;transition:transform .34s cubic-bezier(.45,-.2,.82,.28),opacity .26s linear,visibility 0s linear .34s}
+body.barslide.barlone :is(#pill,#discordpill){transition:translate .34s cubic-bezier(.45,-.2,.82,.28) .03s,opacity 0s!important}
+body.barfade.barlone :is(#pill,#discordpill),body.barlone:not(.barslide) :is(#pill,#discordpill){opacity:0!important}
+body.barfade #ask #shelf3d{transition:none!important;animation:none!important}
+body.barfade #bar{transition:opacity .16s linear,transform 0s linear .16s!important}
+body.barfade #pill{transition:opacity .16s linear,translate 0s linear .16s}
+body.barfade:not(.barhide) #bar{transition:opacity .16s linear,transform 0s!important}
+body.barfade:not(.barhide) #pill{transition:opacity .16s linear,translate 0s}
+body.barfade.barhide :is(#bar,#pill),body.barhid :is(#bar,#pill){opacity:0!important}
+body.barhid :is(#bar,#pill){transition:none!important} /* gone is gone at once: no other look's own fade (oled: opacity 3s) keeps a ghost of it, or of a Tiffany answer over it, on the screen */
+/* the drop-down key: its chevron leans toward where the bar will go under the hand */
+body.bar3d #ask #shelf3d>#hide3dkey::after{translate:0 0;transition:translate .22s cubic-bezier(.3,1.4,.5,1)}
+body.bar3d #ask #shelf3d>#hide3dkey:is([data-hot],:focus-visible)::after{translate:0 2px}
+body.bar3d #ask #shelf3d>#hide3dkey.up:is([data-hot],:focus-visible)::after{translate:0 -2px}
+#bartab{display:none}
+:is(body.barhid,body.barlone):not(.full3d) #bartab{display:block;position:fixed;z-index:30;left:50%;bottom:0;translate:-50% 0;width:156px;height:24px;margin:0;padding:0;border:0;background:none;cursor:pointer;outline:0;color:#fff;animation:tab3d .5s linear(0, 0.035, 0.121, 0.234, 0.359, 0.483, 0.598, 0.699, 0.786, 0.857, 0.913, 0.955, 0.986, 1.007, 1.021, 1.028, 1.031, 1.031, 1.029, 1.026, 1.022, 1.018, 1.014, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1, 1) .06s both} /* it rises into place with a little weight once the bar has gone */
+#bartab>i{position:absolute;left:50%;bottom:5px;width:68px;height:6px;translate:-50% 0;border-radius:4px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05)),color-mix(in srgb,var(--bar,#0b0f16) 80%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 1px rgba(255,255,255,.08),0 0 14px color-mix(in srgb,var(--e3,#609cff) 45%,transparent),0 3px 10px rgba(0,0,0,.6);
+  transition:width .2s cubic-bezier(.22,.61,.36,1),height .2s cubic-bezier(.22,.61,.36,1),bottom .2s cubic-bezier(.22,.61,.36,1),border-radius .2s}
+#bartab>i::after{content:'';position:absolute;left:12%;right:12%;top:0;height:1px;border-radius:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);opacity:.8} /* a thin line of light along its top edge, as on the bar's own glass */
+#bartab:active>i{translate:-50% 1px;transition-duration:.06s}
+#bartab>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:calc(12.5px*var(--z,1));font-weight:600;letter-spacing:.02em;white-space:nowrap;opacity:0;transition:opacity .12s;pointer-events:none}
+#bartab>span::before{content:'';width:7px;height:7px;margin-top:4px;border-left:2px solid currentColor;border-top:2px solid currentColor;rotate:45deg}
+#bartab:is(:hover,:focus-visible)>i{width:156px;height:24px;bottom:0;border-radius:12px 12px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px color-mix(in srgb,var(--e3,#609cff) 55%,transparent),0 0 20px color-mix(in srgb,var(--e3,#609cff) 40%,transparent),0 6px 16px rgba(0,0,0,.6)}
+#bartab:is(:hover,:focus-visible)>span{opacity:1;transition:opacity .12s .02s}
+:is(body.barhid,body.barlone):not(.full3d) #bartab.top{top:0;bottom:auto}
+#bartab.top>i{bottom:auto;top:5px}#bartab.top:is(:hover,:focus-visible)>i{top:0;border-radius:0 0 12px 12px}#bartab.top>span::before{rotate:225deg;margin:0 0 4px}
+@keyframes tab3d{from{opacity:0;translate:-50% 18px}}
+/* window previews (bar3d.js, Previews.cs): while a key's live previews show above it, its name steps aside (the tiles carry the titles) */
+body.bar3d #tip3d.pv3d{opacity:0!important;transition:opacity .12s ease-out}
 /* ==== end of the 3D bar ==== */
+
+/* Session dial and the shell's hover panel */
+body.bar3d #ask>#lims>.gg{display:none}
+body.bar3d #ask>#lims{align-items:center;z-index:8}
+body.bar3d #ask>#lims .quotaPill:not([hidden]){
+ display:block!important;position:relative;pointer-events:auto;color:var(--text);font:13px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;cursor:default}
+.quotaPill{width:138px;height:50px;--pc:var(--green);font-family:Bahnschrift,'Segoe UI Variable Text',sans-serif}
+body.rgbon .quotaPill{--pc:rgb(var(--rgb))}
+.quotaCard{position:absolute;bottom:0;right:0;width:138px;height:50px;border-radius:25px;overflow:hidden;contain:layout paint;box-sizing:border-box;color:#eef1f7;
+ background:rgba(4,6,10,.78);backdrop-filter:blur(20px) saturate(1.5);
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 30%,transparent),0 12px 40px rgba(0,0,0,.65),0 0 26px color-mix(in srgb,var(--pc) 16%,transparent)}
+.quotaPill.below .quotaCard{top:0;bottom:auto}
+.quotaSummary,.quotaDetails{position:absolute;right:0;bottom:0;box-sizing:border-box;transition:opacity .16s,visibility .16s}
+.quotaSummary,.quotaDetails{color:#eef1f7}
+.quotaSummary{width:138px;height:50px;display:flex;align-items:center;gap:6px;padding-left:5px;white-space:nowrap}
+.quotaDetails{overflow:auto;padding:12px 5px;overflow-wrap:anywhere;text-align:center;visibility:hidden;opacity:0}
+.quotaPill[aria-expanded=true] .quotaDetails{visibility:visible;opacity:1}
+.quotaDetails{bottom:50px;clip-path:inset(max(0px, 100% - var(--reveal,0px)) 0 0)}
+.quotaPill.below .quotaDetails{top:50px;bottom:auto;clip-path:inset(0 0 max(0px, 100% - var(--reveal,0px)))}
+.quotaPill small{display:block;color:#c0d1df;font-size:11px;margin-top:2px}
+.quotaPill .gg{width:50px;height:45px;pointer-events:none;flex:none}
+.quotaLine{display:grid;grid-template-columns:50px minmax(0,1fr);align-items:center;gap:6px;margin-top:7px;text-align:left}
+.quotaPill .gg b{top:50%;font-size:12px;letter-spacing:-.04em}
+.quotaPill .gg b small{display:inline;font-size:.68em;margin:0;color:inherit}
+body.still .quotaPill *{transition:none}
+@media(prefers-reduced-motion:reduce){.quotaPill *{transition:none!important}}
+/* one glass for the docked app pill, the open typing bar and the rim that travels between them (bar3d.js rimGo) */
+body.bar3d{--rimbg:linear-gradient(180deg,rgba(24,28,40,.8),rgba(8,10,16,.88));--rimsh:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06),0 18px 38px -14px rgba(0,0,0,.8),0 3px 10px rgba(0,0,0,.35)}
+/* the whole-desktop edition: the open typing bar is that same pill of glass, not the thick block; the keys stand just above it */
+body.bar3d.askopen:is(.desk3d,.barwin,.nobar) #ask.glass{border-radius:28px}
+body.bar3d.askopen:is(.desk3d,.barwin,.nobar) #ask.glass>.pane{border-radius:28px} /* the glass itself (glass.js: lens, tint, light, shine), as a pill */
+body.bar3d.askopen:is(.desk3d,.barwin,.nobar) #ask.glass>.halo{opacity:.32} /* its glow, brighter than on the block */
+body.bar3d.askopen:is(.desk3d,.barwin,.nobar) #ask.glass::before{display:none} /* no slanted top face: the keys stand just above the pill */
+#rim3d{position:fixed;z-index:4;pointer-events:none;box-sizing:border-box;background:linear-gradient(180deg,rgba(150,185,255,.14),rgba(40,60,110,.1));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px color-mix(in srgb,var(--ga,#609cff) 55%,transparent),0 0 22px -2px color-mix(in srgb,var(--ga,#609cff) 60%,transparent),0 14px 30px -12px rgba(0,0,0,.7);will-change:left,top,width,height} /* the travelling edge: glass with the bar's glow */
+body.rimgo #ask #shelf3d::before{opacity:0}
+body.rimgo #ask.glass{background:transparent!important;box-shadow:none!important}
+body.rimgo #ask>:not(#shelf3d){opacity:0}
+/* the apps' bar as clear glass (asked for), the same glass as Files: no frosting, a slight dark tint you see the desktop through, a sheen
+   along its top, every edge drawn twice (light inside, a dark hairline outside) so it reads over anything; the keys' glow shows through it */
+body.bar3d{--rimbg:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 42%),rgba(12,16,26,min(.92,calc(.24*var(--glass-k,1))));--rimsh:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(0,0,0,.24),0 18px 38px -16px rgba(0,0,0,.55)}
+body.bar3d.askshut #ask #shelf3d::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* liquid glass (asked for: "a liquid glass with a lot of reflection"): a thick, wet-looking pane. A bright specular arc along its top, a
+   softer caustic glow pooled at its bottom edge, light caught down both ends, a faint inner glow, and a reflection streak across it that
+   slides with the hand (--lx, bar3d.js) on a springy ease and drifts slowly by itself. The window cannot see the desktop behind it, so the
+   reflections are light drawn on the glass, not the picture bent. Less motion: the streak stays put */
+body.bar3d{--rimbg:radial-gradient(120% 70% at 50% -18%,rgba(255,255,255,.34),rgba(255,255,255,.1) 38%,rgba(255,255,255,0) 62%),radial-gradient(80% 60% at 50% 125%,rgba(170,205,255,.22),rgba(170,205,255,0) 70%),linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0) 7%,rgba(255,255,255,0) 93%,rgba(255,255,255,.14)),rgba(14,18,30,.2);
+  --rimsh:inset 0 1.5px 0 rgba(255,255,255,.62),inset 0 -1px 0 rgba(255,255,255,.26),inset 1px 0 0 rgba(255,255,255,.22),inset -1px 0 0 rgba(255,255,255,.22),inset 0 0 22px rgba(190,215,255,.1),inset 0 10px 18px -12px rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.28),0 20px 40px -16px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.25)}
+body.bar3d.askshut #ask #shelf3d::after{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:0;top:var(--dockin);border-radius:28px;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(104deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.2) 46%,rgba(255,255,255,.34) 48.5%,rgba(255,255,255,.12) 51%,rgba(255,255,255,0) 58%),linear-gradient(104deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.1) 64%,rgba(255,255,255,0) 68%);
+  background-size:260% 100%;background-repeat:no-repeat;background-position:calc(100% - var(--lx,.5) * 100%) 0;transition:background-position .9s linear(0,.18 6%,.6 18%,.92 32%,1.04 44%,1.02 58%,1 100%);animation:glass3ddrift 14s ease-in-out infinite alternate}
+@keyframes glass3ddrift{from{filter:brightness(1)}50%{filter:brightness(1.25)}to{filter:brightness(.9)}}
+body.lessmotion.bar3d #ask #shelf3d::after,body.still.bar3d:not(.awake3d) #ask #shelf3d::after{transition:none;animation:none}
+/* the swirl: a ring of reflections (conic, centred under the hand) that turns as the keys move (--sw, bar3d.js), springing past and settling */
+@property --sw{syntax:'<angle>';inherits:true;initial-value:0deg}
+body.bar3d.askshut #ask #shelf3d::after{background:conic-gradient(from var(--sw) at calc(var(--lx,.5) * 100%) 55%,rgba(255,255,255,0),rgba(255,255,255,.18) 7%,rgba(255,255,255,0) 17%,rgba(180,210,255,.14) 36%,rgba(255,255,255,0) 50%,rgba(255,255,255,.16) 68%,rgba(255,255,255,0) 80%,rgba(200,180,255,.1) 92%,rgba(255,255,255,0)),linear-gradient(104deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.2) 46%,rgba(255,255,255,.34) 48.5%,rgba(255,255,255,.12) 51%,rgba(255,255,255,0) 58%),linear-gradient(104deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.1) 64%,rgba(255,255,255,0) 68%);
+  background-size:100% 100%,260% 100%,260% 100%;background-position:0 0,calc(100% - var(--lx,.5) * 100%) 0,calc(100% - var(--lx,.5) * 100%) 0;background-repeat:no-repeat;
+  transition:background-position .9s linear(0,.18 6%,.6 18%,.92 32%,1.04 44%,1.02 58%,1 100%),--sw 1.1s linear(0,.16 5%,.55 15%,.9 28%,1.08 40%,1.04 55%,.99 72%,1 100%)}
+body.lessmotion.bar3d #ask #shelf3d::after,body.still.bar3d:not(.awake3d) #ask #shelf3d::after{transition:none;animation:none}
+/* liquid glass (asked for: flowing, reflecting the colours round it in swirls; not frosted): the apps' colours flow under the keys on a
+   small canvas (liquidglass.js), blurred up into soft light and clipped to the pane; over it only a thin wet sheen and bright edges. The
+   earlier streak and ring layers are off: the liquid is the reflection now */
+body.bar3d #ask #shelf3d>.lqg{position:absolute;z-index:-1;left:0;right:0;bottom:0;top:var(--dockin,0px);width:100%;height:calc(100% - var(--dockin,0px));border-radius:28px;pointer-events:none;filter:blur(7px) saturate(1.6) brightness(1.1);clip-path:inset(0 round 28px);opacity:.95;display:none}
+body.bar3d.askshut #ask #shelf3d>.lqg{display:block}
+body.bar3d.askshut #ask #shelf3d::after{content:none}
+body.bar3d{--rimbg:radial-gradient(130% 80% at 50% -30%,rgba(255,255,255,.3),rgba(255,255,255,.06) 40%,rgba(255,255,255,0) 60%),rgba(10,12,20,.16)}
+/* the ripples' layer (liquidglass.js): sharp rings on the glass's face, over the liquid, under the keys */
+body.bar3d #ask #shelf3d>.lqr{position:absolute;z-index:-1;left:0;right:0;bottom:0;top:var(--dockin,0px);width:100%;height:calc(100% - var(--dockin,0px));border-radius:28px;pointer-events:none;clip-path:inset(0 round 28px);mix-blend-mode:screen;display:none}
+body.bar3d.askshut #ask #shelf3d>.lqr{display:block}

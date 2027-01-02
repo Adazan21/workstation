@@ -1,0 +1,190 @@
+/* ==== Workstation's own small apps (tools.js): the glass window they sit in, the Clock (clock.js), the snip's note and its viewer with
+   mark-up, and the clock key's glow while an alarm rings. Only added in the whole-desktop edition. The glass is the bar's own: dark,
+   blurred, a thin light rim and the bar's edge light (--e3) round it, with its own light words in every look. ==== */
+.twin,.snipcard,.snippane{--q3:var(--e3,var(--ga,#609cff));--text:#eef1f7;--soft:#b6bdcc;--dim:#939cb0;--edge:#3a4358;color-scheme:dark;color:var(--text);background:rgba(6,8,12,.82);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14),0 0 24px -6px color-mix(in srgb,var(--q3) 60%,transparent),0 16px 40px rgba(0,0,0,.6)}
+
+/* ---- the window */
+.twin{position:fixed;z-index:60;display:flex;flex-direction:column;box-sizing:border-box;border-radius:18px;overflow:hidden;font-size:calc(14px*var(--z,1));outline:0;min-width:280px;min-height:300px}
+.twin[hidden]{display:none}
+.twin.in{animation:twin .2s cubic-bezier(.2,.85,.2,1)}
+@keyframes twin{from{opacity:0;translate:0 12px;scale:.985}}
+.twin.solo{position:fixed;inset:0;border-radius:0;width:auto!important;height:auto!important;min-width:0;min-height:0}
+.thead{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 16px;cursor:grab;user-select:none;flex:none;min-width:0}
+.twin.solo .thead{cursor:default}
+.thead:active{cursor:grabbing}
+.ttitle{font-weight:650;font-size:calc(14px*var(--z,1));letter-spacing:.01em;white-space:nowrap}
+.tslot{display:flex;align-items:center;gap:6px;flex:1;min-width:0;justify-content:flex-end}
+.tx{flex:none;width:30px;height:30px;border-radius:9px;border:0;background:transparent;color:var(--soft);font-size:calc(19px*var(--z,1));line-height:1;cursor:pointer}
+.tx:hover{background:rgba(255,255,255,.1);color:var(--text)}.tx:focus-visible{outline:2px solid var(--q3);outline-offset:1px}
+.tbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.tgap{flex:1}
+body.still .twin.in,body.still .snipcard.in{animation:none}
+:is(body.still:not(.awake3d),body.lessmotion) :is(.snipthumb,.snipthumb img){transition:none!important}
+:is(body.still:not(.awake3d),body.lessmotion) .snipthumb.flash::after{animation:none}
+:is(body.still:not(.awake3d),body.lessmotion) .snipleft{display:none}
+@media (prefers-reduced-motion:reduce){.snipthumb.flash::after{animation:none}.snipleft{display:none}}
+
+/* ---- the Clock */
+.ck{display:flex;flex-direction:column;flex:1;min-height:0;outline:0;--ckfill:rgba(255,255,255,.06);--ckrim:rgba(255,255,255,.1)}
+.ck button{text-align:center;font-family:inherit}
+.cktabs{display:flex;gap:4px;margin:0 12px 8px;padding:4px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--ckrim);flex:none}
+.cktab{flex:1;min-width:0;border:0;border-radius:9px;padding:7px 6px;background:transparent;color:var(--soft);font:inherit;font-size:calc(13.5px*var(--z,1));cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cktab:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.cktab[aria-selected=true]{color:var(--text);background:color-mix(in srgb,var(--q3) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 65%,transparent);font-weight:600}
+.cktab:focus-visible,.ckbtn:focus-visible,.ckchip:focus-visible,.cksw:focus-visible,.ckx:focus-visible,.ckalarm:focus-visible,.ckstep:focus-visible,.ckhit:focus-visible{outline:2px solid var(--q3);outline-offset:2px}
+.ckbody{flex:1;min-height:0;overflow:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.cknote{color:var(--dim);margin:8px 0}.center{text-align:center;justify-content:center}
+.ckempty{text-align:center;padding:34px 18px 10px;color:var(--soft)}.ckempty b{display:block;color:var(--text);font-size:calc(16px*var(--z,1));margin-bottom:6px}.ckempty p{margin:0;line-height:1.45}
+.ckbtn{border:0;border-radius:10px;padding:8px 14px;background:var(--ckfill);box-shadow:inset 0 0 0 1px var(--ckrim);color:var(--text);font:inherit;font-size:calc(13.5px*var(--z,1));cursor:pointer;white-space:nowrap}
+.ckbtn:hover{background:rgba(255,255,255,.12)}.ckbtn:disabled{opacity:.45;cursor:default}
+.ckbtn.main{background:var(--q3);color:#08101e;font-weight:650;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.ckbtn.main:hover{filter:brightness(1.12)}
+.ckbtn.danger{color:#ffb4b4;box-shadow:inset 0 0 0 1px rgba(255,120,120,.35)}.ckbtn.danger:hover{background:rgba(255,90,90,.16)}
+.ckfoot{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:auto;padding:10px 0 2px;position:sticky;bottom:-14px;padding-bottom:14px;margin-bottom:-14px;background:linear-gradient(to bottom,transparent,rgba(7,9,13,.92) 30%);z-index:1} /* always in view at the bottom, the list scrolling under it */.ckgap{flex:1}
+.ckrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ckx{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--dim);font-size:calc(18px*var(--z,1));cursor:pointer}.ckx:hover{background:rgba(255,255,255,.1);color:var(--text)}
+.cklist{display:flex;flex-direction:column;gap:8px}
+.ckat{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}
+.ckat>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cktime{font-size:calc(26px*var(--z,1));font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1.1}
+.cksub{color:var(--soft);font-size:calc(13px*var(--z,1))}.cknext{color:var(--dim);font-size:calc(12px*var(--z,1))}
+.ckalarm,.ckzone{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--ckfill);box-shadow:inset 0 0 0 1px var(--ckrim);cursor:pointer;outline:0}
+.ckzone{cursor:default}.ckzone .cktime{font-size:calc(22px*var(--z,1));white-space:nowrap}
+.ckcity{font-size:calc(15px*var(--z,1));font-weight:600}.ckzone small{color:var(--dim);font-size:calc(12.5px*var(--z,1))}
+.ckalarm:hover{background:rgba(255,255,255,.09)}
+.ckalarm.off .cktime,.ckalarm.off .cksub{opacity:.55}
+.cksw{flex:none;width:46px;height:26px;border:0;border-radius:13px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px var(--ckrim);position:relative;cursor:pointer;padding:0}
+.cksw i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:linear-gradient(#e3e8f1,#c4cbd9);box-shadow:0 1px 3px rgba(0,0,0,.45);transition:background .3s} /* the knob is moved on a spring by clock.js (own.js knob); here it only rests */
+.cksw{transition:background-color .32s ease-out,box-shadow .32s}
+.cksw[aria-checked=true]{background:var(--q3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 14px -4px var(--q3)}.cksw[aria-checked=true] i{transform:translateX(20px);background:linear-gradient(#fff,#e6eaf2)}
+body.still .cksw i{transition:none}
+/* ringing, at the top of every page of the app */
+.ckrings{display:flex;flex-direction:column;gap:8px;margin:0 12px 6px;flex:none}.ckrings[hidden]{display:none}
+.ckring{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--q3) 24%,rgba(10,14,22,.9));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 70%,transparent),0 0 22px -4px var(--q3)}
+.ckrt{display:flex;flex-direction:column;flex:1;min-width:0}.ckrt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ckrt small{color:var(--soft);font-size:calc(12px*var(--z,1))}.ckrt b{font-size:calc(15px*var(--z,1))}
+.ckbell{flex:none;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--q3),0 0 14px var(--q3);animation:ckpulse 1.2s ease-in-out infinite}
+@keyframes ckpulse{50%{box-shadow:inset 0 0 0 2px var(--q3),0 0 26px 4px var(--q3)}}
+body.still .ckbell{animation:none}
+/* the alarm's editor */
+.ckedit{display:flex;flex-direction:column;gap:12px}
+.ckedit h3,.ckmake h3{margin:2px 0 0;font-size:calc(15px*var(--z,1));font-weight:650}
+.ckpick{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 0}
+.ckcol{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ckstep{width:64px;height:24px;border:0;border-radius:8px;background:var(--ckfill);color:var(--soft);font-size:calc(10px*var(--z,1));cursor:pointer}.ckstep:hover{background:rgba(255,255,255,.12);color:var(--text)}
+.cknum{width:72px;height:58px;box-sizing:border-box;border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--ckrim);color:var(--text);font-family:inherit;font-weight:600;font-size:calc(34px*var(--z,1));line-height:1;text-align:center;font-variant-numeric:tabular-nums;outline:0}
+.cknum:focus{box-shadow:inset 0 0 0 2px var(--q3)}
+.cknum.small{width:58px;height:44px;font-size:calc(22px*var(--z,1))}
+.ckcolon{font-size:calc(32px*var(--z,1));color:var(--soft);padding-bottom:4px}
+.ckampm{display:flex;flex-direction:column;gap:6px;margin-left:8px}
+.cklab{display:flex;flex-direction:column;gap:6px}.cklab>span{color:var(--soft);font-size:calc(12.5px*var(--z,1))}
+.ckin{box-sizing:border-box;width:100%;border:0;border-radius:10px;padding:9px 12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--ckrim);color:var(--text);font:inherit;outline:0;min-width:0}
+.ckin:focus{box-shadow:inset 0 0 0 2px var(--q3)}
+select.ckin{flex:1 1 0;width:0;min-width:0}select.ckin option{background:#141a26;color:var(--text)}
+.ckdays{display:flex;gap:6px;flex-wrap:wrap}
+.ckchip{border:0;border-radius:999px;padding:6px 12px;background:var(--ckfill);box-shadow:inset 0 0 0 1px var(--ckrim);color:var(--soft);font:inherit;font-size:calc(13px*var(--z,1));cursor:pointer;white-space:nowrap}
+.ckchip.day{width:38px;height:38px;padding:0;font-weight:600}
+.ckchip:hover{color:var(--text);background:rgba(255,255,255,.1)}
+.ckchip[aria-pressed=true]{color:#08101e;background:var(--q3);font-weight:650}
+.ckhint{color:var(--dim);font-size:calc(12px*var(--z,1))}
+/* timers */
+.cktimers{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.cktimer{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px 12px;border-radius:16px;background:var(--ckfill);box-shadow:inset 0 0 0 1px var(--ckrim);min-width:0}
+.ckdial{position:relative;width:128px;height:128px}
+.ckdialsvg,.ckdialsvg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ckt0{fill:none;stroke:rgba(255,255,255,.1);stroke-width:6}
+.ckt1{fill:none;stroke:var(--q3);stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--q3))}
+.cktimer.run .ckt1{transition:stroke-dashoffset .5s linear}
+body.still .cktimer.run .ckt1{transition:none}
+.ckleft{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(24px*var(--z,1));font-weight:600;font-variant-numeric:tabular-nums}
+.cktl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft)}
+.cktimer .ckrow{justify-content:center;flex-wrap:nowrap}.cktimer .ckbtn{padding:7px 11px}
+.ckmake{display:flex;flex-direction:column;gap:12px}
+.ckhms{display:flex;flex-direction:column;align-items:center;gap:3px}.ckhms small{color:var(--dim);font-size:calc(11.5px*var(--z,1))}
+/* the stopwatch */
+.ckwatch{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 6px}
+.ckbig{font-size:calc(52px*var(--z,1));font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1;white-space:nowrap}
+.ckwatch .ckbtn{min-width:104px;padding:10px 18px;font-size:calc(14.5px*var(--z,1))}
+.cklaps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.cklaps li{display:grid;grid-template-columns:minmax(52px,1fr) auto minmax(86px,auto) minmax(86px,auto);gap:10px;align-items:baseline;padding:8px 12px;border-radius:10px;font-variant-numeric:tabular-nums}
+.cklaps li:nth-child(odd){background:rgba(255,255,255,.04)}
+.cklaps li span{color:var(--soft)}.cklaps li em{font-style:normal;font-size:calc(11.5px*var(--z,1));color:var(--dim)}.cklaps li b{text-align:right;font-weight:600}.cklaps li small{text-align:right;color:var(--dim)}
+.cklaps li.fast em{color:#7ee2a8}.cklaps li.slow em{color:#ffb38a}
+/* world clocks */
+.ckhere{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 6px}.ckhere small{color:var(--soft)}.ckhere .ckbig{font-size:calc(40px*var(--z,1))}
+.ckfind{position:relative;margin-top:auto}
+.ckhits{position:absolute;left:0;right:0;bottom:calc(100% + 6px);display:flex;flex-direction:column;padding:6px;border-radius:12px;background:rgba(14,18,26,.97);box-shadow:0 0 0 1px var(--ckrim),0 10px 30px rgba(0,0,0,.5);max-height:260px;overflow:auto}
+.ckhit{display:flex;justify-content:space-between;gap:12px;border:0;border-radius:8px;padding:8px 10px;background:transparent;color:var(--text);font:inherit;cursor:pointer;text-align:left}.ckhit:hover{background:rgba(255,255,255,.08)}.ckhit small{color:var(--dim)}
+
+/* ---- the clock key: the next alarm under the calendar, and a glow while something rings */
+#cal3d .cclock{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);color:var(--soft);font-size:calc(13px*var(--z,1))}
+#cal3d .cclock .qcut{flex:1}#cal3d .cclock.ring{color:var(--text)}
+#cal3d .cclock .btn{flex:none}
+body.bar3d #ask #shelf3d>#clock3dkey[data-ring]{box-shadow:0 0 18px 2px var(--e3,#609cff);animation:ckkey 1.2s ease-in-out infinite}
+@keyframes ckkey{50%{box-shadow:0 0 30px 6px var(--e3,#609cff)}}
+body.still #shelf3d>#clock3dkey[data-ring]{animation:none}
+
+/* ---- the snip's note */
+.snipcard{position:fixed;z-index:70;right:24px;bottom:150px;display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:16px;max-width:min(470px,calc(100vw - 48px));box-sizing:border-box;font-size:calc(14px*var(--z,1))}
+/* it lands on a spring (tools.js land), so no stylesheet animation of its own; depth: a lit top edge, a tight contact shadow and a wide one */
+.snipcard{overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.35),0 0 24px -6px color-mix(in srgb,var(--q3) 60%,transparent),0 3px 8px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.6)}
+/* the picture sits sunk in a frame; under the hand it lifts and comes a little closer, on a spring */
+.snipthumb{position:relative;flex:none;padding:0;border:0;border-radius:10px;overflow:hidden;cursor:zoom-in;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.14),inset 0 0 0 1px rgba(0,0,0,.5),0 6px 14px -6px rgba(0,0,0,.8);width:132px;height:84px;display:flex;align-items:center;justify-content:center;
+  transition:box-shadow .2s,translate .34s linear(0,.2,.55,.86,1.04,1.1,1.09,1.05,1.02,1,.99,.99,1)}
+.snipthumb img{max-width:100%;max-height:100%;display:block;transition:scale .34s linear(0,.2,.55,.86,1.04,1.1,1.09,1.05,1.02,1,.99,.99,1)}
+.snipthumb:hover{translate:0 -2px;box-shadow:0 0 0 1px color-mix(in srgb,var(--q3) 70%,rgba(255,255,255,.3)),0 0 18px -4px color-mix(in srgb,var(--q3) 70%,transparent),0 10px 18px -6px rgba(0,0,0,.85)}
+.snipthumb:hover img{scale:1.06}
+/* the shutter: once, as it lands, a flash of light runs across the picture */
+.snipthumb::after{content:"";position:absolute;top:0;bottom:0;left:0;width:70%;pointer-events:none;background:linear-gradient(105deg,transparent 10%,rgba(255,255,255,.75) 45%,rgba(255,255,255,.2) 58%,transparent 90%);opacity:0;transform:translateX(-110%)} /* moved, never repainted: the graphics card slides it */
+.snipthumb.flash::after{animation:snipflash .62s cubic-bezier(.25,.6,.3,1) .12s}
+@keyframes snipflash{0%{opacity:1;transform:translateX(-110%)}100%{opacity:1;transform:translateX(160%)}}
+/* the 9 seconds it stays: a thin light along its foot that drains away (tools.js); held full while the hand is on it */
+.snipleft{position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:2px;transform-origin:0 50%;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--q3) 30%,transparent),var(--q3));box-shadow:0 0 8px color-mix(in srgb,var(--q3) 70%,transparent);opacity:.75}
+.snipwords{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.snipwords>b{font-size:calc(14.5px*var(--z,1))}.snipwords>small{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12.5px*var(--z,1))}
+.sniprow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.snipcard .btn,.snipbar .btn{border:0;border-radius:9px;padding:6px 11px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08);color:var(--text);font:inherit;font-size:calc(13px*var(--z,1));cursor:pointer;white-space:nowrap;transition:background-color .15s,box-shadow .2s}
+.snipcard .btn:hover,.snipbar .btn:hover{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px -6px rgba(0,0,0,.7)}
+.snipbar .btn.on{background:color-mix(in srgb,var(--q3) 35%,transparent);box-shadow:inset 0 0 0 1px var(--q3)}
+.snipbar .btn.main{background:var(--q3);color:#08101e;font-weight:650}.snipbar .btn:disabled{opacity:.45;cursor:default}
+.snipcard :focus-visible,.snipbar :focus-visible{outline:2px solid var(--q3);outline-offset:2px}
+/* the snip, big, with mark-up */
+.snipview{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(2,4,8,.55);outline:0}
+.snippane{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:18px;max-width:calc(100vw - 80px);max-height:calc(100vh - 80px);box-sizing:border-box}
+.snipbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.snipname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:46vw;font-size:calc(14px*var(--z,1))}
+.sniptools,.snipcolors{display:flex;gap:6px;align-items:center}
+.snipcolor{width:26px;height:26px;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);cursor:pointer}
+.snipcolor.on{box-shadow:0 0 0 2px #0b0f17,0 0 0 4px var(--q3)}
+.snipstage{min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.snipfit{position:relative;max-width:calc(100vw - 104px);max-height:calc(100vh - 160px);width:auto;height:min(calc(100vh - 160px),100%)}
+.snipimg{display:block;max-width:calc(100vw - 104px);max-height:calc(100vh - 160px);border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.snipdraw{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;border-radius:8px}
+.snipdraw[hidden]{display:none}
+.snipfit{height:auto}
+/* ---- weight (refinement pass 3): the Clock's tabs share one light that glides between them (clock.js), buttons and chips sink under
+   the finger with a soft light where it pressed and come back up with a small overshoot (--w-key: motion.js's spring, set by own.js) */
+.cktabs{position:relative}
+.cktglide{position:absolute;left:0;top:4px;z-index:0;border-radius:9px;pointer-events:none;background:color-mix(in srgb,var(--q3) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 65%,transparent),0 6px 16px -8px color-mix(in srgb,var(--q3) 70%,transparent);will-change:transform}
+.cktab{position:relative;z-index:1;transition:color .25s,transform var(--w-key-t,.3s) var(--w-key,ease)}
+.cktab[aria-selected=true]{background:transparent;box-shadow:none}
+.cktab:active{transform:scale(.96);transition-duration:.06s}
+:is(.ckbtn,.ckchip,.ckstep,.ckx){position:relative;overflow:hidden;transition:background .15s,color .15s,filter .15s,box-shadow .2s,transform var(--w-key-t,.3s) var(--w-key,cubic-bezier(.2,.9,.25,1.18))}
+:is(.ckbtn,.ckchip,.cktab)::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(70px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.24),transparent 70%);transition:opacity .5s}
+:is(.ckbtn,.ckchip,.cktab):active:not(:disabled)::after{opacity:1;transition-duration:.04s}
+:is(.ckbtn,.ckchip,.ckstep,.ckx):active:not(:disabled){transform:translateY(1px) scale(.95);transition-duration:.06s;transition-timing-function:ease-out}
+.ckalarm{transition:background .2s,transform var(--w-key-t,.3s) var(--w-key,ease)}.ckalarm:active{transform:scale(.985);transition-duration:.08s}
+.ckalarm .cktime,.ckalarm .cksub{transition:opacity .3s}
+.cklaps li{transition:background .3s}
+body.still :is(.cktab,.ckbtn,.ckchip,.ckstep,.ckx,.ckalarm,.cksw,.cksw i,.cktglide),body.still :is(.ckbtn,.ckchip,.cktab)::after{transition:none!important}
+body.still :is(.ckbtn,.ckchip,.ckstep,.ckx,.ckalarm,.cktab):active{transform:none}
+/* the bar's own window: another sheet's list of what may show there (island.css) lacks the snip's note; this wins over it */
+body.barwin>.snipcard:not(#_){display:flex!important} /* :not(#_) only lends it the weight of an id, to outrank that list */
+/* ---- clear glass (appwin.css, glassart.css): the Clock in its window on Windows 11, rings round a dial inside clear glass; its tabs, cards
+   and buttons are tinted (the cards twice the window's tint, the buttons and switches a little more), every edge drawn twice, nothing white */
+body.glass.app-art .ck{--ckfill:var(--gx-pill);--ckrim:rgba(255,255,255,.16)}
+body.glass.app-art .ck :is(.cktabs,.ckbtn,.ckchip){background:var(--gx-pill);box-shadow:var(--gx-rim)}
+body.glass.app-art .ck .ckbtn:hover{background:color-mix(in srgb,var(--gx-pill),#fff 12%)}
+body.glass.app-art .ck .cktab[aria-selected=true]{background:color-mix(in srgb,var(--q3) 44%,var(--gx-pill));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--q3) 86%,#fff),0 0 0 1px rgba(0,0,0,.44)}
+body.glass.app-art .ck :is(.ckalarm,.ckzone,.cktimer,.cknum,.ckin,.ckstep){background:var(--gx-pane);box-shadow:var(--gx-rim)}
+body.glass.app-art .ck .cksw:not([aria-checked=true]){background:rgba(12,16,26,min(.92,calc(.7*var(--glass-k,1))));box-shadow:inset 0 0 0 1px rgba(255,255,255,.26),0 0 0 1px rgba(0,0,0,.3)}
+body.glass.app-art .ck .ckhits{background:rgba(12,16,26,min(.92,calc(.88*var(--glass-k,1))));box-shadow:var(--gx-rim)}

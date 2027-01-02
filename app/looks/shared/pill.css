@@ -16,6 +16,13 @@ body.oled.rest #pill:not(:hover):not(.s-large){opacity:.45}
 #pill.s-small .pcard,#pill.s-disc .pcard{cursor:pointer}
 #pill .pcard::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--pc) 22%,transparent),transparent 55%);opacity:.7;transition:opacity .4s}
 #pill.paused .pcard::before{opacity:.25}#pill.s-large .pcard::before{opacity:0}
+/* Apple Music: its own colour, a plain note for its mark, and only what works without Apple's paid developer access */
+#pill.apple{--pa:250,72,95;--g:#fa485f}
+#pill.apple .like,#pill.apple .dj,#pill.apple .devb:not(.opn),#pill:not(.apple) .opn,#pill.away .opn.hid{display:none}
+#pill.one .swap{display:none}#pill .swap svg{fill:#fa485f}#pill.apple .swap svg{fill:#1DB954}#pill .phtop .swap{width:40px;height:40px}#pill .phtop .swap svg{width:22px;height:22px}
+#pill.noseek .sseek{pointer-events:none}#pill.noseek .sseek b{display:none}
+#pill.apple .smode.on,#pill.apple .srow.snow .rt b{color:#ff6d80}
+#pill.apple .smode.on::after,#pill.apple .eqs i{background:#ff6d80}
 #pill .mark{display:block;fill:var(--g);flex:none}
 
 /* the layers sit in the shape's bottom-right corner at their own size; the shape's edge reveals them as it grows */
@@ -170,6 +177,7 @@ body.oled.rest #pill:not(:hover):not(.s-large){opacity:.45}
 #pill .qadd svg{grid-area:1/1;width:20px;height:20px;fill:currentColor;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
 #pill .qadd .qok{opacity:0;transform:scale(.5)}
 #pill .srow.canq:hover .qadd,#pill .srow.canq:focus-visible .qadd,#pill .srow.qd .qadd{opacity:1;transform:none}
+#pill .qadd{pointer-events:none}#pill .srow.canq:hover .qadd,#pill .srow.canq:focus-within .qadd,#pill .srow.qd .qadd,#pill .srow.qing .qadd{pointer-events:auto} /* unseen, it takes no clicks: a tap there plays the row */
 #pill .srow.canq:hover .rdur,#pill .srow.canq:focus-visible .rdur,#pill .srow.qing .rdur,#pill .srow.qd .rdur{opacity:0}
 #pill .qadd:hover{color:#fff;background:rgba(255,255,255,.1);box-shadow:0 0 16px rgba(30,215,96,.3)}
 #pill .srow.qing .qadd{opacity:.5;transform:scale(.92)}

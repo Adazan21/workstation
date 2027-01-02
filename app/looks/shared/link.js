@@ -1,12 +1,36 @@
 // Shared plumbing: messages to the window and the engine, small DOM helpers, safe Markdown.
 import { tokens, langOf, NAMES } from './code.js'
-const wv = (window.parent !== window ? window.parent : window).chrome?.webview // game mode lies inside another look and speaks through it
-export const engine = o => wv?.postMessage('E' + JSON.stringify(o))
-export const host = o => wv?.postMessage('H' + JSON.stringify(o))
+const topWin = (() => { let w = window; try { while (w !== w.top) w = w.parent } catch {} return w })() // a look inside a frame speaks through the window
+const wv = topWin.chrome?.webview
+/* asleep: this page, or the page it lies in, was set aside for a fresh copy (hot.js). A sleeping page neither hears nor speaks. A copy is a
+   page of its own (its frame is marked data-hot), so the window's sleeping first page around it does not silence it */
+const asleep = () => { let w = window; try { for (let i = 0; i < 8; i++) { if (w.__asleep) return true; if (w === w.parent || !w.parent || w.frameElement?.hasAttribute('data-hot')) return false; w = w.parent } } catch {} return false }
+/* a fresh copy still starting, unseen (hot.js): it must not reshape the bar's window under the page you are using. Its shape goes when it shows */
+const unseen = () => { try { return !!window.frameElement?.hasAttribute('data-hot-pending') } catch { return false } }
+export const engine = o => { if (asleep()) return; wv?.postMessage('E' + JSON.stringify(o)) }
+export const host = o => { if (asleep() || o?.t === 'bar.zone' && unseen()) return; wv?.postMessage('H' + JSON.stringify(o)) }
 const ears = {}
 export const on = (t, fn) => { (ears[t] ??= []).push(fn) }
 export const emit = m => ears[m.t]?.forEach(f => f(m))
-wv?.addEventListener('message', e => emit(e.data))
+// News can arrive while the page is still starting, and the look is not there yet (app.js waits for look.js, after the page's own load has
+// fired). Hold it until the page says it can hear. A page that never says so still hears: at once if its start broke (an error), else after 10 s.
+let open = false; const held = []
+export const hear = () => { if (open) return; open = true; for (const m of held.splice(0)) emit(m) }
+const heard = e => { if (!document.defaultView || asleep()) return; /* its page is gone (a frame removed) */ if (e.data?.ev === 'keys') window.__keysIn = { action: e.data.data?.action, at: e.data.data?.at, page: performance.timeOrigin + e.timeStamp } /* when a shortcut reached this page, for its timing (quick.js) */; if (!open) { held.push(e.data); if (held.length > 400) held.shift(); return } emit(e.data) }
+wv?.addEventListener('message', heard)
+addEventListener('error', () => setTimeout(hear), { once: true }); setTimeout(hear, 10000)
+// A page in a frame (game mode inside a look, a fresh copy of the page taking over: hot.js) listens on the window's own webview. When the
+// frame goes, its ear goes with it, or the old page would live on unseen, answering news and talking to the engine.
+if (topWin !== window) addEventListener('pagehide', () => { window.__asleep = true; try { wv?.removeEventListener('message', heard) } catch {} })
+// The page's window lost the keyboard to another window (an app came forward): f runs, unless the keyboard comes straight back. The bar's own
+// window (src/BarWindow.cs) blinks focus, blur, focus within a few milliseconds as it comes forward for a panel, and that must not close it.
+// Where something on the bar stands when the bar is in its place: getBoundingClientRect, less the bar's slide while it is hidden or sliding
+// (bar3d.js, "hide the bar": #bar and the Spotify pill move down by the same amount). Panels that open by the bar place themselves with it,
+// so they open where they belong even while the bar is away. n: an element, or null (then undefined).
+export const rest = n => { if (!n) return undefined; const r = n.getBoundingClientRect(), B = document.body.classList; if (!B.contains('barhide') && !B.contains('barslide') && !B.contains('barfade')) return r
+  const b = n.closest?.('#bar,#pill'); if (!b) return r; const t = getComputedStyle(b), m = b.id === 'pill' ? +(t.translate.split(' ')[1] ?? '0').replace('px', '') || 0 : t.transform !== 'none' ? new DOMMatrixReadOnly(t.transform).m42 : 0
+  return m ? new DOMRect(r.x, r.y - m, r.width, r.height) : r }
+export const away = f => { let t = 0; addEventListener('blur', e => { if (e.target !== window) return; clearTimeout(t); t = setTimeout(f, 150) }); addEventListener('focus', e => { if (e.target === window) clearTimeout(t) }) }
 export const el = (tag, props = {}, ...kids) => {
   const n = document.createElement(tag)
   for (const k in props) { const v = props[k]; if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k.startsWith('on')) n[k.toLowerCase()] = v; else if (k === 'style') n.style.cssText = v; else if (k in n && k !== 'list') n[k] = v; else n.setAttribute(k, v) }

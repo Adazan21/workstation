@@ -1,0 +1,52 @@
+/* ==== winset-left.js: the Night light and Keyboards pages of Workstation's Windows settings, in winset.css's rows and glass.
+   Small things carry weight: the night light card warms with its strength (its glow and the little sun turn amber), its switch's knob
+   springs across, the strength slider runs from daylight blue to candle amber, the layout chips drop in one after another. Nothing
+   moves when idle; Less motion (body.still) stills it all. ==== */
+.winset .wl-night{display:flex;align-items:center;gap:16px;--lc:#ffb35c;transition:background .7s ease}
+.winset .wl-night.off{--lc:var(--dim)}
+.winset .wl-night>div{flex:1;min-width:0}
+.winset .wl-night.on{background:radial-gradient(60% 170% at 0% 50%,color-mix(in srgb,#ff9d3c calc(10% + var(--warm,.5) * 22%),transparent),transparent 72%),rgba(255,255,255,.02)}
+/* the little sun: daylight white when off, a warm ember when on, as warm as the strength */
+.winset .wl-sun{flex:none;width:44px;height:44px;border-radius:50%;position:relative;background:radial-gradient(circle at 38% 34%,#fff 0,#dfe8ff 38%,#8fa6d8 100%);box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 18px -4px #9fb6ff;transition:background .7s ease,box-shadow .7s ease}
+.winset .wl-night.on .wl-sun{background:radial-gradient(circle at 38% 34%,#fff6e0 0,color-mix(in srgb,#ffb35c calc(40% + var(--warm,.5) * 60%),#ffe2b0) 44%,color-mix(in srgb,#e2651c calc(30% + var(--warm,.5) * 70%),#c98a4a) 100%);box-shadow:0 0 0 1px rgba(255,210,150,.35),0 0 calc(16px + var(--warm,.5) * 22px) -2px color-mix(in srgb,#ff9d3c 80%,transparent)}
+.winset .wl-sun::after{content:"";position:absolute;inset:7px 9px 13px 13px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.75),transparent 60%);opacity:.7}
+
+/* a switch: a track and a knob with mass. The knob is its ::after, moved by winset.js on a spring (own.js knob: it stretches as it travels,
+   squashes as it brakes, overshoots a hair and settles); the stylesheet only says where it rests */
+.winset .wl-switch{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;margin:0;border-radius:999px;position:relative;cursor:pointer;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 3px rgba(0,0,0,.35);transition:background-color .32s ease-out,box-shadow .32s}
+.winset .wl-switch::before{content:none}
+.winset .wl-switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff,#e3e7ef 70%);box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 .5px rgba(0,0,0,.1),inset 0 -1px 0 rgba(0,0,0,.12);transform:translateX(0);transition:scale .18s ease}
+.winset .wl-switch:checked{background:linear-gradient(180deg,color-mix(in srgb,#ffb45e 86%,#fff 6%),#f58a2c);box-shadow:inset 0 0 0 1px rgba(255,220,170,.6),inset 0 1px 0 rgba(255,255,255,.35),0 0 18px -4px #ff9d3c}
+.winset .wl-switch:checked::after{transform:translateX(22px)}
+.winset .wl-switch:active::after{scale:1.12 .9} /* the knob squashes a little under the finger */
+.winset .wl-switch:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+/* strength: from daylight to candlelight */
+.winset .wl-strength .wl-slide{align-items:center;gap:12px;flex-wrap:nowrap;max-width:none}
+.winset .wl-range{appearance:none;-webkit-appearance:none;width:280px;height:24px;margin:0;background:none;cursor:pointer}
+.winset .wl-range::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(90deg,#dfe8ff,#ffe6bf 40%,#ffb35c 70%,#e2651c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.winset .wl-range::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,#ff9d3c calc(var(--v,50%) * .9),#9fb6ff),0 3px 10px rgba(0,0,0,.5);transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
+.winset .wl-range:active::-webkit-slider-thumb,.winset .wl-range.held::-webkit-slider-thumb{scale:1.22;box-shadow:0 0 0 3px color-mix(in srgb,#ff9d3c calc(var(--v,50%) * .9),#9fb6ff),0 0 0 9px color-mix(in srgb,#ff9d3c calc(var(--v,50%) * .4),transparent),0 4px 12px rgba(0,0,0,.55)} /* held: it grows and a warm halo spreads round it */
+.winset .wl-range:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:999px}
+.winset .wl-k{min-width:62px;color:var(--soft);font-variant-numeric:tabular-nums;text-align:right}
+.winset .wl-when button{transition:scale .32s cubic-bezier(.34,1.56,.64,1)}
+.winset .wl-when button:active{scale:.97;transition-duration:.06s}
+
+/* keyboards: a chip with the three letters the bar's key shows */
+.winset .wl-kb{gap:14px}
+.winset .wl-kb.wl-new{animation:wlin .36s cubic-bezier(.34,1.3,.64,1) both;animation-delay:calc(min(var(--i,0),12) * 24ms)} /* only the first time a row shows (winset-left.js): drawn again, it glides instead */
+@keyframes wlin{from{opacity:0;translate:0 6px}}
+.winset .wl-kb>span:nth-child(2){flex:1}
+.winset .wl-tag{flex:none;display:grid;place-items:center;min-width:48px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:8px;font-weight:700;font-size:calc(13px*var(--z,1));letter-spacing:.04em;color:var(--text);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.1)}
+.winset .wl-kb.cur .wl-tag{color:#04070d;background:linear-gradient(180deg,color-mix(in srgb,var(--blue) 80%,#fff),var(--blue));box-shadow:0 0 16px -4px var(--blue),inset 0 1px 0 rgba(255,255,255,.4)}
+.winset .wl-find{box-sizing:border-box;width:min(520px,100%);margin:0;padding:9px 14px;border-radius:11px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.045);color:var(--text);font:inherit;font-size:calc(14px*var(--z,1));outline:0;transition:border-color .2s,box-shadow .2s,background .2s}
+.winset .wl-find::placeholder{color:var(--dim)}
+.winset .wl-find:focus{border-color:color-mix(in srgb,var(--blue) 70%,transparent);background:rgba(255,255,255,.07);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+.winset .wl-found{margin-top:4px}
+.winset .wl-kbs .btn,.winset .wl-found .btn{transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
+.winset .wl-kbs .btn:active,.winset .wl-found .btn:active{scale:.96;transition-duration:.06s}
+
+:is(body.still,body.lessmotion) :is(.winset .wl-kb){animation:none}
+:is(body.still,body.lessmotion) :is(.winset .wl-switch,.winset .wl-switch::after,.winset .wl-night,.winset .wl-sun,.winset .wl-when button,.winset .btn){transition:none!important}
+:is(body.still,body.lessmotion) .winset .wl-range::-webkit-slider-thumb{transition:none}
+@media (prefers-reduced-motion:reduce){.winset .wl-kb{animation:none}.winset .wl-switch::after,.winset .wl-range::-webkit-slider-thumb{transition:none}}

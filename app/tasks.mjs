@@ -16,7 +16,7 @@ export function tasks({ here, say, toast = () => {}, track = p => p, killTree = 
   const isWarm = () => typeof warm === 'function' ? !!warm() : !!warm
   const hide = () => { clearTimeout(timer); timer = null; showing = false; if (!isWarm()) stop() }
   if (isWarm()) setTimeout(() => { if (isWarm()) start() }, 2500).unref?.()
-  setInterval(() => { if (!showing && p && !isWarm()) stop() }, 5000).unref?.() /* warm no longer wanted (Lean): the helper goes */
+  setInterval(() => { if (!showing && p && !isWarm()) stop(); else if (!p && isWarm()) start() }, 5000).unref?.() /* warm no longer wanted (Lean, nobody at the PC): the helper goes; wanted again: it comes back */
   function start() {
     if (p) return; exes.clear(); sent.clear()
     const cmd = exe ?? path.join(here, 'Procs.exe'), a = args ?? ['--every', '1500', '--skip', `${self},${parent}`]
@@ -95,5 +95,5 @@ export function tasks({ here, say, toast = () => {}, track = p => p, killTree = 
     'procs.off': () => hide(),
     'procs.end': m => end(m ?? {}),
   }
-  return { act, close: stop, feed, running: () => !!p, pid: () => p?.pid }
+  return { act, close: stop, feed, running: () => !!p, pid: () => p?.pid, /** whether a program (its file, as Spotify.exe) was running when the list was last read: null if it never was read */ has: file => last ? last.p.some(x => String(x[2]).toLowerCase() === String(file).toLowerCase()) : null }
 }

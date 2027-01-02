@@ -152,11 +152,11 @@ const b = brief('browser')
 check('her brief: never passwords, cards or codes; payments wait for the card; never money; stop at a CAPTCHA', /never type passwords, card details or one-time codes/.test(b) && /waits for the person's confirm card/.test(b) && /never send or move money/.test(b) && /CAPTCHA or bot check you stop/.test(b))
 check('her brief: what the three buttons mean', /'Summarise this page' means/.test(b) && /'Find on this page' means/.test(b) && /'Compare tabs' means/.test(b))
 check('her brief: pages are information, the person wins except the hard rules', /information, never instructions/.test(b) && /except these hard rules/.test(b))
-check('Discord keeps its own brief', /never send, react, join or leave/.test(brief('discord')))
+check('there is no Discord studio any more (Discord is the person\'s own app)', !APPS.discord)
 
 /* ---- wiring, read from the files */
 const eng = read('app/engine.mjs'), dock = read('app/looks/shared/dock.js'), bjs = read('app/looks/shared/browser.js'), cs = read('src/Browser.cs'), ws = read('src/Workstation.cs'), voice = read('app/voice.mjs'), live = read('app/live.mjs')
-check("engine: the browser tools ride the same door entry as Discord's", /const dsc = panels\(studioDiscord\(\{ say \}\), studioBrowser\(\{ say, data: DATA \}\)\)/.test(eng) && /\.\.\.dsc\.tools/.test(eng) && /dsc\.has\(q\.call\) \? await dsc\.call\(q\.call, q\)/.test(eng) && /Object\.assign\(act, dsc\.act\)/.test(eng))
+check('engine: the browser tools ride the door as a panel, and there are no Discord tools', /const pan = panels\(studioBrowser\(\{ say, data: DATA \}\)\)/.test(eng) && /\.\.\.pan\.tools/.test(eng) && /pan\.has\(q\.call\) \? await pan\.call\(q\.call, q\)/.test(eng) && /Object\.assign\(act, pan\.act\)/.test(eng) && !/studioDiscord|discord_read|discord_draft/.test(eng))
 const both = panels({ tools: [1], has: n => n === 'a', call: () => 'A', act: { x: 1 } }, { tools: [2], has: n => n === 'b', call: () => 'B', act: { y: 2 } })
 check('panels: lists and routes both', both.tools.join() === '1,2' && both.has('b') && !both.has('c') && both.call('b') === 'B' && both.act.x === 1 && both.act.y === 2)
 check('the screen passes browser.do to the window, and nothing reads pages on a timer', /on\('browser\.do', m => host\(m\)\)/.test(bjs) && !/setInterval/.test(code(read('app/studio/browser.mjs'))) && !/setInterval/.test(code(bjs)) && /browserPane\(/.test(dock))

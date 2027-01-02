@@ -112,7 +112,7 @@ try {
   has('unchanged built-ins are only counted', /^Input actions \(\d+ built-in ui_\* unchanged; all:true lists them\):$/m); hasnt('no unchanged ui_ action listed', /^  ui_cancel/m)
   has('autoloads, with and without a global name', /^Autoloads: Globals = res:\/\/scripts\/globals\.gd; Music = res:\/\/scenes\/hud\.tscn \(no global name\)$/m)
   const set = t.slice(t.indexOf('Settings changed'))
-  check('settings changed: what the project set', ['display/window/stretch/mode = canvas_items', 'physics/2d/default_gravity = 500', 'game/difficulty = 3', 'rendering/environment/defaults/default_clear_color = #000000ff'].every(s => set.includes(s)), set)
+  check('settings changed: what the project set', ['display/window/stretch/mode = canvas_items', 'physics/2d/default_gravity = 500', 'game/difficulty = 3', 'rendering/environment/defaults/default_clear_color = #0c0e13ff'].every(s => set.includes(s)), set)
   check('settings changed: not Godot\'s own or editor-only keys', !/config\/features|config\/name|main_scene|viewport_width|rendering_method|dotnet|editor\/run|editor_plugins|autoload\/|input\//.test(set), set)
   const all = await g.call('godot_project', { all: true })
   check('all:true lists the built-in actions too', /^  ui_cancel: Escape/m.test(all.text) && !/unchanged; all:true/.test(all.text), String(all.text).slice(String(all.text).indexOf('Input')))

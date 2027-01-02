@@ -1,0 +1,108 @@
+/* ==== Notifications (notes.js), whole-desktop edition only: the pop-ups at the bottom right, the list at the top of the clock key's
+   calendar, and the clock key's count. The glass is the tray corner's (.glass3d in quick.css): dark in every look, its own light words. ==== */
+#note3d{position:fixed;z-index:56;right:24px;bottom:168px;display:flex;flex-direction:column-reverse;gap:10px;width:min(392px,calc(100vw - 48px));pointer-events:none;font-size:calc(14px*var(--z,1))}
+#note3d .nt{pointer-events:auto;box-sizing:border-box;padding:11px 12px 12px;border-radius:18px;touch-action:pan-y} /* it arrives, is pushed and thrown with springs (notes.js); a finger's sideways swipe is ours */
+#note3d .nt.swiping,.nitem.swiping{cursor:grabbing;user-select:none}
+#note3d .nt.flying,#note3d .nt.swiping{position:relative;z-index:1}
+#note3d .nt.urgent{box-shadow:0 0 0 1px color-mix(in srgb,var(--q3) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.14),0 0 30px -4px color-mix(in srgb,var(--q3) 75%,transparent),0 16px 40px rgba(0,0,0,.6)}
+#note3d .nt.gone{pointer-events:none}
+/* what is put away from the list flies off as copies, over the calendar and clipped to its glass (notes.js fling) */
+#nfx3d{position:fixed;z-index:51;overflow:hidden;border-radius:18px;pointer-events:none;font-size:calc(14px*var(--z,1));--q3:var(--e3,var(--ga,#609cff));--text:#eef1f7;--soft:#b6bdcc;--dim:#939cb0;color:var(--text)}
+
+/* the app's row: its picture, its name, when, and the cross */
+.nthead,.nghead{display:flex;align-items:center;gap:8px;min-width:0}
+.ntapp{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.ntapp img,.nghead img,.ntnoicon{flex:none;width:18px;height:18px;border-radius:5px;object-fit:contain}
+.ntnoicon{display:grid;place-items:center;background:color-mix(in srgb,var(--q3) 40%,#1a2030);color:#fff;font-size:calc(10.5px*var(--z,1));font-weight:700;line-height:1;font-style:normal}
+.ntapp b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12.5px*var(--z,1));font-weight:600;color:var(--soft)}
+.ntapp small{flex:none;font-size:calc(12px*var(--z,1));color:var(--dim)}
+.ntx{flex:none;width:26px;height:26px;margin:-4px -4px -4px 0;border:0;border-radius:8px;background:none;color:var(--dim);font-size:18px;line-height:1;cursor:pointer}
+.ntx:hover{background:rgba(255,255,255,.1);color:var(--text)}
+
+/* the words, and the pictures */
+.nthero{display:block;width:calc(100% + 24px);max-height:180px;margin:9px -12px 0;object-fit:cover}
+.ntbody{display:flex;align-items:flex-start;gap:11px;width:100%;margin-top:8px;padding:2px 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;border-radius:10px}
+.ntbody:hover .ntwords>b{text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:3px}
+.ntav{flex:none;width:44px;height:44px;border-radius:10px;object-fit:cover}
+.ntav.round{border-radius:50%}
+.ntwords{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ntwords>b{font-size:calc(14.5px*var(--z,1));font-weight:650;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ntline{font-size:calc(13.5px*var(--z,1));line-height:1.4;color:var(--soft);overflow-wrap:anywhere;white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.ntvia{margin-top:2px;font-size:calc(12px*var(--z,1));color:var(--dim)}
+.ntimg{display:block;max-width:100%;max-height:220px;margin:10px auto 0;border-radius:10px}
+.ntthumb{flex:none;width:46px;height:46px;border-radius:8px;object-fit:cover}
+.ntprog{margin-top:10px}
+.ntprog small{display:block;margin-bottom:6px;font-size:calc(12.5px*var(--z,1));color:var(--soft)}
+.ntprog .vbar{display:block;flex:none;width:100%}
+.ntprog .vbar.busy i{width:30%;animation:ntbusy 1.4s ease-in-out infinite}
+@keyframes ntbusy{from{left:-30%}to{left:100%}}
+
+/* the boxes: a reply box, or answers to pick from */
+.ntboxes{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ntin{display:flex;flex-direction:column;gap:5px}
+.ntin small,.ntpick small{font-size:calc(12px*var(--z,1));color:var(--dim)}
+.ntin input{box-sizing:border-box;width:100%;padding:8px 11px;border:0;border-radius:10px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:var(--text);font:inherit;font-size:calc(13.5px*var(--z,1));outline:0}
+.ntin input:focus{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--q3) 80%,#fff)}
+.ntin input::placeholder{color:var(--dim)}
+.ntpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ntpick small{flex-basis:100%}
+.glass3d .btn.qchip[aria-pressed=true]{background:color-mix(in srgb,var(--q3) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 75%,#fff)}
+
+/* the buttons: its own, then Open and Dismiss; side by side, wrapping when there are many */
+.ntbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:11px}
+.ntbtns .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:7px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ntbtns .btn img{width:16px;height:16px}
+.ntbtns.many{grid-template-columns:1fr 1fr} /* four or more: two by two, as Windows lays out its own */
+.ntbtns.small{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ntbtns.small .btn{padding:4px 10px;border-radius:999px;font-size:calc(12.5px*var(--z,1))}
+
+/* ---- the list, at the top of the calendar */
+#cal3d .nlist:not(:empty){margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid rgba(255,255,255,.09)}
+.nhead{display:flex;align-items:center;gap:6px;margin:0 2px 8px}
+.nhead h4{flex:1;margin:0 2px;font-size:calc(11px*var(--z,1));letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.nhead h4 small{letter-spacing:0;text-transform:none;font-size:calc(11.5px*var(--z,1))}
+.glass3d .btn.qchip.nquiet.on{background:color-mix(in srgb,var(--q3) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--q3) 75%,#fff)}
+.nask{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.nask>b{font-size:calc(13.5px*var(--z,1));font-weight:600}
+.nask>small{font-size:calc(12px*var(--z,1));color:var(--soft)}
+.nanswers{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nline{display:flex;align-items:center;gap:8px;margin:0 4px 10px;font-size:calc(13px*var(--z,1));color:var(--soft)}
+.nline>.qcut{flex:1}
+.nwarn{margin:0 4px 10px;font-size:calc(12.5px*var(--z,1));color:var(--amber,#ffc56a)}
+.nempty{display:flex;flex-direction:column;align-items:center;gap:3px;margin:6px 0 2px;font-size:calc(13.5px*var(--z,1))}
+.nempty small{font-size:calc(12px*var(--z,1));color:var(--dim)}
+.ngroups{display:flex;flex-direction:column;gap:10px;max-height:clamp(170px,calc(100vh - 780px),440px);overflow:hidden auto;padding-bottom:10px!important;margin-bottom:-10px!important;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;margin:0 -4px;padding:0 4px}
+.ngroup{display:flex;flex-direction:column;gap:4px}
+.nghead{padding:0 4px 2px}
+.nghead b{flex:1;font-size:calc(12.5px*var(--z,1));font-weight:600;color:var(--soft)}
+.nghead small{color:var(--dim);font-size:calc(12px*var(--z,1))}
+.nitem{position:relative;box-sizing:border-box;min-height:54px;padding:4px 34px 8px 10px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1px rgba(255,255,255,.065),inset 0 1px 0 rgba(255,255,255,.05);touch-action:pan-y}
+.nitem:hover{background:rgba(255,255,255,.08)}
+.nitem.new::before{content:'';position:absolute;left:3px;top:14px;width:4px;height:4px;border-radius:50%;background:var(--q3);box-shadow:0 0 6px 1px color-mix(in srgb,var(--q3) 80%,transparent)}
+.nitem .ntbody{margin-top:2px}
+.nitem .ntav{width:32px;height:32px;border-radius:8px}.nitem .ntav.round{border-radius:50%}
+.nitem .ntthumb{width:40px;height:40px}
+.nitem .ntwords>b{font-size:calc(13.5px*var(--z,1))}
+.nitem .ntline{font-size:calc(12.5px*var(--z,1));-webkit-line-clamp:2}
+.nitem>.ntx{position:absolute;top:6px;right:6px;margin:0;width:24px;height:24px;font-size:16px}
+.nitem .nwhen{position:absolute;right:6px;top:31px;width:24px;text-align:center;font-size:calc(11px*var(--z,1));color:var(--dim);pointer-events:none} /* under the cross, never over it */
+.nitem .ntprog{margin-top:6px}
+.nmore{align-self:flex-start;margin:0 6px;padding:3px 4px;border:0;background:none;color:color-mix(in srgb,#fff 55%,var(--q3));font:inherit;font-size:calc(12.5px*var(--z,1));cursor:pointer}
+.nmore:hover{text-decoration:underline}
+
+/* ---- the clock key: how many are new, a soft glow, and a small moon in quiet hours */
+body.bar3d #ask #shelf3d>#clock3dkey .face3d .nbadge{position:absolute;top:-9px;right:-4px;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:color-mix(in srgb,var(--e3,#609cff) 88%,#fff 8%);color:#04070d;font-family:inherit;font-size:calc(11px*var(--z,1));font-weight:750;line-height:18px;font-style:normal;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:0;box-shadow:0 0 12px 0 var(--e3,#609cff),0 0 0 2px rgba(6,8,12,.85)}
+body.bar3d #ask #shelf3d>#clock3dkey[data-notes] .face3d b{text-shadow:0 0 12px var(--e3,#609cff),0 0 3px color-mix(in srgb,var(--e3,#609cff) 70%,transparent)}
+body.bar3d #ask #shelf3d>#clock3dkey[data-quiet] .face3d::before{content:'';position:absolute;top:-4px;left:2px;width:9px;height:9px;border-radius:50%;box-shadow:inset 2.6px -1.4px 0 0 var(--soft,#b6bdcc);opacity:.9}
+
+/* Less motion: nothing slides in or sweeps */
+:is(body.still:not(.awake3d),body.lessmotion) #note3d .nt{animation:none!important;transition:none!important}
+:is(body.still:not(.awake3d),body.lessmotion) #nfx3d{display:none}
+:is(body.still:not(.awake3d),body.lessmotion) .ntprog .vbar.busy i{animation:none;width:100%;opacity:.5}
+/* ==== end of notifications ==== */
+/* clear glass (quick.css, glassart.css): in the calendar's constellation each notification is tinted glass, twice the window's tint, with
+   its edges drawn twice; the pop-ups are the tray corner's glass at the panes' tint */
+#cal3d.gx :is(.nitem,.nask){background:var(--gx-pane);box-shadow:var(--gx-rim)}
+#cal3d.gx .nitem:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(0,0,0,.32)}
+#cal3d.gx .nlist:not(:empty){border-bottom-color:rgba(255,255,255,.16)}
+.glass3d .ntin input{background:var(--gx-pill,rgba(12,16,26,min(.92,calc(.68*var(--glass-k,1)))));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 0 1px rgba(0,0,0,.24)}

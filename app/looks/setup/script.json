@@ -975,13 +975,6 @@
      "showcase": "browser",
      "audio": "vo/does-webs.ogg",
      "secs": 5.57
-    },
-    {
-     "id": "does-discord",
-     "say": "In Discord, I can read the channel and draft a reply. You always press send.",
-     "showcase": "discord",
-     "audio": "vo/does-discord.ogg",
-     "secs": 4.43
     }
    ]
   },
@@ -1609,7 +1602,7 @@
       "pref": "brainChoice",
       "is": "other"
      },
-     "say": "Other models miss the studio apps, AI browsers, Discord, the shared brain, plan mode and undo, for now. Support is under development.",
+     "say": "Other models miss the studio apps, AI browsers, the shared brain, plan mode and undo, for now. Support is under development.",
      "showcase": "connect",
      "choices": [
       {
@@ -1660,7 +1653,7 @@
       }
      ],
      "audio": "vo/connect-other.ogg",
-     "secs": 8.9
+     "secs": 8.13
     },
     {
      "id": "connect-spotify",
@@ -1747,7 +1740,7 @@
     },
     {
      "id": "connect-discord",
-     "say": "Discord opens inside the desktop. Sign in once, and I can draft your replies.",
+     "say": "Discord stays your own app. Press Discord on the bar, and I'll bring it up.",
      "showcase": "discord",
      "choices": [
       {
@@ -1785,7 +1778,7 @@
       }
      ],
      "audio": "vo/connect-discord.ogg",
-     "secs": 5.12
+     "secs": 4.02
     },
     {
      "id": "connect-browser",

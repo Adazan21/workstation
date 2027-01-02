@@ -71,6 +71,6 @@ body.still .su-app,body.still .su-app *{transition:none!important;animation:none
 .su-maybe{margin:2px 0 8px;font-size:calc(14.5px*var(--z,1));color:var(--soft,#b6bdcc)}.su-maybe button{margin:0 2px;padding:3px 12px;border-radius:999px;border:1px solid rgba(255,210,122,.5);color:#ffe3a6;font-weight:600}
 .su-pick.su-maybe-on{border-color:rgba(255,210,122,.75);box-shadow:0 0 20px rgba(255,210,122,.3)}
 @media (prefers-reduced-motion: reduce){.su-pick.su-heard{animation:none;outline:2px solid #35d399}}
-/* something the setup opened for a sign-in (openfor.js): its Close, plain to see; and beside a docked panel (Discord), the band keeps to the desktop's own part, never under the panel */
+/* something the setup opened for a sign-in (openfor.js): its Close, plain to see; and beside a docked panel (the browser), the band keeps to the desktop's own part, never under the panel */
 .su-shut{display:flex;width:fit-content;margin:10px auto 0;border-color:rgba(255,120,120,.5);background:rgba(255,90,90,.12)}.su-shut[hidden]{display:none}.su-shut::before{content:"\00d7";font-size:1.25em;line-height:1;margin-right:2px}.su-shut:hover{background:rgba(255,90,90,.24)}
 body.docked .su-band{left:calc(var(--dfree,100vw) / 2);width:min(900px,calc(var(--dfree,100vw) - 64px))}

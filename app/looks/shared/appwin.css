@@ -1,0 +1,31 @@
+/* An app window's page (app.html, apppage.js): one app filling the window under its title bar. The background is the title bar's own
+   colour (src/AppWindow.cs Back), so the two are one surface. */
+html,body.appwin{background:#0a0e16;color:var(--text)}
+body.appwin{--bg:#0a0e16}
+/* true glass (src/AppWindow.cs Glass: Files): the window's back is Windows' own Acrylic, so the page is clear and the app lays its own tint on it */
+html.glass,html.glass body.appwin{background:transparent}
+body.appwin #approot{position:fixed;inset:0;overflow:hidden}
+body.appwin #toast{top:auto;bottom:22px}
+body.appwin .appfail{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;color:var(--soft)}
+body.appwin .appfail b{color:var(--text);font-size:calc(17px*var(--z,1));font-weight:600}
+body.appwin .appfail p{margin:0}
+/* the apps that also open over the desktop carry a title of their own: their window's title bar says it here */
+body.appwin{--solid:#0a0e16}
+body.appwin .winset .ws-head{display:none}
+body.appwin .winset .ws-body{padding-top:10px}
+body.appwin .twin.solo .ttitle{display:none}
+body.appwin .twin.solo{background:#0a0e16;border:0;box-shadow:none}
+body.appwin .snipview{background:#0a0e16}
+body.appwin .snippane{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:0;box-shadow:none;background:none}
+body.appwin .snipstage{flex:1}
+body.appwin .snipfit{max-width:calc(100vw - 24px);max-height:calc(100vh - 70px)}
+/* ---- the small apps' glass (apppage.js ART, glassart.js): each app's own motif lies under it (#appglass), in its own accent. On Windows 11
+   the window is clear glass (src/AppWindow.cs Glassy: no Acrylic, a see-through page), so the page carries Files' slight tint and the app's
+   own dark is taken away; on older Windows it glows in the title bar's dark. Windows settings draws its own crystal facets (winset.js) on
+   the same tint */
+#appglass{position:fixed;inset:0;z-index:0;pointer-events:none}
+body.appwin.app-art #approot{z-index:1}
+html.glass body.appwin:is(.app-art,.app-settings){background:rgba(12,16,26,min(.92,calc(.24*var(--glass-k,1))))}
+body.appwin.app-art :is(.twin.solo,.snipview){background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.glass.appwin.app-art #approot{--text:#fff;--soft:#f1f4f9;--dim:#dfe4ee;--gx-pane:rgba(12,16,26,min(.92,calc(.48*var(--glass-k,1))));--gx-pill:rgba(12,16,26,min(.92,calc(.68*var(--glass-k,1))));--gx-rim:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(0,0,0,.24);
+  text-shadow:0 0 .6px rgba(0,0,0,.95),0 0 1.6px rgba(0,0,0,.9),0 1px 2.5px rgba(0,0,0,.75),0 0 7px rgba(0,0,0,.42)}

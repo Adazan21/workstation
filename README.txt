@@ -39,6 +39,15 @@ Game mode:     press "Game mode" in the command bar, or say "Tiffany, game mode"
                All your Steam accounts are used through your one Steam. When several have a game, it asks who is playing, then
                Steam changes over by itself and starts the game. No password, as long as Steam remembers that account.
 
+Mods:          Roblox stands with your games, and the Mods tab opens CurseForge and the Steam Workshop. A Steam game that has a
+               Workshop has a Workshop button beside Play, straight to its own page.
+Achievements:  pick a Steam or Xbox game, in All games or any other tab, and press Achievements beside Play to see what you have
+               unlocked and what is left. Read from what Steam and the Xbox app keep on this PC; only the
+               small pictures come from their public servers.
+
+Game art:      give any game your own pictures: put cover, hero (the wide one) and logo, as png, jpg or webp, in
+               data\game-art\ and the game's name in small letters with dashes, such as data\game-art\doom-eternal\cover.jpg.
+
 In Tiffany:     game mode is the same room: the cube opens into a wall that shows the game, and closes again when you leave.
                From the Workshop look it still opens as a page of its own.
 Projects:      your 12 newest Claude Code sessions by name. Rename and Hide only affect this list.
@@ -72,8 +81,9 @@ Approvals:     the menu above a desktop conversation says what Claude may do. "J
                Turn it off: Settings, "Answer Claude from here". Remove it for good: delete the "PermissionRequest" part under
                "hooks" in .claude\settings.json in your user folder. It runs app\ask-desktop.mjs.
 Tab:           fills in the grey text: an app, project, skill, command or something you asked before.
-Discord:       press "Discord" or say "Tiffany, open Discord". It opens beside the desktop, game mode or a show, with its own sign-in.
-               Closing it only hides it, so a call goes on. "Tiffany, quit Discord" closes the separate Discord app instead.
+Discord:       your own Discord app. Press "Discord" (on the bar or in game mode) or say "Tiffany, open Discord": its window comes
+               forward, or the app starts. "Tiffany, put Discord away" minimises it, so a call goes on. Not installed: the desktop
+               offers Discord's download page. Tiffany doesn't read or draft Discord messages, and nothing is ever posted for you.
 Controller:    everything in game mode works from a controller: stick or cross to move, A play, B back, X choose who plays,
                Y search, LB and RB change list, Menu for accounts, View for the workstation. Buttons are named for PlayStation too.
 Watching:      the Watch list plays YouTube, Netflix, Disney+ and others inside the desktop, never in their own apps. Sign in to each

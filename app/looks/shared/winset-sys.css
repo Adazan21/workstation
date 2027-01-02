@@ -1,0 +1,38 @@
+/* Get apps, Windows Security and Backup (winset-sys.js): the same glass and rows as the other Windows settings pages, plus a red
+   "needs you now" status, progress bars that keep moving while nobody knows how far it is, and an app's details. */
+.winset .ws-status.bad{--lc:var(--red)}
+.winset .ws-status .btns{margin-top:12px}
+.winset .ws-prog{margin:4px 0 12px}
+.winset .ws-prog .ws-bar{margin:10px 0 6px;max-width:640px}
+.winset .ws-amount{font-variant-numeric:tabular-nums}
+.winset .ws-pbar i{transition:width .3s}
+.winset .ws-pbar.busy i{width:32%;animation:ws-slide 1.4s ease-in-out infinite;border-radius:5px}
+@keyframes ws-slide{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+.winset .ws-tools .btn{flex:none}
+/* a result: its name, Details and Install */
+.winset .ws-find{grid-template-columns:minmax(0,1fr) auto auto}
+.winset .ws-h4row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px}
+.winset .ws-h4row h4{margin:0}
+/* one app's details */
+.winset .ws-detail{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;align-items:center;margin:14px 0 6px}
+.winset .ws-badge{width:72px;height:72px;border-radius:18px;display:grid;place-items:center;font-size:32px;font-weight:600;color:var(--text);background:linear-gradient(160deg,#2a3550,#121722);border:1px solid var(--edge)}
+.winset .ws-dhead>b{display:block;font-size:calc(21px*var(--z,1));font-weight:600;overflow-wrap:anywhere}
+.winset .ws-dhead>small{display:block;color:var(--soft);margin-top:2px;overflow-wrap:anywhere}
+.winset .ws-dhead .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.winset .ws-have{color:var(--green);font-size:calc(13.5px*var(--z,1))}
+.winset .ws-desc{white-space:pre-line;max-width:820px}
+.winset .ws-fact{display:block;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font-size:calc(13px*var(--z,1))}
+.winset .ws-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.winset .ws-tags span{padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--soft);font-size:calc(12px*var(--z,1))}
+/* what to fix: a coloured edge for how much it matters */
+.winset .ws-fixes{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.winset .ws-fix{border-left:3px solid var(--green);padding-left:14px}
+.winset .ws-fix[data-level=bad]{border-left-color:var(--red)}.winset .ws-fix[data-level=fix]{border-left-color:var(--amber)}.winset .ws-fix[data-level=warn]{border-left-color:var(--dim)}
+.winset .ws-fix>span small{overflow-wrap:anywhere}
+.winset .ws-on{color:var(--green);font-size:calc(13px*var(--z,1));white-space:nowrap}
+/* threats */
+.winset .ws-threat{grid-template-columns:minmax(0,1fr) auto}
+.winset .ws-threat.live .ws-name b{color:var(--red)}
+.winset .ws-act{color:var(--soft);font-size:calc(13px*var(--z,1));text-align:right;white-space:nowrap}
+.winset .ws-threat.live .ws-act{color:var(--red)}
+body.still .winset .ws-pbar.busy i{animation:none;transform:none;width:100%;opacity:.45}
